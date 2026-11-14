@@ -1,0 +1,85 @@
+---
+import ArticleCard from '../components/ArticleCard.astro';
+import LineCta from '../components/LineCta.astro';
+import ArticleView from '../components/react/ArticleView';
+import { TITLE_SUFFIX, absoluteUrl, postPath } from '../config/site';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { buildArticleBodyHtml } from '../lib/content/articleBody';
+import type { ArticleModel } from '../lib/content/models';
+import { escapeStyleText, scopeCustomCss } from '../lib/content/scopeCss';
+import { describe, escapeScriptText } from '../lib/content/text';
+import { getSnapshot } from '../lib/wp/data';
+
+export async function getStaticPaths() {
+  const { articles } = await getSnapshot();
+  return articles.map((article) => ({ params: { slug: article.slug }, props: { article, all: articles } }));
+}
+
+interface Props {
+  article: ArticleModel;
+  all: ArticleModel[];
+}
+
+const { article, all } = Astro.props;
+const path = postPath(article.slug);
+const description = describe(article.excerpt, article.contentHtml);
+const customCss = scopeCustomCss(article.customCss);
+
+// 「つづけて読む」：同じタグの新しい記事を優先し、足りなければ新着で補います。
+const tagSlugs = new Set(article.tags.map((tag) => tag.slug));
+const others = all.filter((item) => item.databaseId !== article.databaseId);
+const related = [
+  ...others.filter((item) => item.tags.some((tag) => tagSlugs.has(tag.slug))),
+  ...others,
+]
+  .filter((item, index, list) => list.findIndex((other) => other.databaseId === item.databaseId) === index)
+  .slice(0, 3);
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: article.title,
+    url: absoluteUrl(path),
+    mainEntityOfPage: absoluteUrl(path),
+    ...(article.date ? { datePublished: article.date } : {}),
+    ...(article.modified ? { dateModified: article.modified } : {}),
+    ...(article.image ? { image: article.image.src } : {}),
+    publisher: { '@type': 'Organization', name: '親子の時間研究所' },
+  },
+];
+---
+
+<BaseLayout
+  title={`${article.title}${TITLE_SUFFIX}`}
+  ogTitle={article.title}
+  description={description}
+  canonicalPath={path}
+  ogType="article"
+  image={article.image?.src}
+  jsonLd={jsonLd}
+>
+  {customCss && <style slot="head" is:inline data-custom-css set:html={escapeStyleText(customCss)} />}
+  <ArticleView article={article} bodyHtml={buildArticleBodyHtml(article)} />
+  {article.customJs?.trim() && <script is:inline data-custom-js set:html={escapeScriptText(article.customJs)} />}
+  <div class="article-after">
+    <LineCta />
+  </div>
+  {
+    related.length > 0 && (
+      <section class="container related" aria-labelledby="related-heading">
+        <div class="section-heading">
+          <span class="eyebrow eyebrow--pink">NEXT</span>
+          <h2 id="related-heading">つづけて読む</h2>
+        </div>
+        <ul class="card-grid">
+          {related.map((item) => (
+            <li>
+              <ArticleCard article={item} serif />
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+</BaseLayout>

@@ -1,0 +1,54 @@
+{
+  "type": "post",
+  "id": 900001,
+  "slug": "fixture-preview-post",
+  "title": "【架空データ】下書きの連載第3回 &amp; 表示確認",
+  "status": "draft",
+  "date": "2026-11-24T10:00:00+09:00",
+  "excerpt": "",
+  "featured_image_url": null,
+  "tags": [{ "name": "検証用", "slug": "fixture" }],
+  "customCss": "header { background: red !important; } footer { display: none !important; } body { background: #000 !important; } .fixture-box { border: 3px dashed #57a15e; padding: 12px; }",
+  "customJs": "document.querySelector('[data-fixture-customjs]').textContent = 'customJs: 実行済み';",
+  "content": "<p class=\"wp-block-paragraph\">これはローカル確認用の架空データです。実在する未公開記事の内容は含みません。</p><h2 class=\"wp-block-heading\">見出し2</h2><p class=\"wp-block-paragraph\">本文の段落です。</p><div class=\"fixture-box\"><p data-fixture-inline>inline script: 未実行</p><p data-fixture-dcl>DOMContentLoaded: 未実行</p><p data-fixture-customjs>customJs: 未実行</p><button type=\"button\" class=\"copy-hashtag-btn\" data-copy=\"#検証\">ハッシュタグをコピーする</button><p class=\"copy-message\" style=\"display:none;\">コピーしました！</p></div><script>document.querySelector('[data-fixture-inline]').textContent = 'inline script: 実行済み'; window.__fixtureInlineRuns = (window.__fixtureInlineRuns || 0) + 1;</script><script>document.addEventListener('DOMContentLoaded', function () { document.querySelector('[data-fixture-dcl]').textContent = 'DOMContentLoaded: 実行済み'; window.__fixtureDclRuns = (window.__fixtureDclRuns || 0) + 1; var btn = document.querySelector('.copy-hashtag-btn'); btn.addEventListener('click', function () { window.__fixtureCopyClicks = (window.__fixtureCopyClicks || 0) + 1; document.querySelector('.copy-message').style.display = 'inline'; }); });</script><script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"FAQPage\",\"mainEntity\":[]}</script><div class=\"ark-block-accordion\"><details class=\"ark-block-accordion__item\"><summary class=\"ark-block-accordion__title\"><span class=\"ark-block-accordion__label\">アコーディオン</span></summary><div class=\"ark-block-accordion__body\"><p>開いた中身</p></div></details></div><div data-ojl-series-navigation></div><p class=\"wp-block-paragraph\">目次の後の段落です。</p>",
+  "seriesNavigation": {
+    "episodeNumber": 3,
+    "series": {
+      "databaseId": 900000,
+      "slug": "fixture-series",
+      "title": "【架空データ】検証用の連載",
+      "episodes": [
+        {
+          "databaseId": 900011,
+          "episodeNumber": 1,
+          "title": "第1回（公開済み）",
+          "path": "/series-toyota-kazuhiko-1",
+          "publishedAt": "2026-10-27T01:00:00Z",
+          "imageUrl": null,
+          "preview": false
+        },
+        {
+          "databaseId": 900012,
+          "episodeNumber": 2,
+          "title": "第2回（公開済み）",
+          "path": "/series-toyota-kazuhiko-2",
+          "publishedAt": "2026-11-10T01:00:00Z",
+          "imageUrl": null,
+          "preview": false
+        }
+      ],
+      "upcomingEpisodes": [{ "episodeNumber": 4, "scheduledAt": "2026-12-08T01:00:00Z" }],
+      "previewPath": "https://stg.oyakonojikanlabo.jp/preview?p=900000&series_preview=1#token=fixture-token"
+    },
+    "previous": {
+      "databaseId": 900012,
+      "episodeNumber": 2,
+      "title": "第2回（公開済み）",
+      "path": "/series-toyota-kazuhiko-2",
+      "publishedAt": "2026-11-10T01:00:00Z",
+      "imageUrl": null,
+      "preview": false
+    },
+    "next": null
+  }
+}

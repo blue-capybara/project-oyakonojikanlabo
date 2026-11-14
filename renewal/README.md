@@ -1,0 +1,91 @@
+# リニューアル版（Astro）
+
+Claude Designのデザイン「絵本のような暮らし」をAstroの静的生成で実装する作業場所です。現行サイト（リポジトリ直下のVite + React）とは依存関係・ビルド・出力先を分けています。現行の本番ビルド・デプロイ・GitHub Actionsには影響しません。
+
+公開は別途指定する日に切り替えます。それまで現行サイトと、WordPress更新による自動公開は従来どおり動きます。公開までの工程は [docs/renewal/release-plan.md](../docs/renewal/release-plan.md) にまとめています。
+
+## 使い方
+
+Node.js 22.23.4以上が必要です（CIと同じNode 22系）。
+
+```bash
+cd renewal
+npm ci
+npm run dev           # 開発サーバー http://localhost:4321/
+npm run build         # 本文用CSSを取得してから静的ビルド（出力: renewal/dist）
+npm run serve:dist    # ビルド結果を本番と同じURL対応で配信 http://localhost:4322/（npm run preview も同じ）
+npm run check         # 型検査（astro check）
+npm test              # 単体テストと成果物検査（成果物検査は build 後に有効）
+php tests/cms/preview-authorize.php   # 署名付きプレビューの否定テスト（CMSリポジトリを読むだけ）
+node scripts/verify-browser.mjs       # ブラウザーでの受け入れ確認（dev と serve:dist を起動した状態で）
+```
+
+`verify-browser.mjs` は、リポジトリ直下の既存依存 `playwright-chromium` を使います。直下で `npm ci` していない場合は、`PLAYWRIGHT_MODULE` にパッケージのパスを指定してください。
+
+## 環境の切り替え
+
+| `RENEWAL_ENV`   | 用途                         | 検索エンジン | 計測（GTM） | robots.txt          |
+| --------------- | ---------------------------- | ------------ | ----------- | ------------------- |
+| 未指定（local） | ローカル確認                 | noindex      | なし        | 全拒否              |
+| `review`        | 関係者レビュー用の確認サイト | noindex      | なし        | 全拒否              |
+| `production`    | 本番公開                     | index        | あり        | 現行の内容＋Sitemap |
+
+`production` を明示しない限り、検索エンジンには公開されません。確認サイトではnoindexに加えてサーバー側のアクセス制限（Basic認証など）を設定します。
+
+`production` 以外のビルドには、確認用の表示が入ります。
+
+- 確認用一覧 `/review/`：現在確認できるページ、トップ・ヘッダー・フッターのリンクの状態、未実装・未確定のURL、すべての記事を一覧にしています。画面右下の「確認用一覧」から開けます。
+- リンクの印：実装済みのページへのリンクには何も付けません。それ以外のリンクには点線の枠と「未実装」「URL未確定」「別管理」「ページなし」の印を付けます（判定は `src/lib/review/routes.ts`）。
+- 404画面：未実装のURLを開くと、そのURLの状態を説明します。
+
+これらは本番のビルドには含まれません（`tests/dist.test.mjs` で検査）。Astro標準の `astro preview` はビルド後の配置（`post-pages/` など）に対応していないため使いません。
+
+## URLと出力の対応
+
+開発サーバーでは公開URLのまま表示できます。ビルド後に、現行の `.htaccess` が参照する配置へ並べ替えます（`integrations/pack-output.mjs`）。
+
+| 公開URL                       | ページ                          | ビルド後の配置                     | 現行 `.htaccess`                                        |
+| ----------------------------- | ------------------------------- | ---------------------------------- | ------------------------------------------------------- |
+| `/`                           | `src/pages/index.astro`         | `index.html`                       | そのまま                                                |
+| `/<slug>`                     | `src/pages/[slug].astro`        | `post-pages/<slug>.html`           | 既存の記事リライト                                      |
+| `/series/<slug>`              | `src/pages/series/[slug].astro` | `series-pages/<slug>.html`         | 既存の連載リライト                                      |
+| `/preview/`                   | `src/pages/preview.astro`       | `preview/index.html`               | ディレクトリとして配信（no-store・noindexの追加が必要） |
+| `/sitemap.xml`・`/robots.txt` | `src/pages/*.ts`                | ルート                             | そのまま                                                |
+| —                             | —                               | `_astro/`（ハッシュ付きのCSS・JS） | 長期キャッシュの対象に追加が必要                        |
+
+canonical・内部リンク・サイトマップは公開URLから作ります。`post-pages` などの内部配信用ディレクトリは含まれません（`tests/dist.test.mjs` で検査）。
+
+イベント詳細・タグ一覧・検索・問い合わせなどは、まだ現行（React）のページです。URLは変えず、後続の工程で移行します。
+
+## 構成
+
+```text
+src/
+├── config/           site.ts（URL・ナビ・暫定採用の表記）、env.ts（ビルド環境。サーバー側専用）
+├── data/             provisional.ts（データ元が未確定の仮データ）
+├── lib/wp/           data.ts（ビルド時のWordPress取得。連載の整合チェックは既存スクリプトを再利用）
+├── lib/content/      本文処理（CSSの隔離、CMSリンクの付け替え、連載目次の差し込み、日付など）
+├── lib/preview/      署名付きプレビューAPIの呼び出しと応答の変換
+├── components/react/ 公開版とプレビュー版で共有する表示部品（ArticleView・SeriesView・SeriesToc・PreviewApp）
+├── components/       Astroの共通部品（ヘッダー・フッター・カード・LINE CTA）
+├── client/           ブラウザー側の処理（UTM・メニュー・本文の初期化・プレビュー用のscript実行）
+└── styles/           トークン・共通部品・記事・トップのCSS。generated/ はビルド時に生成（Git管理外）
+```
+
+既存コードから再利用しているもの：`scripts/generate-post-cache.mjs`（連載の正規化・予約slug）、`src/lib/seriesToc.mjs`、`src/lib/eventSchedule.ts`、`src/utils/utm.ts`。現行側でこれらを修正したときは、リニューアル版にも影響します。
+
+## 本文の表示
+
+- WordPressのブロックCSS（WordPress標準・Arkhe Blocks・Shopify商品・Rinker）は、ビルド時にCMSから取得し、`.wp-content` の中だけに効くよう変換します（`scripts/fetch-wp-styles.mjs`）。旧テーマ全体用のCSSは読み込みません。
+- 記事固有の `customCss` も `.wp-content` の中に限定し、ヘッダー・フッターへ漏れないようにします。
+- 本文中のscriptは、公開版では静的HTMLのままブラウザーが実行します。プレビュー版では `client/activateScripts.ts` が1回だけ実行します。JSON-LDは実行しません。
+- 現行の Shadow DOM・document Proxy は使いません。本文が通常のDOMにあるため、記事のscriptは `document.querySelector` で要素を見つけられます。
+- 本文中のCMSドメインの記事リンク（`cms.oyakonojikanlabo.jp/<slug>/`）は、表示時に公開URLへ付け替えます。CMSのURLはログイン画面へ転送されるためです。WordPressの本文データは変更しません。
+
+## プレビュー
+
+WordPressの「プレビュー」で発行される署名付きリンク（記事ID・発行者・12時間の期限に限定）を `/preview/` で受け取り、CMSの `ojl/v1/series-preview` から取得して表示します。公開ビルドを待ちません。共通の認証情報はブラウザーへ渡しません。
+
+ローカルでは有効なトークンを用意できないため、開発サーバーだけで使える架空データで表示を確認できます（`/preview/?fixture=post`、`/preview/?fixture=series`）。本番ビルドでは使えません。
+
+CMS側に必要な変更は [docs/renewal/cms-preview-changes.md](../docs/renewal/cms-preview-changes.md) を参照してください。

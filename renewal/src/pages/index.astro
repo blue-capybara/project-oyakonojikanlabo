@@ -1,0 +1,248 @@
+---
+import '../styles/top.css';
+import ArticleCard from '../components/ArticleCard.astro';
+import { IS_PRODUCTION } from '../config/env';
+import { LINE_URL, PROVISIONAL, PUBLISHER_NAME, postPath } from '../config/site';
+import { ABOUT_COPY, BRANDS, PROVISIONAL_BOOKS, PROVISIONAL_GOODS, PROVISIONAL_HERO_COPY } from '../data/provisional';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { eventBadge, eventDateLabel, isPastEvent } from '../lib/content/events';
+import { describe } from '../lib/content/text';
+import { getEvents, getFeatures, getSnapshot } from '../lib/wp/data';
+import { compareEventSchedule } from '../../../src/lib/eventSchedule.ts';
+
+const [{ articles }, features, events] = await Promise.all([getSnapshot(), getFeatures(), getEvents()]);
+
+const [mainFeature, ...subFeatures] = features;
+const featuredIds = new Set(features.slice(0, 3).flatMap((feature) => (feature.articleId ? [feature.articleId] : [])));
+const essays = [...articles]
+  .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
+  .filter((article) => !featuredIds.has(article.databaseId))
+  .slice(0, 3);
+const upcomingEvents = events.filter((event) => !isPastEvent(event)).sort(compareEventSchedule).slice(0, 3);
+const pastEvents = events.filter(isPastEvent).slice(0, 3);
+// ヒーローは特集・連載の先頭（現行と同じく連載なら /series/<slug> へ）。特集がないときは最新の読み物。
+const hero = mainFeature ?? (essays[0] && { title: essays[0].title, href: postPath(essays[0].slug), image: essays[0].image });
+const showProvisional = !IS_PRODUCTION;
+// 比較用の仮の紹介見出し（確認環境のみ）。なければ正式タイトルを表示します。
+const heroCopy = showProvisional && hero ? PROVISIONAL_HERO_COPY[hero.href] : undefined;
+const badgeClass = { green: 'pill--green', pink: 'pill--pink', outline: 'pill--outline', yellow: 'pill--yellow' };
+---
+
+<BaseLayout
+  title={`${PUBLISHER_NAME}`}
+  description="絵本と暮らしのあいだにある物語を届ける、親子の時間研究所のメディアです。"
+  canonicalPath="/"
+  image={hero?.image?.src}
+  headerVariant="overlay"
+  currentPath="/"
+>
+  <section slot="hero" class="hero" aria-label="特集・連載">
+    {hero?.image && <img class="hero__image" src={hero.image.src} srcset={hero.image.srcSet ?? undefined} sizes="100vw" alt="" fetchpriority="high" />}
+    {
+      hero && (
+        <div class="hero__copy">
+          <div class="hero__issue">
+            {PROVISIONAL.issueLabel}
+            {showProvisional && <span class="provisional">仮</span>}
+          </div>
+          <p class="hero__title">
+            <a href={hero.href}>{heroCopy?.heading ?? hero.title}</a>
+            {heroCopy && <span class="provisional">仮</span>}
+          </p>
+          {heroCopy && <p class="hero__lead">{heroCopy.lead}</p>}
+        </div>
+      )
+    }
+  </section>
+
+  <div class="container">
+    {
+      mainFeature && (
+        <section id="feature" class="top-section" aria-labelledby="feature-heading">
+          <div class="section-heading">
+            <span class="eyebrow">FEATURE</span>
+            <h2 id="feature-heading">特集・連載</h2>
+          </div>
+          <a class="feature-main" href={mainFeature.href}>
+            <div class="feature-main__image">
+              {mainFeature.image && (
+                <img
+                  src={mainFeature.image.src}
+                  srcset={mainFeature.image.srcSet ?? undefined}
+                  sizes="(min-width: 900px) 60vw, 100vw"
+                  alt=""
+                  loading="lazy"
+                />
+              )}
+            </div>
+            <div class="feature-main__body">
+              {mainFeature.labels.map((label) => <span class="pill pill--yellow">{label}</span>)}
+              <h3 class="feature-main__title">{mainFeature.title}</h3>
+              <p class="feature-main__text">{describe(mainFeature.excerpt, mainFeature.contentHtml)}</p>
+              <span class="button-line">この頁をひらく　→</span>
+            </div>
+          </a>
+          {subFeatures.length > 0 && (
+            <div class="feature-subs-row">
+              <ul class="feature-subs">
+                {subFeatures.slice(0, 2).map((feature, index) => (
+                  <li>
+                    <a class="feature-sub" href={feature.href}>
+                      <div class="feature-sub__image">
+                        {feature.image && <img src={feature.image.src} alt="" loading="lazy" />}
+                      </div>
+                      <div>
+                        {feature.labels.map((label) => (
+                          <span class:list={['pill', 'pill--small', index === 0 ? 'pill--pink' : 'pill--soft-green']}>{label}</span>
+                        ))}
+                        <div class="feature-sub__title">{feature.title}</div>
+                      </div>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )
+    }
+
+    <section class="top-section" aria-label="この場所について">
+      <div class="about-band">
+        <div>
+          <div class="eyebrow" style="font-size:11px;letter-spacing:.28em">ABOUT</div>
+          <div class="about-band__title">この場所について</div>
+          <div class="dots" aria-hidden="true"><span></span><span></span><span></span></div>
+        </div>
+        <div>
+          <p class="about-band__lead">{ABOUT_COPY.lead}</p>
+          <p class="about-band__text">{ABOUT_COPY.text}</p>
+          <div class="about-band__presented">Presented by {PUBLISHER_NAME}</div>
+        </div>
+        <a class="button-line" href="/about" data-provisional="true">この場所について　→</a>
+      </div>
+    </section>
+
+    <section class="top-section" aria-labelledby="essays-heading">
+      <div class="section-heading">
+        <span class="eyebrow eyebrow--pink">ESSAYS</span>
+        <h2 id="essays-heading">読み物</h2>
+      </div>
+      <ul class="card-grid">
+        {essays.map((article, index) => <li><ArticleCard article={article} tone={index} /></li>)}
+      </ul>
+      <div class="feature-more"><a class="more-link" href="/archive">すべての読み物　→</a></div>
+    </section>
+
+    <section class="top-section" aria-labelledby="goods-heading">
+      <div class="goods">
+        <div>
+          <div class="section-heading">
+            <span class="eyebrow eyebrow--gold">GOODS</span>
+            <h2 id="goods-heading">今月の道具{showProvisional && <span class="provisional">仮データ</span>}</h2>
+          </div>
+          <p class="goods__intro-title">{PROVISIONAL_GOODS.title}</p>
+          <p class="goods__text">{PROVISIONAL_GOODS.text}</p>
+          <p><a class="button-line" href={PROVISIONAL_GOODS.collectionUrl} target="_blank" rel="noopener">セットをすべて見る　→</a></p>
+        </div>
+        <div>
+          <ul class="goods__list">
+            {PROVISIONAL_GOODS.items.map((item) => (
+              <li class="goods__item">
+                <a href={`https://shop.oyakonojikanlabo.jp/products/${item.id}`} target="_blank" rel="noopener">
+                  <img src={item.image} alt="" width="400" height="400" loading="lazy" />
+                  <span>
+                    <span class="goods__name">{item.name}</span>
+                    <span class="goods__price" style="display:block">{item.price}<small>（税込）</small></span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p class="goods__note">{PROVISIONAL_GOODS.note}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="top-section" aria-labelledby="index-heading">
+      <div class="section-heading">
+        <span class="eyebrow">INDEX</span>
+        <h2 id="index-heading">絵本から探す{showProvisional && <span class="provisional">仮データ</span>}</h2>
+        <span class="section-heading__note">好きだった一冊から、いまの暮らしの品へ。</span>
+      </div>
+      <!-- 絵本ごとの一覧ページ（URL・データ元）は未確定のため、リンクは付けていません。 -->
+      <ul class="book-index">
+        {PROVISIONAL_BOOKS.map((title) => <li><span>{title}</span></li>)}
+      </ul>
+    </section>
+
+    {
+      (upcomingEvents.length > 0 || pastEvents.length > 0) && (
+        <section class="top-section" aria-labelledby="event-heading">
+          <div class="section-heading">
+            <span class="eyebrow eyebrow--purple">EVENT</span>
+            <h2 id="event-heading">イベント — 物語に、あいにいく。</h2>
+          </div>
+          {upcomingEvents.length > 0 && (
+            <ul class="event-grid">
+              {upcomingEvents.map((event) => {
+                const badge = eventBadge(event);
+                return (
+                  <li>
+                    <a class="event-card" href={event.path}>
+                      <div class="event-card__image">
+                        {event.image && <img src={event.image.src} alt="" loading="lazy" />}
+                      </div>
+                      <div class="event-card__body">
+                        <div class="event-card__meta">
+                          <span class:list={['pill', 'pill--small', badgeClass[badge.tone]]}>{badge.label}</span>
+                          <span>{eventDateLabel(event)}</span>
+                        </div>
+                        <div class="event-card__title">{event.title}</div>
+                        {event.summary && <div class="event-card__summary">{event.summary}</div>}
+                      </div>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {pastEvents.length > 0 && (
+            <ul class="event-archive">
+              {pastEvents.map((event) => (
+                <li>
+                  <a href={event.path}>
+                    {event.image && <img src={event.image.src} alt="" loading="lazy" />}
+                    <span>
+                      <span class="pill pill--small pill--outline">開催終了</span>
+                      <span class="event-archive__title" style="display:block">{event.title}</span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div class="event-more"><a class="more-link" href="/event">イベントのすべて　→</a></div>
+        </section>
+      )
+    }
+
+    <section class="top-section letter" aria-labelledby="letter-heading">
+      <div class="eyebrow eyebrow--pink">LETTER</div>
+      <h2 id="letter-heading">編集後記のような、たより。</h2>
+      <p>月にふたつ、特集のこぼれ話。新商品の販売開始やイベントのお知らせも、LINEでそっとお届けします。</p>
+      <a class="line-button" href={LINE_URL} target="_blank" rel="noopener">LINEでたよりを受けとる</a>
+    </section>
+
+    <section class="top-section" aria-label="親子の時間研究所のブランド">
+      <ul class="brands">
+        {BRANDS.map((brand) => (
+          <li>
+            <div class="brands__name" style={`--dot:${brand.color}`}>{brand.name}</div>
+            <p>{brand.text}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</BaseLayout>

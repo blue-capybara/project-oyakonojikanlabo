@@ -1,0 +1,217 @@
+---
+/**
+ * 確認用一覧（/review/）。確認環境（local・review）だけで生成し、production では生成しません。
+ * 現在確認できるページと、トップ・ヘッダー・フッターのリンクの状態をまとめます。
+ */
+import { IS_PRODUCTION, SITE_ENV } from '../../config/env';
+import { FOOTER_NAV, LINE_URL, MAIN_NAV, SEARCH_PATH, TITLE_SUFFIX, postPath, seriesPath } from '../../config/site';
+import { PROVISIONAL_GOODS } from '../../data/provisional';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { formatDotDate } from '../../lib/content/text';
+import { ROUTE_RULES, STATUS_LABELS, classifyPath, type RouteStatus } from '../../lib/review/routes';
+import { getEvents, getSnapshot } from '../../lib/wp/data';
+
+export function getStaticPaths() {
+  return IS_PRODUCTION ? [] : [{ params: { page: undefined } }];
+}
+
+const [{ articles, series }, events] = await Promise.all([getSnapshot(), getEvents()]);
+const implemented = new Set([
+  '/',
+  ...articles.map((article) => decodeURIComponent(postPath(article.slug))),
+  ...series.map((item) => decodeURIComponent(seriesPath(item.slug))),
+]);
+const bySlug = new Map(articles.map((article) => [article.slug, article]));
+
+/** 受け入れ確認に使う代表記事（scripts/verify-browser.mjs と同じ） */
+const SAMPLES = [
+  ['adults-picture-books-healing', '通常の記事'],
+  ['ehon-shisyu-socks-202606', 'Shopify商品カード・キャンペーン枠（記事のscript）'],
+  ['2512-2601-blanket-sale', 'customCss（本文の外に漏れないこと）'],
+  ['play-with-ehon-no-tsumiki-campaign', '手順ブロック・コピーボタン・customCss'],
+  ['goodsfair-nenaiko-kontoaki-2025', 'アコーディオン'],
+  ['rainy-afternoon-picture-books', 'FAQの構造化データ（JSON-LD）'],
+  ['series-toyota-kazuhiko-1', '連載の第1回（連載目次を本文の配置枠に差し込み）'],
+  ['series-toyota-kazuhiko-2', '連載の第2回（前後の回）'],
+  ['let-s-play-in-ehon-no-tsumikiplay-osukusume-2', 'YouTube・WordPress埋め込みのiframe（埋め込みは既存の不具合）'],
+  ['le-petit-prince-202607', 'リンクボックス・CMSドメインのリンクの付け替え'],
+  ['pandorobou-202611', '目次ブロック・商品紹介'],
+] as const;
+
+interface LinkRow {
+  area: string;
+  text: string;
+  href: string;
+  status: RouteStatus | 'external';
+  note?: string;
+}
+const row = (area: string, text: string, href: string, provisional = false): LinkRow => {
+  if (/^https?:\/\//.test(href)) return { area, text, href, status: 'external', note: 'サイト外（そのまま移動）' };
+  const path = href.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+  const result = classifyPath(path, implemented, provisional);
+  return { area, text, href, status: result.status, note: [result.label, result.note].filter(Boolean).join('：') };
+};
+const eventSample = events[0];
+const linkRows: LinkRow[] = [
+  ...MAIN_NAV.map((item) => row('ヘッダー', item.label, item.href, item.provisional)),
+  row('ヘッダー', '検索', SEARCH_PATH),
+  row('ヘッダー', 'ロゴ', '/'),
+  ...FOOTER_NAV.map((item) => row('フッター', item.label, item.href)),
+  row('トップ', 'ヒーロー・特集・連載・読み物のカード', '/<記事のslug>'),
+  row('トップ', '特集・連載の連載カード（掲載指定のある連載）', '/series/<slug>'),
+  row('トップ', 'この場所について　→', '/about', true),
+  row('トップ', 'すべての読み物　→', '/archive'),
+  row('トップ', '今月の道具（仮データ）の商品・セット一覧', PROVISIONAL_GOODS.collectionUrl),
+  row('トップ', 'イベントのカード', eventSample ? eventSample.path : '/event/<slug>'),
+  row('トップ', 'イベントのすべて　→', '/event'),
+  row('トップ', 'LINEでたよりを受けとる', LINE_URL),
+  row('記事', 'タグ', '/tag/<slug>'),
+  row('記事', '連載名・連載目次・前後の回', '/series/<slug>'),
+  row('連載', 'パンくずの「読み物」', '/archive'),
+].map((item) =>
+  // 記事・連載へのリンクは実在するslugを指すため、実装済みとして示します。
+  item.href === '/<記事のslug>' || item.href === '/series/<slug>'
+    ? { ...item, status: 'implemented' as const, note: '実在する記事・連載へのリンク' }
+    : item,
+);
+const statusLabel = (status: LinkRow['status']) => (status === 'external' ? '外部' : STATUS_LABELS[status]);
+const sortedArticles = [...articles].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
+---
+
+<BaseLayout title={`確認用一覧${TITLE_SUFFIX}`} canonicalPath={null} noindex analytics={false}>
+  <div class="container review-page">
+    <div class="page-heading">
+      <div class="eyebrow">REVIEW</div>
+      <h1>確認用一覧</h1>
+      <p>
+        リニューアル版で現在確認できるページと、リンクの状態の一覧です。確認環境（{SITE_ENV}）だけに表示され、本番には出ません。
+        未実装・未確定のリンクには、ページ上で点線の枠と「未実装」などの印を付けています。
+      </p>
+    </div>
+
+    <section class="review-section" aria-labelledby="review-pages">
+      <h2 id="review-pages">確認できるページ</h2>
+      <ul class="review-list">
+        <li><a href="/">トップ</a><span>特集・読み物・イベントは実データ。号数・今月の道具・絵本から探すは仮データ</span></li>
+        {series.map((item) => <li><a href={seriesPath(item.slug)}>連載：{item.title}</a><span>連載紹介・各回・公開予定の回</span></li>)}
+        {
+          SAMPLES.map(([slug, note]) => {
+            const article = bySlug.get(slug);
+            return article ? (
+              <li>
+                <a href={postPath(slug)}>{article.title}</a>
+                <span>{note}</span>
+              </li>
+            ) : (
+              <li>
+                <span>{slug}（現在は公開されていません）</span>
+              </li>
+            );
+          })
+        }
+        {
+          import.meta.env.DEV ? (
+            <>
+              <li><a href="/preview/?fixture=post">プレビュー：記事（架空データ）</a><span>開発サーバーのみ。下書き・連載目次・customCss・本文のscript</span></li>
+              <li><a href="/preview/?fixture=series">プレビュー：連載（架空データ）</a><span>開発サーバーのみ。未公開回のリンク</span></li>
+            </>
+          ) : (
+            <li><a href="/preview/">プレビュー画面</a><span>WordPressから発行したリンクで開きます。直接開くと案内を表示します</span></li>
+          )
+        }
+        <li><a href="/this-page-does-not-exist">404画面</a><span>存在しないURL</span></li>
+        <li><a href="/sitemap.xml">sitemap.xml</a><span>公開URLだけを列挙</span></li>
+        <li><a href="/robots.txt">robots.txt</a><span>確認環境では全拒否</span></li>
+      </ul>
+    </section>
+
+    <section class="review-section" aria-labelledby="review-links">
+      <h2 id="review-links">トップ・ヘッダー・フッターのリンクの状態</h2>
+      <div class="review-table-wrap">
+        <table class="review-table">
+          <thead><tr><th>場所</th><th>リンク</th><th>移動先</th><th>状態</th><th>補足</th></tr></thead>
+          <tbody>
+            {
+              linkRows.map((item) => (
+                <tr data-status={item.status}>
+                  <td>{item.area}</td>
+                  <td>{item.text}</td>
+                  <td><code>{item.href}</code></td>
+                  <td>{statusLabel(item.status)}</td>
+                  <td>{item.note}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="review-section" aria-labelledby="review-routes">
+      <h2 id="review-routes">未実装・未確定・別管理のURL</h2>
+      <p class="review-lead">現行サイトのURLは維持する予定です。リニューアル版では、未実装のページへ進むと404画面で状態を説明します。</p>
+      <div class="review-table-wrap">
+        <table class="review-table">
+          <thead><tr><th>ページ</th><th>URLの形</th><th>状態</th><th>補足</th></tr></thead>
+          <tbody>
+            {
+              ROUTE_RULES.map((rule) => (
+                <tr data-status={rule.status}>
+                  <td>{rule.label}</td>
+                  <td><code>{rule.pattern.source.replace(/\\\//g, '/').replace(/^\^|\$$/g, '')}</code></td>
+                  <td>{STATUS_LABELS[rule.status]}</td>
+                  <td>{rule.note}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="review-section" aria-labelledby="review-articles">
+      <h2 id="review-articles">すべての記事（{sortedArticles.length}件）</h2>
+      <details>
+        <summary>一覧を開く</summary>
+        <ol class="review-articles">
+          {
+            sortedArticles.map((article) => (
+              <li>
+                <time datetime={article.date ?? undefined}>{formatDotDate(article.date)}</time>
+                <a href={postPath(article.slug)}>{article.title}</a>
+                {article.seriesNavigation && <span>連載</span>}
+                {article.customCss?.trim() && <span>customCss</span>}
+              </li>
+            ))
+          }
+        </ol>
+      </details>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .review-page { padding-bottom: 40px; }
+  .review-section { margin-top: 56px; }
+  .review-section h2 { margin: 0; padding-bottom: 12px; border-bottom: 1px solid var(--color-line); font: 700 18px/1.6 var(--font-sans); letter-spacing: 0.1em; }
+  .review-lead { margin: 16px 0 0; font-size: 13px; color: var(--color-ink-sub); }
+  .review-list { margin: 16px 0 0; padding: 0; list-style: none; }
+  .review-list li { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 10px 0; border-bottom: 1px dotted var(--color-line-strong); font-size: 14px; }
+  .review-list li span { color: var(--color-ink-mute); font-size: 12.5px; }
+  .review-table-wrap { margin-top: 16px; overflow-x: auto; }
+  .review-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 13px; line-height: 1.7; }
+  .review-table th,
+  .review-table td { padding: 8px 10px; border-bottom: 1px solid var(--color-line); text-align: left; vertical-align: top; }
+  .review-table th { background: var(--color-cream); font-weight: 700; white-space: nowrap; }
+  .review-table tr[data-status='implemented'] td:nth-child(4) { color: #4c7a3a; font-weight: 700; }
+  .review-table tr[data-status='unimplemented'] td:nth-child(4),
+  .review-table tr[data-status='unimplemented'] td:nth-child(3) { color: #a5741d; font-weight: 700; }
+  .review-table tr[data-status='undecided'] td:nth-child(4),
+  .review-table tr[data-status='undecided'] td:nth-child(3) { color: #b5716d; font-weight: 700; }
+  .review-table code { font-size: 12px; overflow-wrap: anywhere; }
+  .review-articles { margin: 16px 0 0; padding-left: 1.5em; font-size: 13.5px; line-height: 1.8; }
+  .review-articles li { padding: 4px 0; }
+  .review-articles time { display: inline-block; min-width: 6.5em; color: var(--color-ink-mute); font-family: var(--font-latin); }
+  .review-articles span { margin-left: 8px; padding: 0 6px; border-radius: 4px; background: var(--color-cream); font-size: 11px; }
+  details summary { margin-top: 16px; cursor: pointer; font-weight: 700; }
+</style>

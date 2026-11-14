@@ -1,0 +1,49 @@
+---
+import SeriesView from '../../components/react/SeriesView';
+import { SITE_ORIGIN, TITLE_SUFFIX, absoluteUrl, seriesPath } from '../../config/site';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import type { SeriesModel } from '../../lib/content/models';
+import { describe } from '../../lib/content/text';
+import { getSnapshot } from '../../lib/wp/data';
+
+export async function getStaticPaths() {
+  const { series } = await getSnapshot();
+  return series.map((item) => ({ params: { slug: item.slug }, props: { series: item } }));
+}
+
+interface Props {
+  series: SeriesModel;
+}
+
+const { series } = Astro.props;
+const path = seriesPath(series.slug);
+// 既存のprerenderと同じ構造化データ（CreativeWorkSeries）を出力します。
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CreativeWorkSeries',
+    name: series.title,
+    url: absoluteUrl(path),
+    ...(series.image ? { image: series.image.src } : {}),
+    hasPart: series.episodes.map((episode) => ({
+      '@type': 'Article',
+      name: episode.title,
+      position: episode.episodeNumber,
+      url: new URL(episode.path, SITE_ORIGIN).toString(),
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={`${series.title}${TITLE_SUFFIX}`}
+  ogTitle={series.title}
+  description={describe(series.excerpt, series.contentHtml)}
+  canonicalPath={path}
+  image={series.image?.src}
+  jsonLd={jsonLd}
+>
+  <div class="container">
+    <SeriesView series={series} />
+  </div>
+</BaseLayout>

@@ -1,0 +1,75 @@
+---
+/**
+ * 確認環境（local・review）専用の表示。BaseLayout が production 以外のときだけ描画します。
+ * - リンクに「未実装」「URL未確定」などの印を付ける（client/reviewMarks.ts）
+ * - 画面の隅に確認用一覧（/review/）への入口を置く
+ * - 404画面で、そのURLの状態を説明する
+ */
+import { postPath, seriesPath } from '../config/site';
+import { getSnapshot } from '../lib/wp/data';
+
+const { articles, series } = await getSnapshot();
+// 実装済みページのパス（復号済み・末尾スラッシュなし）。確認環境のHTMLにだけ埋め込みます。
+const implemented = [
+  '/',
+  '/preview',
+  '/review',
+  ...articles.map((article) => decodeURIComponent(postPath(article.slug))),
+  ...series.map((item) => decodeURIComponent(seriesPath(item.slug))),
+];
+---
+
+<script type="application/json" id="review-implemented" set:html={JSON.stringify(implemented)} />
+<a class="review-entry" href="/review/">確認用一覧</a>
+<script>
+  import { initReviewMarks } from '../client/reviewMarks';
+  initReviewMarks();
+</script>
+
+<style is:global>
+  .review-entry {
+    position: fixed;
+    right: 12px;
+    bottom: 12px;
+    z-index: 50;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: #3b322c;
+    color: #fdfaf2;
+    font: 700 12px/1.4 var(--font-sans);
+    letter-spacing: 0.08em;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  }
+  .review-entry:hover { color: #fdfaf2; opacity: 0.9; }
+  a[data-review-status]:not([data-review-status='implemented']) {
+    outline: 2px dashed #c2953a;
+    outline-offset: 2px;
+  }
+  a[data-review-status='separate'],
+  a[data-review-status='missing'] { outline-color: #8a7d74; }
+  .review-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #c2953a;
+    color: #fff;
+    font: 700 9.5px/1.5 var(--font-sans);
+    letter-spacing: 0.04em;
+    text-shadow: none;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .review-badge[data-status='separate'],
+  .review-badge[data-status='missing'] { background: #8a7d74; }
+  .review-badge[data-status='undecided'] { background: #b5716d; }
+  .review-note {
+    max-width: 640px;
+    margin: 28px auto 0;
+    padding: 14px 18px;
+    background: var(--color-cream);
+    color: #6b5222;
+    font: 500 13px/1.9 var(--font-sans);
+    text-align: left;
+  }
+</style>

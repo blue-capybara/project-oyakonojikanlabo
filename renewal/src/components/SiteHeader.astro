@@ -1,0 +1,58 @@
+---
+import { MAIN_NAV, PROVISIONAL, PUBLISHER_NAME, SEARCH_PATH } from '../config/site';
+
+interface Props {
+  variant?: 'default' | 'overlay';
+  currentPath?: string;
+  brandName: string;
+}
+
+const { variant = 'default', currentPath, brandName } = Astro.props;
+const isCurrent = (href: string) => !!currentPath && href !== '/' && currentPath.startsWith(href);
+---
+
+<header class:list={['site-header', variant === 'overlay' && 'site-header--overlay']}>
+  <div class="site-header__bar">
+    <button class="site-menu-button" type="button" aria-expanded="false" aria-controls="site-nav">
+      <span class="visually-hidden">メニュー</span>
+      <span aria-hidden="true"></span>
+      <span aria-hidden="true"></span>
+      <span aria-hidden="true"></span>
+    </button>
+    <a class="site-header__brand" href="/">
+      {
+        variant === 'overlay' ? (
+          <>
+            <img class="site-header__logo site-header__logo--house" src="/logo-house.webp" alt="" width="289" height="218" />
+            <img class="site-header__logo site-header__logo--text" src="/logo-text.webp" alt={brandName} width="1064" height="108" />
+          </>
+        ) : (
+          <img class="site-header__logo" src="/logo-color.webp" alt={brandName} width="408" height="81" />
+        )
+      }
+      <div class="site-header__presented">
+        {variant === 'overlay' ? PROVISIONAL.tagline : `Presented by ${PUBLISHER_NAME}`}
+      </div>
+    </a>
+    <a class="site-header__search" href={SEARCH_PATH}>
+      <span class="search-icon" aria-hidden="true"></span>
+      <span class="site-header__search-label">検索</span>
+      <span class="visually-hidden">記事を検索</span>
+    </a>
+  </div>
+    <nav id="site-nav" class="site-nav" aria-label="メインメニュー">
+      {
+        MAIN_NAV.map((item) => (
+          <a
+            href={item.href}
+            aria-current={isCurrent(item.href) ? 'page' : undefined}
+            target={item.external ? '_blank' : undefined}
+            rel={item.external ? 'noopener' : undefined}
+            data-provisional={item.provisional ? 'true' : undefined}
+          >
+            {item.label}
+          </a>
+        ))
+      }
+    </nav>
+</header>

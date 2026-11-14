@@ -1,0 +1,144 @@
+/**
+ * ビルド成果物（dist）の検査。npm run build の後に実行します。dist が無ければスキップします。
+ * robots.txt の内容から、production のビルドか、それ以外（local・review）かを見分けて検査します。
+ */
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist');
+const skip = !existsSync(path.join(DIST, 'index.html'));
+const read = (relative) => readFileSync(path.join(DIST, relative), 'utf8');
+const isProduction = !skip && read('robots.txt') !== 'User-agent: *\nDisallow: /\n';
+const walk = (dir) =>
+  readdirSync(dir).flatMap((name) => {
+    const full = path.join(dir, name);
+    return statSync(full).isDirectory() ? walk(full) : [full];
+  });
+
+/** カッコ内のカンマで分割しないよう、カッコの中身を伏せてから分割します。 */
+const selectorParts = (selector) => {
+  let masked = selector;
+  while (/\([^()]*\)/.test(masked)) masked = masked.replace(/\([^()]*\)/g, '<>');
+  return masked.split(',');
+};
+
+test('記事ページの初期HTMLにtitle・canonical・OGP・JSON-LD・本文が含まれる', { skip }, () => {
+  const files = readdirSync(path.join(DIST, 'post-pages'));
+  assert.ok(files.length > 100);
+  for (const file of files) {
+    const html = read(`post-pages/${file}`);
+    const slug = file.replace(/\.html$/, '');
+    const canonical = `https://oyakonojikanlabo.jp/${encodeURIComponent(slug)}`;
+    assert.match(html, /<title>[^<]+｜親子の時間研究所<\/title>/, file);
+    assert.ok(html.includes(`<link rel="canonical" href="${canonical}">`), `${file}: canonical`);
+    assert.ok(html.includes(`<meta property="og:url" content="${canonical}">`), `${file}: og:url`);
+    assert.match(html, /<meta property="og:type" content="article">/);
+    assert.match(html, /"@type":"BlogPosting"/);
+    assert.match(html, /<div class="wp-content">[\s\S]*?<\/div>/);
+  }
+});
+
+test('連載ページにCreativeWorkSeriesと各回のリンクが含まれる', { skip }, () => {
+  const html = read('series-pages/toyotakazuhiko.html');
+  assert.ok(html.includes('<link rel="canonical" href="https://oyakonojikanlabo.jp/series/toyotakazuhiko">'));
+  assert.match(html, /"@type":"CreativeWorkSeries"/);
+  assert.ok(html.includes('href="/series-toyota-kazuhiko-1"'));
+});
+
+test('連載記事に連載目次が1つだけ差し込まれている', { skip }, () => {
+  for (const slug of ['series-toyota-kazuhiko-1', 'series-toyota-kazuhiko-2']) {
+    const html = read(`post-pages/${slug}.html`);
+    assert.equal(html.match(/class="series-toc"/g)?.length, 1, slug);
+    assert.ok(!html.includes('data-ojl-series-navigation'), `${slug}: 配置枠が残っている`);
+    assert.ok(html.includes('href="/series/toyotakazuhiko"'), slug);
+  }
+});
+
+test('canonical・サイトマップ・リンクに内部配信用ディレクトリが含まれない', { skip }, () => {
+  for (const file of walk(DIST).filter((file) => /\.(html|xml|txt)$/.test(file))) {
+    const text = readFileSync(file, 'utf8');
+    assert.ok(!/(href|content|<loc>)="?[^"<]*\/(post-pages|series-pages)\//.test(text), file);
+  }
+  const sitemap = read('sitemap.xml');
+  assert.ok(sitemap.includes('<loc>https://oyakonojikanlabo.jp/</loc>'));
+  assert.ok(sitemap.includes('<loc>https://oyakonojikanlabo.jp/series/toyotakazuhiko</loc>'));
+  assert.ok(!sitemap.includes('/preview'));
+});
+
+test('production以外のビルドは全ページnoindex・robots.txt全拒否・計測なし', { skip: skip || isProduction }, () => {
+  for (const file of walk(DIST).filter((file) => file.endsWith('.html'))) {
+    const html = readFileSync(file, 'utf8');
+    assert.ok(html.includes('<meta name="robots" content="noindex, nofollow">'), file);
+    assert.ok(!html.includes('googletagmanager.com'), file);
+  }
+  assert.equal(read('robots.txt'), 'User-agent: *\nDisallow: /\n');
+});
+
+test('production以外のビルドには確認用一覧と、リンクの状態を示す仕組みがある', { skip: skip || isProduction }, () => {
+  const review = read('review/index.html');
+  assert.ok(review.includes('確認用一覧'));
+  assert.ok(!read('sitemap.xml').includes('/review'));
+  for (const file of ['index.html', 'post-pages/pandorobou-202611.html', '404.html']) {
+    const html = read(file);
+    assert.ok(html.includes('id="review-implemented"'), file);
+    assert.ok(html.includes('class="review-entry"'), file);
+  }
+  assert.ok(read('404.html').includes('id="review-404-note"'));
+});
+
+test('productionのビルドには確認用の表示・一覧が一切含まれない', { skip: skip || !isProduction }, () => {
+  assert.ok(!existsSync(path.join(DIST, 'review')));
+  for (const file of walk(DIST).filter((file) => file.endsWith('.html'))) {
+    const html = readFileSync(file, 'utf8');
+    for (const marker of ['review-implemented', 'review-entry', 'review-404-note', '確認用', 'class="provisional"', '仮データ']) {
+      assert.ok(!html.includes(marker), `${file}: ${marker}`);
+    }
+    const scripts = [...html.matchAll(/src="(\/_astro\/[^"]+\.js)"/g)].map((match) => readFileSync(path.join(DIST, match[1]), 'utf8'));
+    for (const script of scripts) assert.ok(!script.includes('review-badge'), `${file}: 確認用のJS`);
+  }
+  const top = read('index.html');
+  assert.ok(!top.includes('noindex'));
+  assert.ok(top.includes('googletagmanager.com'));
+  assert.ok(read('robots.txt').includes('Sitemap: https://oyakonojikanlabo.jp/sitemap.xml'));
+});
+
+test('プレビュー画面は空の器で、未公開情報・トークン・開発用データ・共通の認証情報を含まない', { skip }, () => {
+  const html = read('preview/index.html');
+  assert.ok(!html.includes('rel="canonical"'));
+  assert.ok(html.includes('<meta name="referrer" content="no-referrer">'));
+  assert.ok(!html.includes('wp-content"'));
+  for (const file of walk(DIST)) {
+    if (!/\.(html|js|json|xml|txt|css)$/.test(file)) continue;
+    const text = readFileSync(file, 'utf8');
+    assert.ok(!text.includes('架空データ'), `${file}: fixture`);
+    assert.ok(!text.includes('fixture-token'), `${file}: fixture token`);
+    assert.ok(!/#token=[A-Za-z0-9+/=%.]{8,}/.test(text), `${file}: token`);
+    assert.ok(!/Authorization['"]?\s*:/.test(text), `${file}: Authorization header`);
+    assert.ok(!text.includes('VITE_WP_PREVIEW'), `${file}: old preview env`);
+  }
+});
+
+test('customCssは本文の範囲（.wp-content）に限定されて出力される', { skip }, () => {
+  const html = read('post-pages/2512-2601-blanket-sale.html');
+  const style = html.match(/<style data-custom-css>([\s\S]*?)<\/style>/)?.[1];
+  assert.ok(style, 'customCss is missing');
+  assert.ok(style.startsWith('@layer wp-custom{'));
+  const selectors = style.slice('@layer wp-custom{'.length).match(/(^|\}|\n)[^@{}]+\{/g) ?? [];
+  assert.ok(selectors.length > 10);
+  for (const raw of selectors) {
+    for (const part of selectorParts(raw.replace(/^[}\n]/, '').replace(/\{$/, ''))) {
+      if (/^\s*(from|to|\d+(\.\d+)?%)\s*$/.test(part)) continue;
+      assert.ok(part.trim().startsWith('.wp-content'), part);
+    }
+  }
+});
+
+test('本文中のJSON-LDと実行用scriptは静的HTMLにそのまま残る（重複させない）', { skip }, () => {
+  const faq = read('post-pages/rainy-afternoon-picture-books.html');
+  assert.match(faq, /<script type="application\/ld\+json">\{"@context":"https:\/\/schema.org","@type":"FAQPage"/);
+  const copy = read('post-pages/play-with-ehon-no-tsumiki-campaign.html');
+  assert.equal(copy.match(/document\.addEventListener\('DOMContentLoaded'/g)?.length, 1);
+});

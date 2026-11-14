@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { planMoves } from '../integrations/pack-output.mjs';
+import { resolvePublicPath } from '../scripts/serve-dist.mjs';
+
+test('Astroの出力を現行の配信構成へ並べ替える', () => {
+  assert.deepEqual(
+    planMoves([
+      'index.html',
+      '404.html',
+      'pandorobou-202611.html',
+      '触れる図鑑紙ヒコーキ.html',
+      'series/toyotakazuhiko.html',
+      'preview.html',
+      'sitemap.xml',
+      'robots.txt',
+      '_astro/a.js',
+    ]),
+    [
+      ['pandorobou-202611.html', 'post-pages/pandorobou-202611.html'],
+      ['触れる図鑑紙ヒコーキ.html', 'post-pages/触れる図鑑紙ヒコーキ.html'],
+      ['series/toyotakazuhiko.html', 'series-pages/toyotakazuhiko.html'],
+      ['preview.html', 'preview/index.html'],
+    ],
+  );
+});
+
+test('公開URLから配信ファイルを決める（.htaccess と同じ対応）', () => {
+  assert.equal(resolvePublicPath('/'), 'index.html');
+  assert.equal(resolvePublicPath('/pandorobou-202611'), 'post-pages/pandorobou-202611.html');
+  assert.equal(resolvePublicPath('/series/toyotakazuhiko'), 'series-pages/toyotakazuhiko.html');
+  assert.equal(resolvePublicPath('/preview/'), 'preview/index.html');
+  assert.equal(resolvePublicPath('/preview'), 'preview/index.html');
+  assert.equal(
+    resolvePublicPath('/%E8%A7%A6%E3%82%8C%E3%82%8B%E5%9B%B3%E9%91%91%E7%B4%99%E3%83%92%E3%82%B3%E3%83%BC%E3%82%AD'),
+    'post-pages/触れる図鑑紙ヒコーキ.html',
+  );
+  assert.equal(resolvePublicPath('/_astro/a.js'), '_astro/a.js');
+  assert.equal(resolvePublicPath('/../etc/passwd'), null);
+  assert.equal(resolvePublicPath('/%E0%A4%A'), null);
+});

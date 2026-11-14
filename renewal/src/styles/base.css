@@ -1,0 +1,161 @@
+/*
+ * レイヤーの優先順位（後ろほど強い）。サイトの部品はレイヤーに入れず、常に最優先にします。
+ * wp: WordPressのブロックCSS（.wp-content 内に限定）
+ * wp-prose: 新デザインの本文タイポグラフィ
+ * wp-custom: 記事固有のCSS（customCss、.wp-content 内に限定）
+ */
+@layer reset, wp, wp-prose, wp-custom;
+
+:root {
+  /* Claude Designの書き出しから抽出した色 */
+  --color-ink: #4a3f3a;
+  --color-ink-sub: #6e635c;
+  --color-ink-mute: #8a7d74;
+  --color-paper: #fdfaf2;
+  --color-card: #fffef9;
+  --color-line: #ead9ce;
+  --color-line-strong: #d4c3b5;
+  --color-link: #b5716d;
+  --color-pink: #d68f8c;
+  --color-pink-soft: #f7e8e4;
+  --color-yellow: #e9be62;
+  --color-cream: #faf0d7;
+  --color-gold: #c2953a;
+  --color-gold-deep: #b98f35;
+  --color-green: #a6b98b;
+  --color-green-deep: #7e9163;
+  --color-green-soft: #eff2e1;
+  --color-blue: #9fb9d0;
+  --color-blue-soft: #eaf1f6;
+  --color-blue-deep: #5f7e99;
+  --color-purple: #8f7ba5;
+  --color-line-green: #57a15e;
+
+  --font-sans: 'Zen Kaku Gothic New', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+  --font-serif: 'Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  --font-latin: 'EB Garamond', 'Times New Roman', serif;
+
+  --container: 1120px;
+  --article: 680px;
+  --gutter: 16px;
+  --section-gap: 64px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --gutter: 40px;
+    --section-gap: 88px;
+  }
+}
+
+@media (min-width: 1100px) {
+  :root {
+    --gutter: 48px;
+    --section-gap: 96px;
+  }
+}
+
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+  }
+  img,
+  svg,
+  video {
+    max-width: 100%;
+    height: auto;
+  }
+  input,
+  textarea,
+  select,
+  button {
+    font: inherit;
+    color: inherit;
+  }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  line-height: 1.8;
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: anywhere;
+}
+
+a {
+  color: var(--color-link);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -48px;
+  z-index: 100;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  padding: 8px 16px;
+}
+
+.skip-link:focus {
+  top: 8px;
+}
+
+.container {
+  width: 100%;
+  max-width: calc(var(--container) + var(--gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* 確認環境だけに出す「仮データ」表示 */
+.provisional {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--color-cream);
+  color: #8a6a28;
+  font: 700 10px/1.6 var(--font-sans);
+  letter-spacing: 0.1em;
+  vertical-align: middle;
+  text-shadow: none;
+}
+
+.provisional-note {
+  max-width: 720px;
+  margin: 24px auto 0;
+  padding: 10px 18px;
+  background: var(--color-cream);
+  color: #8a6a28;
+  font: 500 12px/1.8 var(--font-sans);
+  text-align: center;
+}

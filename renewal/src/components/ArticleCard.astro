@@ -1,0 +1,39 @@
+---
+import { postPath } from '../config/site';
+import type { ArticleModel } from '../lib/content/models';
+import { formatDotDate } from '../lib/content/text';
+
+interface Props {
+  article: ArticleModel;
+  serif?: boolean;
+  /** タグの色（デザインのピル配色を順に使います） */
+  tone?: number;
+}
+
+const { article, serif = false, tone = 0 } = Astro.props;
+const tag = article.tags[0];
+const tones = ['pill--pink', 'pill--yellow', 'pill--soft-green'];
+const src = article.image?.src;
+---
+
+<a class:list={['article-card', serif && 'article-card--serif']} href={postPath(article.slug)}>
+  <div class="article-card__image">
+    {
+      src && (
+        <img
+          src={src}
+          srcset={article.image?.srcSet ?? undefined}
+          sizes={article.image?.srcSet ? '(min-width: 768px) 33vw, 100vw' : undefined}
+          width={article.image?.width ?? undefined}
+          height={article.image?.height ?? undefined}
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+      )
+    }
+  </div>
+  {!serif && tag && <span class:list={['pill', 'pill--small', tones[tone % tones.length]]}>{tag.name}</span>}
+  <div class="article-card__title">{article.title}</div>
+  {!serif && article.date && <time class="article-card__date" datetime={article.date}>{formatDotDate(article.date)}</time>}
+</a>

@@ -1,0 +1,56 @@
+/**
+ * サイト共通の設定。デザイン上の未決事項は PROVISIONAL として集め、差し替えやすくしています。
+ */
+export const SITE_ORIGIN = 'https://oyakonojikanlabo.jp';
+export const CMS_ORIGIN = 'https://cms.oyakonojikanlabo.jp';
+export const GRAPHQL_ENDPOINT = `${CMS_ORIGIN}/graphql`;
+export const PREVIEW_ENDPOINT = `${CMS_ORIGIN}/wp-json/ojl/v1/series-preview`;
+
+/** 既存のtitle・OGPの表記（「｜親子の時間研究所」）は検索結果への影響を避けるため維持します。 */
+export const PUBLISHER_NAME = '親子の時間研究所';
+export const TITLE_SUFFIX = `｜${PUBLISHER_NAME}`;
+export const GTM_ID = 'GTM-WZ6QF8Z3';
+export const LINE_URL = 'https://lin.ee/xbkG0G2';
+export const SHOP_URL = 'https://shop.oyakonojikanlabo.jp/';
+
+/** 暫定採用（B版）。正式決定後にここだけ差し替えます。 */
+export const PROVISIONAL = {
+  brandName: '絵本のような暮らし',
+  tagline: '暮らしを、物語に',
+  /** 号数のデータ元は未定。新しいCMS項目は作らず仮の表記にしています。 */
+  issueLabel: 'vol.129 — 文月 2026',
+} as const;
+
+export interface NavItem {
+  label: string;
+  href: string;
+  /** 新規一覧などURL未確定のもの */
+  provisional?: boolean;
+  external?: boolean;
+}
+
+export const MAIN_NAV: NavItem[] = [
+  // 特集一覧のURLは未確定。トップの特集欄へ仮で誘導します。
+  { label: '特集・連載', href: '/#feature', provisional: true },
+  { label: '読み物', href: '/archive' },
+  { label: '絵本と暮らしの道具', href: SHOP_URL, external: true },
+  { label: 'イベント', href: '/event' },
+  // ブランド紹介ページ（about.html）のURLは未確定。既存の /about へ仮で誘導します。
+  { label: 'この場所について', href: '/about', provisional: true },
+];
+
+export const FOOTER_NAV: NavItem[] = [
+  { label: '運営者情報', href: '/about' },
+  { label: '親子の時間研究所のブランド', href: '/oyako-brands/' },
+  { label: 'プライバシーポリシー', href: '/privacy-policy' },
+  { label: '特定商取引法に基づく表記', href: '/notationbased' },
+  { label: 'お問い合わせ', href: '/contact' },
+];
+
+export const SEARCH_PATH = '/search';
+
+/** 公開パスから絶対URLを作ります。内部配信用ディレクトリ（post-pages等）は使いません。 */
+export const absoluteUrl = (path: string) => new URL(path, SITE_ORIGIN).toString();
+export const postPath = (slug: string) => `/${encodeURIComponent(slug)}`;
+export const seriesPath = (slug: string) => `/series/${encodeURIComponent(slug)}`;
+export const eventPath = (slug: string) => `/event/${encodeURIComponent(slug)}`;
