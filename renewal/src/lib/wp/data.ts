@@ -29,7 +29,7 @@ const POSTS_QUERY = `
     posts(first: $first, after: $after, where: { status: PUBLISH }) {
       pageInfo { hasNextPage endCursor }
       nodes {
-        databaseId slug title date modified content excerpt customCss customJs
+        databaseId slug title date modified content excerpt customCss customJs heroTitle heroSubtitle
         seriesNavigation { episodeNumber series { databaseId slug title } }
         featuredImage { ${IMAGE_FIELDS} }
         tags { nodes { name slug } }
@@ -44,7 +44,7 @@ const SERIES_QUERY = `
     ojlSeriesCollection(first: $first, after: $after, where: { status: PUBLISH }) {
       pageInfo { hasNextPage endCursor }
       nodes {
-        databaseId slug title date modified content excerpt
+        databaseId slug title date modified content excerpt heroTitle heroSubtitle
         featuredImage { ${IMAGE_FIELDS} }
         seriesStatus totalEpisodes showInFeatured publishedCount
         episodes { databaseId episodeNumber title path publishedAt imageUrl }
@@ -170,6 +170,8 @@ const isSafeSlug = (slug: string) =>
   slug !== '' && slug !== '.' && slug !== '..' && !/[/\\\0]/.test(slug);
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- 既存JSモジュールの戻り値を表示用モデルへ変換します */
+/** 未取得・null・未入力はすべて空文字にします。 */
+const heroText = (value: any) => (typeof value === 'string' ? value.trim() : '');
 const toNavigation = (navigation: any): SeriesNavigationModel | null =>
   navigation?.series
     ? {
@@ -203,6 +205,8 @@ const toArticle = (post: any): ArticleModel => ({
     (category: any) => category?.slug && category?.name,
   ),
   seriesNavigation: toNavigation(post.seriesNavigation),
+  heroTitle: heroText(post.heroTitle),
+  heroSubtitle: heroText(post.heroSubtitle),
 });
 
 const toSeries = (series: any, raw: any): SeriesModel => ({
@@ -220,6 +224,9 @@ const toSeries = (series: any, raw: any): SeriesModel => ({
   publishedCount: series.publishedCount,
   episodes: series.episodes,
   upcomingEpisodes: series.upcomingEpisodes,
+  // normalizeSeries は既知の項目だけを返すため、取得したままの行から読みます。
+  heroTitle: heroText(raw?.heroTitle),
+  heroSubtitle: heroText(raw?.heroSubtitle),
 });
 /* eslint-enable @typescript-eslint/no-explicit-any */
 

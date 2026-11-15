@@ -4,6 +4,8 @@
     "databaseId": 900000,
     "slug": "fixture-series",
     "title": "【架空データ】検証用の連載",
+    "heroTitle": "",
+    "heroSubtitle": "",
     "content": "<p>ローカル確認用の架空の連載紹介文です。実在する未公開の内容は含みません。</p>",
     "excerpt": "",
     "date": "2026-10-20T01:00:00Z",

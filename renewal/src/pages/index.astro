@@ -3,9 +3,10 @@ import '../styles/top.css';
 import ArticleCard from '../components/ArticleCard.astro';
 import { IS_PRODUCTION } from '../config/env';
 import { GOODS_COLLECTION, LINE_URL, PROVISIONAL, PUBLISHER_NAME, postPath } from '../config/site';
-import { ABOUT_COPY, BRANDS, PROVISIONAL_BOOKS, PROVISIONAL_GOODS, PROVISIONAL_HERO_COPY } from '../data/provisional';
+import { ABOUT_COPY, BRANDS, PROVISIONAL_BOOKS, PROVISIONAL_GOODS } from '../data/provisional';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { eventBadge, eventDateLabel, isPastEvent } from '../lib/content/events';
+import { heroCopy } from '../lib/content/features';
 import { describe } from '../lib/content/text';
 import { formatYen, getGoodsCollection } from '../lib/shopify/collection';
 import { getEvents, getFeatures, getSnapshot } from '../lib/wp/data';
@@ -22,10 +23,9 @@ const essays = [...articles]
 const upcomingEvents = events.filter((event) => !isPastEvent(event)).sort(compareEventSchedule).slice(0, 3);
 const pastEvents = events.filter(isPastEvent).slice(0, 3);
 // ヒーローは特集・連載の先頭（現行と同じく連載なら /series/<slug> へ）。特集がないときは最新の読み物。
-const hero = mainFeature ?? (essays[0] && { title: essays[0].title, href: postPath(essays[0].slug), image: essays[0].image });
+const hero = mainFeature ?? (essays[0] && { ...essays[0], href: postPath(essays[0].slug) });
 const showProvisional = !IS_PRODUCTION;
-// 比較用の仮の紹介見出し（確認環境のみ）。なければ正式タイトルを表示します。
-const heroCopy = showProvisional && hero ? PROVISIONAL_HERO_COPY[hero.href] : undefined;
+const heroText = hero && heroCopy(hero);
 const badgeClass = { green: 'pill--green', pink: 'pill--pink', outline: 'pill--outline', yellow: 'pill--yellow' };
 ---
 
@@ -50,10 +50,9 @@ const badgeClass = { green: 'pill--green', pink: 'pill--pink', outline: 'pill--o
             </div>
           )}
           <p class="hero__title">
-            <a href={hero.href}>{heroCopy?.heading ?? hero.title}</a>
-            {heroCopy && <span class="provisional">仮</span>}
+            <a href={hero.href}>{heroText?.heading}</a>
           </p>
-          {heroCopy && <p class="hero__lead">{heroCopy.lead}</p>}
+          {heroText?.lead && <p class="hero__lead">{heroText.lead}</p>}
         </div>
       )
     }

@@ -100,7 +100,7 @@ export type PreviewResult =
   | { type: 'series'; series: SeriesModel };
 
 /**
- * 応答を表示用モデルに変換します。CMS側が未対応の項目（date・tags・customCss・customJs）は
+ * 応答を表示用モデルに変換します。CMS側が未対応の項目（date・tags・customCss・customJs・heroTitle・heroSubtitle）は
  * 届いた場合だけ使い、届かない場合は空として扱います（docs/renewal/cms-preview-changes.md 参照）。
  */
 export const toPreviewResult = (data: any, localize: Localize): PreviewResult => {
@@ -129,6 +129,8 @@ export const toPreviewResult = (data: any, localize: Localize): PreviewResult =>
           num(row.publishedCount) ?? episodes.filter((episode) => !episode.preview).length,
         episodes,
         upcomingEpisodes: toUpcoming(row.upcomingEpisodes),
+        heroTitle: str(row.heroTitle).trim(),
+        heroSubtitle: str(row.heroSubtitle).trim(),
       },
     };
   }
@@ -154,6 +156,8 @@ export const toPreviewResult = (data: any, localize: Localize): PreviewResult =>
           .map((tag: any) => ({ name: tag.name, slug: tag.slug })),
         categories: [],
         seriesNavigation: toNavigation(data.seriesNavigation, localize),
+        heroTitle: str(data.heroTitle).trim(),
+        heroSubtitle: str(data.heroSubtitle).trim(),
       },
     };
   }

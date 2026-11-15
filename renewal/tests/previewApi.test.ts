@@ -85,6 +85,27 @@ test('CMSが未対応の項目（date・tags・customCss・customJs）が無く�
   assert.equal(result.article.customCss, null);
   assert.equal(result.article.customJs, null);
   assert.equal(result.article.seriesNavigation, null);
+  // CMS未反映の応答（heroTitle・heroSubtitle なし）は空文字
+  assert.equal(result.article.heroTitle, '');
+  assert.equal(result.article.heroSubtitle, '');
+});
+
+test('ヒーロー項目：記事はJSON直下（入力あり）、連載は series 直下（空欄）を読む', () => {
+  const post = toPreviewResult(fixture('post'), localize);
+  assert.ok(post.type === 'post');
+  assert.equal(post.article.heroTitle, '【架空データ】ヒーロー用見出し');
+  assert.equal(post.article.heroSubtitle, '【架空データ】ヒーローの補足文');
+  // 正式タイトルは変えない
+  assert.equal(post.article.title, '【架空データ】下書きの連載第3回 & 表示確認');
+  const series = toPreviewResult(fixture('series'), localize);
+  assert.ok(series.type === 'series');
+  assert.equal(series.series.heroTitle, '');
+  assert.equal(series.series.heroSubtitle, '');
+  // null など文字列以外も空文字
+  const odd = toPreviewResult({ ...fixture('post'), heroTitle: null, heroSubtitle: 1 }, localize);
+  assert.ok(odd.type === 'post');
+  assert.equal(odd.article.heroTitle, '');
+  assert.equal(odd.article.heroSubtitle, '');
 });
 
 test('連載の応答を変換し、未公開回のリンクを付け替える', () => {

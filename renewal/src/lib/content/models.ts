@@ -62,6 +62,9 @@ export interface ArticleModel {
   /** WordPressのカテゴリー（取得順のまま。表示の優先順位は決めていません） */
   categories: TagModel[];
   seriesNavigation: SeriesNavigationModel | null;
+  /** トップのヒーロー用見出し・補足文（WordPressの任意入力。未入力は空文字） */
+  heroTitle: string;
+  heroSubtitle: string;
 }
 
 export interface SeriesModel {
@@ -80,4 +83,7 @@ export interface SeriesModel {
   publishedCount: number;
   episodes: EpisodeModel[];
   upcomingEpisodes: UpcomingEpisodeModel[];
+  /** トップのヒーロー用見出し・補足文（WordPressの任意入力。未入力は空文字） */
+  heroTitle: string;
+  heroSubtitle: string;
 }

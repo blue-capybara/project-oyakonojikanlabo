@@ -76,14 +76,3 @@ export const BRANDS = [
     color: 'var(--color-blue)',
   },
 ] as const;
-
-/**
- * ヒーローの紹介見出しと補足文（比較用の仮文言）。キーはヒーローの移動先のパス。
- * 確認環境だけで使い、本番ビルドでは正式タイトルを表示します。CMSのデータ元は未作成です。
- */
-export const PROVISIONAL_HERO_COPY: Record<string, { heading: string; lead: string }> = {
-  '/series/toyotakazuhiko': {
-    heading: 'ももんちゃんと、絵本のくつした。',
-    lead: 'とよたかずひこさんに聞く、絵本づくりと誕生の物語',
-  },
-};

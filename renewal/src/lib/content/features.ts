@@ -17,7 +17,16 @@ export interface FeatureEntry {
   labels: string[];
   /** 記事のときだけ。読み物の一覧で重複を避けるために使います */
   articleId?: number;
+  /** ヒーロー用見出し・補足文（未入力は空文字）。特集カードの見出しには使いません */
+  heroTitle: string;
+  heroSubtitle: string;
 }
+
+/** ヒーローの見出しと補足文。見出しが空なら正式タイトルだけを表示し、補足文は出しません（CMS側の仕様）。 */
+export const heroCopy = (entry: Pick<FeatureEntry, 'title' | 'heroTitle' | 'heroSubtitle'>) =>
+  entry.heroTitle
+    ? { heading: entry.heroTitle, lead: entry.heroSubtitle }
+    : { heading: entry.title, lead: '' };
 
 /**
  * 現行トップ（src/components/HomePage/useFeaturedContent.ts）と同じ並びにします。
@@ -39,6 +48,8 @@ export const selectFeatureEntries = (
       contentHtml: item.contentHtml,
       image: item.image,
       labels: ['連載'],
+      heroTitle: item.heroTitle,
+      heroSubtitle: item.heroSubtitle,
     })),
   ...features.map(({ id, article }) => ({
     id,
@@ -51,5 +62,7 @@ export const selectFeatureEntries = (
     // 複数あるときの優先順位は未決定のため、選ばずにすべて表示します。カテゴリーがなければラベルを出しません。
     labels: article.categories.map((category) => category.name),
     articleId: article.databaseId,
+    heroTitle: article.heroTitle,
+    heroSubtitle: article.heroSubtitle,
   })),
 ];
