@@ -326,7 +326,14 @@
   object-fit: cover;
   display: block;
 }
+.goods__work,
+.goods__contents {
+  display: block;
+  font: 400 11.5px/1.7 var(--font-sans);
+  color: var(--color-ink-mute);
+}
 .goods__name {
+  display: block;
   font: 700 13.5px/1.8 var(--font-sans);
 }
 .goods__price {

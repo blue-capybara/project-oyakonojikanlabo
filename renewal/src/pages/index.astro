@@ -2,15 +2,16 @@
 import '../styles/top.css';
 import ArticleCard from '../components/ArticleCard.astro';
 import { IS_PRODUCTION } from '../config/env';
-import { LINE_URL, PROVISIONAL, PUBLISHER_NAME, postPath } from '../config/site';
+import { GOODS_COLLECTION, LINE_URL, PROVISIONAL, PUBLISHER_NAME, postPath } from '../config/site';
 import { ABOUT_COPY, BRANDS, PROVISIONAL_BOOKS, PROVISIONAL_GOODS, PROVISIONAL_HERO_COPY } from '../data/provisional';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { eventBadge, eventDateLabel, isPastEvent } from '../lib/content/events';
 import { describe } from '../lib/content/text';
+import { formatYen, getGoodsCollection } from '../lib/shopify/collection';
 import { getEvents, getFeatures, getSnapshot } from '../lib/wp/data';
 import { compareEventSchedule } from '../../../src/lib/eventSchedule.ts';
 
-const [{ articles }, features, events] = await Promise.all([getSnapshot(), getFeatures(), getEvents()]);
+const [{ articles }, features, events, goods] = await Promise.all([getSnapshot(), getFeatures(), getEvents(), getGoodsCollection(GOODS_COLLECTION)]);
 
 const [mainFeature, ...subFeatures] = features;
 const featuredIds = new Set(features.slice(0, 3).flatMap((feature) => (feature.articleId ? [feature.articleId] : [])));
@@ -41,10 +42,13 @@ const badgeClass = { green: 'pill--green', pink: 'pill--pink', outline: 'pill--o
     {
       hero && (
         <div class="hero__copy">
-          <div class="hero__issue">
-            {PROVISIONAL.issueLabel}
-            {showProvisional && <span class="provisional">仮</span>}
-          </div>
+          {/* 号数はデータ元・運用が未確定のため、確認環境だけに表示します */}
+          {showProvisional && (
+            <div class="hero__issue">
+              {PROVISIONAL.issueLabel}
+              <span class="provisional">仮</span>
+            </div>
+          )}
           <p class="hero__title">
             <a href={hero.href}>{heroCopy?.heading ?? hero.title}</a>
             {heroCopy && <span class="provisional">仮</span>}
@@ -134,47 +138,81 @@ const badgeClass = { green: 'pill--green', pink: 'pill--pink', outline: 'pill--o
       <div class="feature-more"><a class="more-link" href="/archive">すべての読み物　→</a></div>
     </section>
 
-    <section class="top-section" aria-labelledby="goods-heading">
-      <div class="goods">
-        <div>
-          <div class="section-heading">
-            <span class="eyebrow eyebrow--gold">GOODS</span>
-            <h2 id="goods-heading">今月の道具{showProvisional && <span class="provisional">仮データ</span>}</h2>
-          </div>
-          <p class="goods__intro-title">{PROVISIONAL_GOODS.title}</p>
-          <p class="goods__text">{PROVISIONAL_GOODS.text}</p>
-          <p><a class="button-line" href={PROVISIONAL_GOODS.collectionUrl} target="_blank" rel="noopener">セットをすべて見る　→</a></p>
-        </div>
-        <div>
-          <ul class="goods__list">
-            {PROVISIONAL_GOODS.items.map((item) => (
-              <li class="goods__item">
-                <a href={`https://shop.oyakonojikanlabo.jp/products/${item.id}`} target="_blank" rel="noopener">
-                  <img src={item.image} alt="" width="400" height="400" loading="lazy" />
-                  <span>
-                    <span class="goods__name">{item.name}</span>
-                    <span class="goods__price" style="display:block">{item.price}<small>（税込）</small></span>
-                  </span>
+    {
+      goods && (
+        <section class="top-section" aria-labelledby="goods-heading">
+          <div class="goods">
+            <div>
+              <div class="section-heading">
+                <span class="eyebrow eyebrow--gold">GOODS</span>
+                <h2 id="goods-heading">今月の道具</h2>
+              </div>
+              <p class="goods__intro-title">{goods.title}</p>
+              {/* 紹介文と注記はデザインの原稿で、内容が未確認のため確認環境だけに表示します */}
+              {showProvisional && (
+                <p class="goods__text">
+                  {PROVISIONAL_GOODS.text}
+                  <span class="provisional">仮</span>
+                </p>
+              )}
+              <p>
+                <a class="button-line" href={goods.url} target="_blank" rel="noopener">
+                  セットをすべて見る（{goods.total}点）　→
                 </a>
+              </p>
+            </div>
+            <div>
+              <ul class="goods__list">
+                {goods.items.map((item) => (
+                  <li class="goods__item">
+                    <a href={item.url} target="_blank" rel="noopener">
+                      {item.image ? <img src={item.image} alt="" width="400" height="400" loading="lazy" /> : <span />}
+                      <span>
+                        {item.work && <span class="goods__work">{item.work}</span>}
+                        <span class="goods__name">{item.name}</span>
+                        {item.contents && <span class="goods__contents">{item.contents}</span>}
+                        <span class="goods__price" style="display:block">
+                          {formatYen(item.price)}
+                          <small>（税込）</small>
+                        </span>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              {showProvisional && (
+                <p class="goods__note">
+                  {PROVISIONAL_GOODS.note}
+                  <span class="provisional">仮</span>
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
+      )
+    }
+
+    {/* 掲載する絵本とリンク先が未確定のため、確認環境だけに表示します */}
+    {
+      showProvisional && (
+        <section class="top-section" aria-labelledby="index-heading">
+          <div class="section-heading">
+            <span class="eyebrow">INDEX</span>
+            <h2 id="index-heading">
+              絵本から探す<span class="provisional">仮データ</span>
+            </h2>
+            <span class="section-heading__note">好きだった一冊から、いまの暮らしの品へ。</span>
+          </div>
+          <ul class="book-index">
+            {PROVISIONAL_BOOKS.map((title) => (
+              <li>
+                <span>{title}</span>
               </li>
             ))}
           </ul>
-          <p class="goods__note">{PROVISIONAL_GOODS.note}</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="top-section" aria-labelledby="index-heading">
-      <div class="section-heading">
-        <span class="eyebrow">INDEX</span>
-        <h2 id="index-heading">絵本から探す{showProvisional && <span class="provisional">仮データ</span>}</h2>
-        <span class="section-heading__note">好きだった一冊から、いまの暮らしの品へ。</span>
-      </div>
-      <!-- 絵本ごとの一覧ページ（URL・データ元）は未確定のため、リンクは付けていません。 -->
-      <ul class="book-index">
-        {PROVISIONAL_BOOKS.map((title) => <li><span>{title}</span></li>)}
-      </ul>
-    </section>
+        </section>
+      )
+    }
 
     {
       (upcomingEvents.length > 0 || pastEvents.length > 0) && (
