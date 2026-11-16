@@ -44,23 +44,23 @@
 }
 .article__title {
   margin: 22px 0 0;
-  font: 500 24px/1.8 var(--font-serif);
-  letter-spacing: 0.06em;
+  font: 700 22px/1.6 var(--font-sans);
+  letter-spacing: 0.04em;
   text-wrap: pretty;
+  word-break: auto-phrase;
 }
 @media (min-width: 768px) {
   .article__title {
     margin-top: 26px;
-    font-size: 33px;
-    line-height: 1.9;
-    letter-spacing: 0.08em;
+    font-size: 28px;
+    line-height: 1.65;
   }
 }
 .article__meta {
-  margin: 18px 0 0;
-  font: 400 11px/1.6 var(--font-latin);
-  letter-spacing: 0.12em;
-  color: var(--color-ink-mute);
+  margin: 16px 0 0;
+  font: 400 13px/1.6 var(--font-sans);
+  letter-spacing: 0.06em;
+  color: var(--color-ink-sub);
 }
 .article__header .dots {
   margin-top: 22px;
@@ -91,23 +91,31 @@
   letter-spacing: 0.26em;
 }
 .related .section-heading h2 {
-  font: 500 17px/1.6 var(--font-serif);
+  font: 700 17px/1.6 var(--font-sans);
   letter-spacing: 0.16em;
 }
 
 /* ===== 本文（WordPress） ===== */
 .wp-content {
   margin-top: 40px;
-  font-family: var(--font-serif);
-  font-size: 15.5px;
-  line-height: 2.2;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.85;
 }
 @media (min-width: 768px) {
   .wp-content {
     margin-top: 48px;
-    font-size: 16.5px;
-    line-height: 2.4;
+    font-size: 17px;
+    line-height: 1.9;
   }
+}
+
+/* 共通の a { text-decoration: none } はレイヤー外で本文用のレイヤーより強いため、ここで文中のリンクに下線を戻します。
+   ボタンやカードなどクラス付きのリンクは対象外です。 */
+.wp-content :is(p, li, dd, td, th, figcaption, blockquote) a:not([class]) {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
 }
 
 /* 旧Shadow DOMの基本スタイルを引き継ぎ、固定幅の画像・埋め込みが画面からはみ出さないようにします。 */
@@ -152,17 +160,20 @@
   .wp-content > :first-child {
     margin-top: 0;
   }
+  /* 見出し内の強調やリンクが列に分かれないよう、flexにせず印を絶対配置します（1行目の中央に置く） */
   .wp-content > h2 {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+    position: relative;
     margin: 56px 0 0;
-    font: 700 17px/1.9 var(--font-sans);
-    letter-spacing: 0.08em;
+    padding-left: 24px;
+    word-break: auto-phrase;
+    font: 700 18px/1.6 var(--font-sans);
+    letter-spacing: 0.04em;
   }
   .wp-content > h2::before {
     content: '';
-    flex: none;
+    position: absolute;
+    left: 0;
+    top: calc(0.8em - 6px);
     width: 12px;
     height: 12px;
     border-radius: 3px;
@@ -181,14 +192,15 @@
     margin: 44px 0 0;
     padding-left: 14px;
     border-left: 3px solid var(--color-line-strong);
-    font: 700 16px/1.9 var(--font-sans);
-    letter-spacing: 0.06em;
+    word-break: auto-phrase;
+    font: 700 17px/1.6 var(--font-sans);
+    letter-spacing: 0.03em;
   }
   .wp-content > h4,
   .wp-content > h5,
   .wp-content > h6 {
     margin: 36px 0 0;
-    font: 700 15px/1.9 var(--font-sans);
+    font: 700 16px/1.7 var(--font-sans);
   }
   .wp-content > figure,
   .wp-content > .wp-block-image,
@@ -205,12 +217,14 @@
     outline: 1px solid var(--color-pink);
     outline-offset: 4px;
     text-align: center;
-    font: 500 17px/2.1 var(--font-serif);
-    letter-spacing: 0.12em;
+    font: 500 17px/1.9 var(--font-sans);
+    letter-spacing: 0.04em;
   }
-  .wp-content a {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
+  /* ギャラリーのキャプションは画像に重ねた白文字（WordPress側の指定）なので対象外です */
+  .wp-content figcaption:not(.wp-block-gallery *, .blocks-gallery-grid *) {
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--color-ink-sub);
   }
   .wp-content hr {
     border: 0;
@@ -231,7 +245,7 @@
   }
   @media (min-width: 768px) {
     .wp-content > h2 {
-      font-size: 19px;
+      font-size: 21px;
     }
   }
 }
@@ -277,7 +291,7 @@
 }
 .series-toc__title {
   margin: 10px 0 0;
-  font: 500 17px/1.7 var(--font-serif);
+  font: 700 17px/1.7 var(--font-sans);
   letter-spacing: 0.08em;
 }
 .series-toc__title a {
