@@ -335,8 +335,10 @@
   text-wrap: balance;
   word-break: auto-phrase;
 }
-/* 説明文は通常ウェイトで、見出しより一段控えめにします。段落の区切りは保ちます */
+/* 説明文は通常ウェイトで、見出しより一段控えめにします。段落の区切りは保ちます。
+   SPでは商品までの距離を縮めるため表示せず、タブレット以上で表示します（原文はShopifyのまま） */
 .goods-intro__desc {
+  display: none;
   margin: 10px 0 0;
   max-width: 38em;
   font: 400 14px/1.85 var(--font-sans);
@@ -439,6 +441,7 @@
     font-size: 24px;
   }
   .goods-intro__desc {
+    display: block;
     margin-top: 14px;
     font-size: 15px;
   }
