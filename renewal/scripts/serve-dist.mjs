@@ -3,6 +3,7 @@
  *   /                → index.html
  *   /<slug>          → post-pages/<slug>.html（なければ 404.html を404で返す）
  *   /series/<slug>   → series-pages/<slug>.html
+ *   /tag/<slug>      → tag-pages/<slug>.html
  *   /preview/        → preview/index.html（no-store・noindex を付与）
  *   その他のファイル → そのまま
  * 本番・確認環境のApache設定そのものではありません。URL対応の確認用です。
@@ -40,6 +41,8 @@ export const resolvePublicPath = (pathname) => {
   if (/^\/review\/?$/.test(decoded)) return 'review/index.html';
   const series = decoded.match(/^\/series\/([^/]+)\/?$/);
   if (series) return `series-pages/${series[1]}.html`;
+  const tag = decoded.match(/^\/tag\/([^/]+)\/?$/);
+  if (tag) return `tag-pages/${tag[1]}.html`;
   const post = decoded.match(/^\/([^/.]+)\/?$/);
   if (post) return `post-pages/${post[1]}.html`;
   return decoded.slice(1);

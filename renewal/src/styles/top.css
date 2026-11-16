@@ -517,41 +517,6 @@
   }
 }
 
-/* ===== 絵本から探す（仮データ） ===== */
-.book-index {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 24px;
-  margin: 24px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.book-index li {
-  border-bottom: 1px dotted var(--color-line-strong);
-}
-.book-index span {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 0;
-  font: 500 14px/1.6 var(--font-serif);
-  letter-spacing: 0.06em;
-}
-.book-index span::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--color-yellow);
-  flex: none;
-}
-@media (min-width: 768px) {
-  .book-index {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0 40px;
-  }
-}
-
 /* ===== イベント ===== */
 .event-grid {
   display: grid;

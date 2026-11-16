@@ -1,0 +1,63 @@
+---
+/**
+ * タグごとの記事一覧（現行と同じURL /tag/<slug>）。公開記事のあるタグだけを静的に生成します。
+ * URLごとに別のページなので、直接アクセス・再読み込み・戻る/進むでも表示とURLが一致します。
+ */
+import ArticleCard from '../../components/ArticleCard.astro';
+import { TITLE_SUFFIX, tagPath } from '../../config/site';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { collectTags, type TagEntry } from '../../lib/content/tags';
+import { getSnapshot } from '../../lib/wp/data';
+
+export async function getStaticPaths() {
+  const { articles } = await getSnapshot();
+  const tags = collectTags(articles);
+  return tags.map((tag) => ({ params: { slug: tag.slug }, props: { tag, tags } }));
+}
+
+interface Props {
+  tag: TagEntry;
+  tags: TagEntry[];
+}
+
+const { tag, tags } = Astro.props;
+---
+
+<BaseLayout
+  title={`${tag.name}のタグ一覧${TITLE_SUFFIX}`}
+  ogTitle={`${tag.name}のタグ一覧`}
+  description={`${tag.name}のタグ記事一覧です。`}
+  canonicalPath={tagPath(tag.slug)}
+>
+  <div class="container tag-page">
+    <nav class="breadcrumb" aria-label="パンくず">
+      <a href="/">トップ</a>
+      <span aria-hidden="true">›</span>
+      <a href="/archive">読み物</a>
+      <span aria-hidden="true">›</span>
+      <span aria-current="page">{tag.name}</span>
+    </nav>
+    <header class="tag-page__header">
+      <span class="eyebrow">KEYWORD</span>
+      <h1 class="tag-page__title">#{tag.name}</h1>
+      <p class="tag-page__count">{tag.articles.length}件の記事</p>
+    </header>
+    <ul class="card-grid">
+      {tag.articles.map((article, index) => <li><ArticleCard article={article} tone={index} /></li>)}
+    </ul>
+    <section class="tag-page__keywords" aria-labelledby="keywords-heading">
+      <h2 id="keywords-heading" class="tag-page__keywords-title">ほかのキーワードから探す</h2>
+      <ul class="keyword-list keyword-list--all">
+        {
+          tags.map((item) => (
+            <li>
+              <a href={tagPath(item.slug)} aria-current={item.slug === tag.slug ? 'page' : undefined}>
+                {item.name}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </div>
+</BaseLayout>

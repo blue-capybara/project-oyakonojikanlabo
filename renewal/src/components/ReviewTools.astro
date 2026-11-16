@@ -5,7 +5,8 @@
  * - 画面の隅に確認用一覧（/review/）への入口を置く
  * - 404画面で、そのURLの状態を説明する
  */
-import { postPath, seriesPath } from '../config/site';
+import { postPath, seriesPath, tagPath } from '../config/site';
+import { collectTags } from '../lib/content/tags';
 import { getSnapshot } from '../lib/wp/data';
 
 const { articles, series } = await getSnapshot();
@@ -16,6 +17,7 @@ const implemented = [
   '/review',
   ...articles.map((article) => decodeURIComponent(postPath(article.slug))),
   ...series.map((item) => decodeURIComponent(seriesPath(item.slug))),
+  ...collectTags(articles).map((tag) => decodeURIComponent(tagPath(tag.slug))),
 ];
 ---
 

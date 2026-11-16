@@ -14,6 +14,21 @@ export const LINE_URL = 'https://lin.ee/xbkG0G2';
 export const SHOP_URL = 'https://shop.oyakonojikanlabo.jp/';
 /** トップの商品欄に出すShopifyのコレクション。ハンドルは固定で、タイトル・説明文・商品・並び順はShopifyで変更します */
 export const GOODS_COLLECTION = 'media-top-pickup';
+/**
+ * トップ「気になることから探す」に出すWordPressのタグ（スラッグで指定し、この順に表示）。
+ * 表示名はWordPressのタグ名を使うため、タグ名を変えても追従します。公開記事のないタグは表示しません。
+ */
+export const TOP_KEYWORD_TAGS = [
+  'i-dont-think-so', // ねないこだれだ
+  'haarahkoa-ou', // はらぺこあおむし
+  'pandorobo', // パンどろぼう
+  'yoshitakeshinsuke', // ヨシタケシンスケ
+  'leo-lionni', // レオ・レオニ
+  'interview', // 作家インタビュー
+  'reading', // よみもの
+  'a-picture-of-a-picture-book', // 絵本のくつした
+  'picture-book-blocks', // 絵本のつみき
+];
 
 /** 暫定採用（B版）。正式決定後にここだけ差し替えます。 */
 export const PROVISIONAL = {
@@ -55,4 +70,5 @@ export const SEARCH_PATH = '/search';
 export const absoluteUrl = (path: string) => new URL(path, SITE_ORIGIN).toString();
 export const postPath = (slug: string) => `/${encodeURIComponent(slug)}`;
 export const seriesPath = (slug: string) => `/series/${encodeURIComponent(slug)}`;
+export const tagPath = (slug: string) => `/tag/${encodeURIComponent(slug)}`;
 export const eventPath = (slug: string) => `/event/${encodeURIComponent(slug)}`;

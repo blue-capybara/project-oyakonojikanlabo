@@ -2,17 +2,19 @@
 import '../styles/top.css';
 import ArticleCard from '../components/ArticleCard.astro';
 import { IS_PRODUCTION } from '../config/env';
-import { GOODS_COLLECTION, LINE_URL, PROVISIONAL, PUBLISHER_NAME, postPath } from '../config/site';
-import { ABOUT_COPY, BRANDS, PROVISIONAL_BOOKS } from '../data/provisional';
+import { GOODS_COLLECTION, LINE_URL, PROVISIONAL, PUBLISHER_NAME, TOP_KEYWORD_TAGS, postPath, tagPath } from '../config/site';
+import { ABOUT_COPY, BRANDS } from '../data/provisional';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { eventBadge, eventDateLabel, isPastEvent } from '../lib/content/events';
 import { heroCopy } from '../lib/content/features';
+import { collectTags, pickTags } from '../lib/content/tags';
 import { describe } from '../lib/content/text';
 import { formatYen, getGoodsCollection, imageAtWidth } from '../lib/shopify/collection';
 import { getEvents, getFeatures, getSnapshot } from '../lib/wp/data';
 import { compareEventSchedule } from '../../../src/lib/eventSchedule.ts';
 
 const [{ articles }, features, events, goods] = await Promise.all([getSnapshot(), getFeatures(), getEvents(), getGoodsCollection(GOODS_COLLECTION)]);
+const keywords = pickTags(collectTags(articles), TOP_KEYWORD_TAGS);
 
 const [mainFeature, ...subFeatures] = features;
 const featuredIds = new Set(features.slice(0, 3).flatMap((feature) => (feature.articleId ? [feature.articleId] : [])));
@@ -193,24 +195,25 @@ const badgeClass = { green: 'pill--green', pink: 'pill--pink', outline: 'pill--o
       )
     }
 
-    {/* 掲載する絵本とリンク先が未確定のため、確認環境だけに表示します */}
+    {/* 掲載するタグと順番は config/site.ts の TOP_KEYWORD_TAGS で指定します */}
     {
-      showProvisional && (
-        <section class="top-section" aria-labelledby="index-heading">
+      keywords.length > 0 && (
+        <section class="top-section" aria-labelledby="keyword-heading">
           <div class="section-heading">
-            <span class="eyebrow">INDEX</span>
-            <h2 id="index-heading">
-              絵本から探す<span class="provisional">仮データ</span>
-            </h2>
-            <span class="section-heading__note">好きだった一冊から、いまの暮らしの品へ。</span>
+            <span class="eyebrow">KEYWORD</span>
+            <h2 id="keyword-heading">気になることから探す</h2>
+            <span class="section-heading__note">作品や作家、テーマのキーワードから記事を探せます。</span>
           </div>
-          <ul class="book-index">
-            {PROVISIONAL_BOOKS.map((title) => (
+          <ul class="keyword-list">
+            {keywords.map((tag) => (
               <li>
-                <span>{title}</span>
+                <a href={tagPath(tag.slug)}>{tag.name}</a>
               </li>
             ))}
           </ul>
+          <div class="feature-more">
+            <a class="more-link" href="/archive">すべてのキーワードを見る　→</a>
+          </div>
         </section>
       )
     }

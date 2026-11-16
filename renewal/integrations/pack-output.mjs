@@ -5,6 +5,7 @@
  *   /                    pages/index.astro          index.html           index.html
  *   /<slug>              pages/[slug].astro         <slug>.html          post-pages/<slug>.html
  *   /series/<slug>       pages/series/[slug].astro  series/<slug>.html   series-pages/<slug>.html
+ *   /tag/<slug>          pages/tag/[slug].astro     tag/<slug>.html      tag-pages/<slug>.html
  *   /preview/            pages/preview.astro        preview.html         preview/index.html
  *   /review/（確認用）    pages/review/[...page].astro review.html         review/index.html（production では生成しない）
  *
@@ -25,6 +26,9 @@ export const planMoves = (files) =>
     if (normalized === 'review.html') return [[normalized, 'review/index.html']];
     if (/^series\/[^/]+\.html$/.test(normalized)) {
       return [[normalized, `series-pages/${normalized.slice('series/'.length)}`]];
+    }
+    if (/^tag\/[^/]+\.html$/.test(normalized)) {
+      return [[normalized, `tag-pages/${normalized.slice('tag/'.length)}`]];
     }
     if (/^[^/]+\.html$/.test(normalized) && !ROOT_PAGES.has(normalized)) {
       return [[normalized, `post-pages/${normalized}`]];
@@ -55,6 +59,7 @@ export default function packOutput() {
           await rename(path.join(outDir, from), path.join(outDir, to));
         }
         await rmdir(path.join(outDir, 'series')).catch(() => undefined);
+        await rmdir(path.join(outDir, 'tag')).catch(() => undefined);
         logger.info(`配信用の配置へ ${moves.length} ファイルを移動しました`);
       },
     },

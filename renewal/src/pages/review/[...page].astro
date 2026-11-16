@@ -91,7 +91,7 @@ const sortedArticles = [...articles].sort((a, b) => (b.date ?? '').localeCompare
     <section class="review-section" aria-labelledby="review-pages">
       <h2 id="review-pages">確認できるページ</h2>
       <ul class="review-list">
-        <li><a href="/">トップ</a><span>特集・読み物・イベント・絵本と暮らしの道具（Shopify）は実データ。号数・絵本から探すは仮データ</span></li>
+        <li><a href="/">トップ</a><span>特集・読み物・イベント・絵本と暮らしの道具（Shopify）は実データ。気になることから探す（WordPressのタグ）も実データ。号数は仮データ</span></li>
         {series.map((item) => <li><a href={seriesPath(item.slug)}>連載：{item.title}</a><span>連載紹介・各回・公開予定の回</span></li>)}
         {
           SAMPLES.map(([slug, note]) => {

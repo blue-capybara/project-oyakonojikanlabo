@@ -11,6 +11,7 @@ test('Astroの出力を現行の配信構成へ並べ替える', () => {
       'pandorobou-202611.html',
       '触れる図鑑紙ヒコーキ.html',
       'series/toyotakazuhiko.html',
+      'tag/i-dont-think-so.html',
       'preview.html',
       'sitemap.xml',
       'robots.txt',
@@ -20,6 +21,7 @@ test('Astroの出力を現行の配信構成へ並べ替える', () => {
       ['pandorobou-202611.html', 'post-pages/pandorobou-202611.html'],
       ['触れる図鑑紙ヒコーキ.html', 'post-pages/触れる図鑑紙ヒコーキ.html'],
       ['series/toyotakazuhiko.html', 'series-pages/toyotakazuhiko.html'],
+      ['tag/i-dont-think-so.html', 'tag-pages/i-dont-think-so.html'],
       ['preview.html', 'preview/index.html'],
     ],
   );
@@ -29,6 +31,7 @@ test('公開URLから配信ファイルを決める（.htaccess と同じ対応�
   assert.equal(resolvePublicPath('/'), 'index.html');
   assert.equal(resolvePublicPath('/pandorobou-202611'), 'post-pages/pandorobou-202611.html');
   assert.equal(resolvePublicPath('/series/toyotakazuhiko'), 'series-pages/toyotakazuhiko.html');
+  assert.equal(resolvePublicPath('/tag/i-dont-think-so'), 'tag-pages/i-dont-think-so.html');
   assert.equal(resolvePublicPath('/preview/'), 'preview/index.html');
   assert.equal(resolvePublicPath('/preview'), 'preview/index.html');
   assert.equal(
