@@ -4,8 +4,7 @@
  * 現在確認できるページと、トップ・ヘッダー・フッターのリンクの状態をまとめます。
  */
 import { IS_PRODUCTION, SITE_ENV } from '../../config/env';
-import { FOOTER_NAV, LINE_URL, MAIN_NAV, SEARCH_PATH, TITLE_SUFFIX, postPath, seriesPath } from '../../config/site';
-import { PROVISIONAL_GOODS } from '../../data/provisional';
+import { FOOTER_NAV, GOODS_COLLECTION, LINE_URL, MAIN_NAV, SEARCH_PATH, SHOP_URL, TITLE_SUFFIX, postPath, seriesPath } from '../../config/site';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { formatDotDate } from '../../lib/content/text';
 import { ROUTE_RULES, STATUS_LABELS, classifyPath, type RouteStatus } from '../../lib/review/routes';
@@ -61,7 +60,7 @@ const linkRows: LinkRow[] = [
   row('トップ', '特集・連載の連載カード（掲載指定のある連載）', '/series/<slug>'),
   row('トップ', 'この場所について　→', '/about', true),
   row('トップ', 'すべての読み物　→', '/archive'),
-  row('トップ', '今月の道具（仮データ）の商品・セット一覧', PROVISIONAL_GOODS.collectionUrl),
+  row('トップ', '絵本と暮らしの道具の商品・すべての商品を見る', `${SHOP_URL}collections/${GOODS_COLLECTION}`),
   row('トップ', 'イベントのカード', eventSample ? eventSample.path : '/event/<slug>'),
   row('トップ', 'イベントのすべて　→', '/event'),
   row('トップ', 'LINEでたよりを受けとる', LINE_URL),
@@ -92,7 +91,7 @@ const sortedArticles = [...articles].sort((a, b) => (b.date ?? '').localeCompare
     <section class="review-section" aria-labelledby="review-pages">
       <h2 id="review-pages">確認できるページ</h2>
       <ul class="review-list">
-        <li><a href="/">トップ</a><span>特集・読み物・イベントは実データ。号数・今月の道具・絵本から探すは仮データ</span></li>
+        <li><a href="/">トップ</a><span>特集・読み物・イベント・絵本と暮らしの道具（Shopify）は実データ。号数・絵本から探すは仮データ</span></li>
         {series.map((item) => <li><a href={seriesPath(item.slug)}>連載：{item.title}</a><span>連載紹介・各回・公開予定の回</span></li>)}
         {
           SAMPLES.map(([slug, note]) => {

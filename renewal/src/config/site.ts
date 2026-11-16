@@ -12,8 +12,8 @@ export const TITLE_SUFFIX = `｜${PUBLISHER_NAME}`;
 export const GTM_ID = 'GTM-WZ6QF8Z3';
 export const LINE_URL = 'https://lin.ee/xbkG0G2';
 export const SHOP_URL = 'https://shop.oyakonojikanlabo.jp/';
-/** トップ「今月の道具」に出すShopifyのコレクション（デザインの「絵本の世界を楽しむセット」と同じもの） */
-export const GOODS_COLLECTION = 'picture-book-sets';
+/** トップの商品欄に出すShopifyのコレクション。ハンドルは固定で、タイトル・説明文・商品・並び順はShopifyで変更します */
+export const GOODS_COLLECTION = 'media-top-pickup';
 
 /** 暫定採用（B版）。正式決定後にここだけ差し替えます。 */
 export const PROVISIONAL = {

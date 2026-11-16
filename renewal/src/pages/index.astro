@@ -3,12 +3,12 @@ import '../styles/top.css';
 import ArticleCard from '../components/ArticleCard.astro';
 import { IS_PRODUCTION } from '../config/env';
 import { GOODS_COLLECTION, LINE_URL, PROVISIONAL, PUBLISHER_NAME, postPath } from '../config/site';
-import { ABOUT_COPY, BRANDS, PROVISIONAL_BOOKS, PROVISIONAL_GOODS } from '../data/provisional';
+import { ABOUT_COPY, BRANDS, PROVISIONAL_BOOKS } from '../data/provisional';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { eventBadge, eventDateLabel, isPastEvent } from '../lib/content/events';
 import { heroCopy } from '../lib/content/features';
 import { describe } from '../lib/content/text';
-import { formatYen, getGoodsCollection } from '../lib/shopify/collection';
+import { formatYen, getGoodsCollection, imageAtWidth } from '../lib/shopify/collection';
 import { getEvents, getFeatures, getSnapshot } from '../lib/wp/data';
 import { compareEventSchedule } from '../../../src/lib/eventSchedule.ts';
 
@@ -139,54 +139,56 @@ const badgeClass = { green: 'pill--green', pink: 'pill--pink', outline: 'pill--o
 
     {
       goods && (
-        <section class="top-section" aria-labelledby="goods-heading">
-          <div class="goods">
-            <div>
-              <div class="section-heading">
-                <span class="eyebrow eyebrow--gold">GOODS</span>
-                <h2 id="goods-heading">今月の道具</h2>
+        <section class="top-section goods-band" aria-labelledby="goods-heading">
+          {/* タイトル・説明文・画像・商品・並び順はShopifyのコレクション（GOODS_COLLECTION）で変更します */}
+          <div class={`goods-intro${goods.image ? '' : ' goods-intro--text'}`}>
+            {goods.image && (
+              <div class="goods-intro__photo">
+                <img
+                  src={imageAtWidth(goods.image.src, 1200)}
+                  srcset={[800, 1200, 1600].map((width) => `${imageAtWidth(goods.image!.src, width)} ${width}w`).join(', ')}
+                  sizes="(min-width: 768px) 60vw, 100vw"
+                  alt={goods.image.alt}
+                  loading="lazy"
+                />
               </div>
-              <p class="goods__intro-title">{goods.title}</p>
-              {/* 紹介文と注記はデザインの原稿で、内容が未確認のため確認環境だけに表示します */}
-              {showProvisional && (
-                <p class="goods__text">
-                  {PROVISIONAL_GOODS.text}
-                  <span class="provisional">仮</span>
-                </p>
-              )}
-              <p>
-                <a class="button-line" href={goods.url} target="_blank" rel="noopener">
-                  セットをすべて見る（{goods.total}点）　→
-                </a>
-              </p>
-            </div>
-            <div>
-              <ul class="goods__list">
-                {goods.items.map((item) => (
-                  <li class="goods__item">
-                    <a href={item.url} target="_blank" rel="noopener">
-                      {item.image ? <img src={item.image} alt="" width="400" height="400" loading="lazy" /> : <span />}
-                      <span>
-                        {item.work && <span class="goods__work">{item.work}</span>}
-                        <span class="goods__name">{item.name}</span>
-                        {item.contents && <span class="goods__contents">{item.contents}</span>}
-                        <span class="goods__price" style="display:block">
-                          {formatYen(item.price)}
-                          <small>（税込）</small>
-                        </span>
-                      </span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-              {showProvisional && (
-                <p class="goods__note">
-                  {PROVISIONAL_GOODS.note}
-                  <span class="provisional">仮</span>
-                </p>
+            )}
+            <div class="goods-intro__text">
+              <div class="goods-intro__label">
+                <span class="eyebrow eyebrow--gold">GOODS</span>
+                <span>絵本と暮らしの道具</span>
+              </div>
+              <h2 id="goods-heading" class="goods-intro__title">{goods.title}</h2>
+              {goods.description.length > 0 && (
+                <div class="goods-intro__desc">
+                  {goods.description.map((paragraph) => (
+                    <p>{paragraph}</p>
+                  ))}
+                </div>
               )}
             </div>
           </div>
+          <ul class="goods__list" data-count={goods.items.length}>
+            {goods.items.map((item, index) => (
+              <li class={index === 0 ? 'goods-item goods-item--lead' : 'goods-item'}>
+                <a href={item.url} target="_blank" rel="noopener">
+                  <span class="goods-item__image">
+                    {item.image && <img src={imageAtWidth(item.image, index === 0 ? 600 : 400)} alt="" width="400" height="400" loading="lazy" />}
+                  </span>
+                  <span class="goods-item__name">{item.title}</span>
+                  <span class="goods-item__price">
+                    {formatYen(item.price)}
+                    <small>税込</small>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p class="goods__more">
+            <a class="button-line" href={goods.url} target="_blank" rel="noopener">
+              すべての商品を見る{goods.total !== null && `（${goods.total}点）`}　→
+            </a>
+          </p>
         </section>
       )
     }

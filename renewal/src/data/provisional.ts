@@ -3,43 +3,6 @@
  * Claude Designの書き出しにある内容をそのまま置いています。確認環境では「仮」と表示します。
  * 正式なデータ元（Shopifyのコレクション、タグなど）が決まったら差し替えます。
  */
-export const PROVISIONAL_GOODS = {
-  title: '絵本の世界を楽しむセット',
-  text: '大好きな絵本の世界を、くつしたやタオル、文房具、小物などで楽しめる組み合わせをご用意しました。自分の暮らしに迎えるのはもちろん、同じ作品が好きな方や、これから絵本に出会うお子さんへの贈りものにも。',
-  collectionUrl: 'https://shop.oyakonojikanlabo.jp/collections/picture-book-sets',
-  note: 'セットは単品で揃えるより、少しお求めやすくなっています。ギフトラッピングは商品とは別にお選びください。',
-  items: [
-    {
-      id: '4560453164316',
-      name: 'ねないこだれだセット ver.G',
-      price: '¥3,346',
-      image:
-        'https://shop.oyakonojikanlabo.jp/cdn/shop/files/OY-SET-ND07_1.jpg?v=1787040920&width=400',
-    },
-    {
-      id: '4560453164170',
-      name: 'ノンタンセット ver.D',
-      price: '¥1,366',
-      image:
-        'https://shop.oyakonojikanlabo.jp/cdn/shop/files/OY-SET-NT04_1.jpg?v=1782980775&width=400',
-    },
-    {
-      id: '4560453164248',
-      name: 'こんとあきセット ver.E',
-      price: '¥1,732',
-      image:
-        'https://shop.oyakonojikanlabo.jp/cdn/shop/files/OY-SET-KA05_1.jpg?v=1782980775&width=400',
-    },
-    {
-      id: '4560453164309',
-      name: 'ねないこだれだセット ver.F',
-      price: '¥2,336',
-      image:
-        'https://shop.oyakonojikanlabo.jp/cdn/shop/files/OY-SET-ND06_1.jpg?v=1787040920&width=400',
-    },
-  ],
-} as const;
-
 export const PROVISIONAL_BOOKS = [
   '星の王子さま',
   'きんぎょがにげた',
