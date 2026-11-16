@@ -29,51 +29,50 @@ export default function SeriesView({ series }: Props) {
         <span aria-hidden="true">›</span>
         <span aria-current="page">連載</span>
       </nav>
+      {/* 画像はタイトルの直後に置き、SPではその順に、768px以上ではCSSグリッドで右列に表示します（二重出力しない） */}
       <header className="series__header">
-        <div className="series__intro">
-          <div className="eyebrow eyebrow--gold">SERIES</div>
-          <h1 className="series__title">{series.title}</h1>
-          <p className="series__status">
-            <span className="pill pill--yellow">
-              {series.seriesStatus === 'completed' ? '完結' : '連載中'}
-            </span>
-            {series.totalEpisodes ? <span>全{series.totalEpisodes}回</span> : null}
-            <span>{series.publishedCount}回公開</span>
-            {lastUpdated && (
-              <>
-                <span className="series__sep" aria-hidden="true">
-                  ｜
-                </span>
-                <span>
-                  最終更新 <time dateTime={lastUpdated}>{formatDotDate(lastUpdated)}</time>
-                </span>
-              </>
-            )}
-          </p>
-          <div
-            className="wp-content series__lead"
-            dangerouslySetInnerHTML={{ __html: rewriteInternalLinks(series.contentHtml) }}
-          />
-          {first ? (
-            <a className="button-line" href={first.path}>
-              第1回から読む　→
-            </a>
-          ) : (
-            <p className="series__empty">記事の公開を準備しています。</p>
-          )}
-        </div>
+        <div className="eyebrow eyebrow--gold">SERIES</div>
+        <h1 className="series__title">{series.title}</h1>
         {series.image && (
           <figure className="series__visual">
             <img
               src={series.image.src}
               srcSet={series.image.srcSet ?? undefined}
-              sizes={series.image.srcSet ? '(min-width: 960px) 520px, 100vw' : undefined}
+              sizes={series.image.srcSet ? '(min-width: 768px) 50vw, 100vw' : undefined}
               width={series.image.width ?? undefined}
               height={series.image.height ?? undefined}
               alt={series.image.alt}
               fetchPriority="high"
             />
           </figure>
+        )}
+        <p className="series__status">
+          <span className="pill pill--yellow">
+            {series.seriesStatus === 'completed' ? '完結' : '連載中'}
+          </span>
+          {series.totalEpisodes ? <span>全{series.totalEpisodes}回</span> : null}
+          <span>{series.publishedCount}回公開</span>
+          {lastUpdated && (
+            <>
+              <span className="series__sep" aria-hidden="true">
+                ｜
+              </span>
+              <span>
+                最終更新 <time dateTime={lastUpdated}>{formatDotDate(lastUpdated)}</time>
+              </span>
+            </>
+          )}
+        </p>
+        <div
+          className="wp-content series__lead"
+          dangerouslySetInnerHTML={{ __html: rewriteInternalLinks(series.contentHtml) }}
+        />
+        {first ? (
+          <a className="button-line series__cta" href={first.path}>
+            第1回から読む　→
+          </a>
+        ) : (
+          <p className="series__empty series__cta">記事の公開を準備しています。</p>
         )}
       </header>
       <section className="series__episodes" aria-labelledby="series-episodes">

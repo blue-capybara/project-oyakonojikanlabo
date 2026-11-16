@@ -349,28 +349,19 @@
 }
 
 /* ===== 連載紹介ページ ===== */
+/* SP：パンくず → ラベル → タイトル → 画像 → 状態 → 紹介文 → 第1回から読む の順に縦に並べます */
 .series__header {
-  display: grid;
-  gap: 32px;
-  padding-top: 32px;
-}
-@media (min-width: 900px) {
-  .series__header {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: clamp(40px, 6vw, 72px);
-    align-items: center;
-    padding-top: 48px;
-  }
-}
-.series__intro {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
+  padding-top: 24px;
 }
 .series__title {
   margin: 0;
-  font: 500 clamp(26px, 3.6vw, 34px) / 1.6 var(--font-serif);
-  letter-spacing: 0.12em;
+  font: 700 23px/1.55 var(--font-sans);
+  letter-spacing: 0.03em;
+  text-wrap: pretty;
+  word-break: auto-phrase;
 }
 .series__status {
   display: flex;
@@ -378,7 +369,7 @@
   align-items: center;
   gap: 8px 10px;
   margin: 0;
-  font: 500 12px/1.6 var(--font-sans);
+  font: 500 13px/1.6 var(--font-sans);
   color: var(--color-ink-sub);
 }
 .series__status .pill {
@@ -391,23 +382,85 @@
 }
 .series__lead.wp-content {
   margin-top: 0;
-  font: 400 14px/2.2 var(--font-sans);
-  color: var(--color-ink-sub);
+  font: 400 16px/1.85 var(--font-sans);
+  color: var(--color-ink);
 }
-.series__intro .button-line {
+.series__header .button-line {
   align-self: flex-start;
 }
+/* SPは元の比率のまま表示します（固定比率で切り抜かない）。縦長の画像だけ高さを抑えます */
 .series__visual {
-  margin: 0;
-  aspect-ratio: 4 / 5;
-  overflow: hidden;
+  margin: 4px 0 0;
   background: var(--color-line);
 }
 .series__visual img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
   display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(70vh, 480px);
+  object-fit: cover;
+}
+@media (min-width: 768px) {
+  .series__header {
+    gap: 18px;
+    padding-top: 40px;
+  }
+  .series__title {
+    font-size: 26px;
+    line-height: 1.5;
+  }
+  .series__lead.wp-content {
+    font-size: 17px;
+    line-height: 1.9;
+  }
+}
+/* 900px以上（変更前と同じ切り替え）：左列に文字、右列に画像。上下の 1fr で文字のまとまりを画像の中央にそろえます */
+@media (min-width: 900px) {
+  .series__header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: 1fr repeat(5, auto) 1fr;
+    column-gap: clamp(32px, 6vw, 72px);
+    row-gap: 0;
+    padding-top: 48px;
+  }
+  .series__header > * {
+    grid-column: 1;
+  }
+  .series__header > .eyebrow {
+    grid-row: 2;
+  }
+  .series__header > .series__title {
+    grid-row: 3;
+  }
+  .series__header > .series__status {
+    grid-row: 4;
+  }
+  .series__header > .series__lead {
+    grid-row: 5;
+  }
+  .series__header > .series__cta {
+    grid-row: 6;
+    justify-self: start;
+  }
+  .series__header > :not(.eyebrow, .series__visual) {
+    margin-top: 18px;
+  }
+  .series__title {
+    font-size: clamp(26px, 2.5vw, 32px);
+  }
+  .series__visual {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    align-self: center;
+    margin: 0;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+  }
+  .series__visual img {
+    height: 100%;
+    max-height: none;
+  }
 }
 .series__episodes {
   padding-top: 64px;
@@ -417,10 +470,6 @@
     padding-top: 88px;
   }
 }
-.series__episodes .section-heading h2 {
-  font: 500 20px/1.6 var(--font-serif);
-  letter-spacing: 0.12em;
-}
 
 .episode-list {
   margin: 0;
@@ -429,8 +478,8 @@
 }
 .episode {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
-  gap: 12px 20px;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 12px 14px;
   align-items: center;
   padding: 28px 0;
   border-bottom: 1px solid var(--color-line);
@@ -472,12 +521,18 @@
   align-items: flex-start;
 }
 .episode__date {
-  font: 400 12px/1.4 var(--font-latin);
-  color: var(--color-ink-mute);
+  font: 400 13px/1.5 var(--font-sans);
+  letter-spacing: 0.04em;
+  color: var(--color-ink-sub);
 }
 .episode__title {
-  font: 500 17px/1.7 var(--font-serif);
-  letter-spacing: 0.04em;
+  font: 700 16px/1.6 var(--font-sans);
+  letter-spacing: 0.02em;
+  text-underline-offset: 0.2em;
+}
+/* hoverは下線だけで示します（文字色・画像の大きさは変えない） */
+.episode:hover .episode__title {
+  text-decoration: underline;
 }
 .episode__more {
   display: none;
@@ -486,8 +541,8 @@
   color: var(--color-link);
 }
 .episode--upcoming .episode__body {
-  color: var(--color-ink-mute);
-  font: 500 13px/1.8 var(--font-sans);
+  color: var(--color-ink-sub);
+  font: 500 14px/1.8 var(--font-sans);
 }
 @media (min-width: 900px) {
   .episode {
@@ -507,7 +562,7 @@
     visibility: hidden;
   }
   .episode__title {
-    font-size: 20px;
+    font-size: 18px;
   }
   .episode__more {
     display: inline;
