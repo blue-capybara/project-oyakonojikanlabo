@@ -1,0 +1,46 @@
+---
+/**
+ * 検索結果（現行と同じURL /search?q=<検索語>&page=<n>）。静的な1ページで、検索は現行と同じく
+ * WordPress（WPGraphQL）の記事検索をブラウザーから呼びます（client/search.ts）。結果の記事カードは、
+ * ビルド時に ArticleCard で作った公開記事のカードを <template> から取り出して使います（カードを二重に作らない）。
+ * 検索結果ページは検索エンジンに登録しません（noindex）。
+ */
+import ArticleCard from '../components/ArticleCard.astro';
+import ListingFrame from '../components/ListingFrame.astro';
+import { TITLE_SUFFIX } from '../config/site';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { collectTags } from '../lib/content/tags';
+import { getSnapshot } from '../lib/wp/data';
+
+const { articles } = await getSnapshot();
+const tags = collectTags(articles);
+---
+
+<BaseLayout title={`検索${TITLE_SUFFIX}`} ogTitle="検索" canonicalPath="/search" noindex>
+  <ListingFrame eyebrow="SEARCH" title="読み物を検索" crumb="検索" tags={tags}>
+    <p class="listing__count" slot="status" data-search-status aria-live="polite"></p>
+    <div data-search-results hidden>
+      <ul class="card-grid card-grid--list" data-search-list></ul>
+      <div data-search-pagination></div>
+    </div>
+    <div class="listing-empty" data-search-message hidden>
+      <p class="listing-empty__title" data-search-message-title></p>
+      <p class="listing-empty__text" data-search-message-text></p>
+      <a class="more-link" href="/archive">読み物一覧へ戻る　→</a>
+    </div>
+    <noscript>
+      <div class="listing-empty">
+        <p class="listing-empty__title">検索にはJavaScriptが必要です</p>
+        <a class="more-link" href="/archive">読み物一覧へ戻る　→</a>
+      </div>
+    </noscript>
+    <template id="search-cards">
+      {articles.map((article, index) => <li data-slug={article.slug}><ArticleCard article={article} tone={index} /></li>)}
+    </template>
+  </ListingFrame>
+</BaseLayout>
+
+<script>
+  import { initSearch } from '../client/search';
+  initSearch();
+</script>

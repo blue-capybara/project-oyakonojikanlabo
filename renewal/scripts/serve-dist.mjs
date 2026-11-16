@@ -3,7 +3,9 @@
  *   /                → index.html
  *   /<slug>          → post-pages/<slug>.html（なければ 404.html を404で返す）
  *   /series/<slug>   → series-pages/<slug>.html
- *   /tag/<slug>      → tag-pages/<slug>.html
+ *   /tag/<slug>      → tag-pages/<slug>.html（/page/<n> も同じ配置。/tags/<slug> は /tag/<slug> へ301）
+ *   /archive         → list-pages/archive.html（/archive/page/<n> → list-pages/archive/page/<n>.html）
+ *   /search          → list-pages/search.html
  *   /preview/        → preview/index.html（no-store・noindex を付与）
  *   その他のファイル → そのまま
  * 本番・確認環境のApache設定そのものではありません。URL対応の確認用です。
@@ -41,8 +43,10 @@ export const resolvePublicPath = (pathname) => {
   if (/^\/review\/?$/.test(decoded)) return 'review/index.html';
   const series = decoded.match(/^\/series\/([^/]+)\/?$/);
   if (series) return `series-pages/${series[1]}.html`;
-  const tag = decoded.match(/^\/tag\/([^/]+)\/?$/);
-  if (tag) return `tag-pages/${tag[1]}.html`;
+  const tag = decoded.match(/^\/tag\/([^/]+)(\/page\/\d+)?\/?$/);
+  if (tag) return `tag-pages/${tag[1]}${tag[2] ?? ''}.html`;
+  const list = decoded.match(/^\/(archive|search)(\/page\/\d+)?\/?$/);
+  if (list && !(list[1] === 'search' && list[2])) return `list-pages/${list[1]}${list[2] ?? ''}.html`;
   const post = decoded.match(/^\/([^/.]+)\/?$/);
   if (post) return `post-pages/${post[1]}.html`;
   return decoded.slice(1);
@@ -57,7 +61,14 @@ const send = (res, status, file, headers = {}) => {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   createServer(async (req, res) => {
-    const { pathname } = new URL(req.url ?? '/', 'http://localhost');
+    const { pathname, search } = new URL(req.url ?? '/', 'http://localhost');
+    // 現行と同じく /tags/<slug> は /tag/<slug> へ転送します
+    const legacyTag = pathname.match(/^\/tags\/([^/]+)\/?$/);
+    if (legacyTag) {
+      res.writeHead(301, { Location: `/tag/${legacyTag[1]}${search}` });
+      res.end();
+      return;
+    }
     const relative = resolvePublicPath(pathname);
     const file = relative ? path.join(ROOT, relative) : null;
     if (file && file.startsWith(ROOT) && (await exists(file))) {

@@ -5,7 +5,11 @@
  *   /                    pages/index.astro          index.html           index.html
  *   /<slug>              pages/[slug].astro         <slug>.html          post-pages/<slug>.html
  *   /series/<slug>       pages/series/[slug].astro  series/<slug>.html   series-pages/<slug>.html
- *   /tag/<slug>          pages/tag/[slug].astro     tag/<slug>.html      tag-pages/<slug>.html
+ *   /tag/<slug>          pages/tag/[slug]/[...page] tag/<slug>.html      tag-pages/<slug>.html
+ *   /tag/<slug>/page/<n>                            tag/<slug>/page/<n>.html  tag-pages/<slug>/page/<n>.html
+ *   /archive             pages/archive/[...page]    archive.html         list-pages/archive.html
+ *   /archive/page/<n>                               archive/page/<n>.html list-pages/archive/page/<n>.html
+ *   /search              pages/search.astro         search.html          list-pages/search.html
  *   /preview/            pages/preview.astro        preview.html         preview/index.html
  *   /review/（確認用）    pages/review/[...page].astro review.html         review/index.html（production では生成しない）
  *
@@ -27,8 +31,11 @@ export const planMoves = (files) =>
     if (/^series\/[^/]+\.html$/.test(normalized)) {
       return [[normalized, `series-pages/${normalized.slice('series/'.length)}`]];
     }
-    if (/^tag\/[^/]+\.html$/.test(normalized)) {
+    if (/^tag\/[^/]+(?:\/page\/\d+)?\.html$/.test(normalized)) {
       return [[normalized, `tag-pages/${normalized.slice('tag/'.length)}`]];
+    }
+    if (/^(?:archive|search)\.html$/.test(normalized) || /^archive\/page\/\d+\.html$/.test(normalized)) {
+      return [[normalized, `list-pages/${normalized}`]];
     }
     if (/^[^/]+\.html$/.test(normalized) && !ROOT_PAGES.has(normalized)) {
       return [[normalized, `post-pages/${normalized}`]];
@@ -47,6 +54,13 @@ const listFiles = async (dir, base = dir) => {
   return nested.flat();
 };
 
+/** 移動後に残った空のディレクトリだけを消します（ファイルが残っていれば rmdir が失敗して残ります）。 */
+const removeEmptyDirs = async (dir) => {
+  const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
+  for (const entry of entries) if (entry.isDirectory()) await removeEmptyDirs(path.join(dir, entry.name));
+  await rmdir(dir).catch(() => undefined);
+};
+
 export default function packOutput() {
   return {
     name: 'ojl-pack-output',
@@ -58,8 +72,7 @@ export default function packOutput() {
           await mkdir(path.dirname(path.join(outDir, to)), { recursive: true });
           await rename(path.join(outDir, from), path.join(outDir, to));
         }
-        await rmdir(path.join(outDir, 'series')).catch(() => undefined);
-        await rmdir(path.join(outDir, 'tag')).catch(() => undefined);
+        for (const name of ['series', 'tag', 'archive']) await removeEmptyDirs(path.join(outDir, name));
         logger.info(`配信用の配置へ ${moves.length} ファイルを移動しました`);
       },
     },

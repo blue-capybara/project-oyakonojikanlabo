@@ -1,0 +1,55 @@
+---
+/**
+ * 読み物一覧（現行と同じURL /archive）。公開記事（通常記事のみ。イベント・連載のまとめページは含めない）を新しい順に、
+ * 12件ずつ静的に生成します（2ページ目以降は /archive/page/<n>、存在しない番号は404）。
+ */
+import ArticleCard from '../../components/ArticleCard.astro';
+import ListingFrame from '../../components/ListingFrame.astro';
+import Pagination from '../../components/Pagination.astro';
+import { TITLE_SUFFIX } from '../../config/site';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { listPagePath, pageParam, paginate } from '../../lib/content/listing';
+import { collectTags, type TagEntry } from '../../lib/content/tags';
+import type { ArticleModel } from '../../lib/content/models';
+import { getSnapshot } from '../../lib/wp/data';
+
+export async function getStaticPaths() {
+  const { articles } = await getSnapshot();
+  const sorted = [...articles].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
+  const tags = collectTags(articles);
+  return paginate(sorted).map((page) => ({
+    params: { page: pageParam(page.page) },
+    props: { ...page, count: sorted.length, tags },
+  }));
+}
+
+interface Props {
+  page: number;
+  total: number;
+  items: ArticleModel[];
+  from: number;
+  to: number;
+  count: number;
+  tags: TagEntry[];
+}
+
+const { page, total, items, from, to, count, tags } = Astro.props;
+const suffix = page > 1 ? `（${page}ページ目）` : '';
+---
+
+<BaseLayout
+  title={`読み物${suffix}${TITLE_SUFFIX}`}
+  ogTitle={`読み物${suffix}`}
+  description="親子の時間研究所の読み物の一覧です。絵本や作家、暮らしの道具にまつわる記事を新しい順にご覧いただけます。"
+  canonicalPath={listPagePath('/archive', page)}
+>
+  <ListingFrame eyebrow="ARCHIVE" title="読み物" crumb={page > 1 ? `${page}ページ目` : undefined} tags={tags}>
+    <p class="listing__count" slot="status">
+      全{count}件<span>{from}〜{to}件目を表示</span>
+    </p>
+    <ul class="card-grid card-grid--list">
+      {items.map((article, index) => <li><ArticleCard article={article} tone={index} /></li>)}
+    </ul>
+    <Pagination basePath="/archive" page={page} total={total} />
+  </ListingFrame>
+</BaseLayout>

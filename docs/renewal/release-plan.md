@@ -68,6 +68,7 @@
 - 本番の配信構成の更新
   - `deploy-production.mjs` の管理ディレクトリに、`_astro`・`preview` を追加する
   - `.htaccess` の変更：`_astro` を長期キャッシュに、`/preview/` を no-store・noindex に、SPAへのフォールバックを廃止する
+  - 読み物一覧・タグ別一覧・検索結果の配信ルール（`/tags/` からの301を含む）は `renewal/deploy/htaccess-lists.conf` に用意済み。挿入位置と、`list-pages`・`tag-pages` を管理ディレクトリに加えることを同ファイルに記載
   - 現行のReactのまま残すページを、どう配信するか
 - `production-deploy.yml` のビルド手順の切り替え（`renewal` のビルドと、既存のURLライフサイクル・postbuildの組み合わせ）
 - WordPressの「プレビュー」の切り替え（`PREVIEW_FRONTEND_URL`）と、CMS側の変更1・2の本番反映

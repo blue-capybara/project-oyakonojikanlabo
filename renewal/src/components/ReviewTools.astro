@@ -6,6 +6,7 @@
  * - 404画面で、そのURLの状態を説明する
  */
 import { postPath, seriesPath, tagPath } from '../config/site';
+import { listPagePath, paginate } from '../lib/content/listing';
 import { collectTags } from '../lib/content/tags';
 import { getSnapshot } from '../lib/wp/data';
 
@@ -17,7 +18,11 @@ const implemented = [
   '/review',
   ...articles.map((article) => decodeURIComponent(postPath(article.slug))),
   ...series.map((item) => decodeURIComponent(seriesPath(item.slug))),
-  ...collectTags(articles).map((tag) => decodeURIComponent(tagPath(tag.slug))),
+  '/search',
+  ...paginate(articles).map(({ page }) => listPagePath('/archive', page)),
+  ...collectTags(articles).flatMap((tag) =>
+    paginate(tag.articles).map(({ page }) => decodeURIComponent(listPagePath(tagPath(tag.slug), page))),
+  ),
 ];
 ---
 

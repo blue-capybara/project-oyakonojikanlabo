@@ -1,0 +1,72 @@
+---
+/**
+ * 読み物一覧・タグ別一覧・検索結果で共通の枠：パンくず、見出し、件数、検索フォーム、キーワードの開閉一覧。
+ * 記事カードとページ送りは default スロットに入れます。
+ */
+import { tagPath } from '../config/site';
+import type { TagEntry } from '../lib/content/tags';
+import SearchForm from './SearchForm.astro';
+
+interface Props {
+  eyebrow: string;
+  title: string;
+  /** パンくずの末尾（読み物一覧の1ページ目では省略） */
+  crumb?: string;
+  tags: TagEntry[];
+  /** タグ別一覧で選択中のタグ */
+  currentTag?: string;
+}
+
+const { eyebrow, title, crumb, tags, currentTag } = Astro.props;
+---
+
+<div class="container listing">
+  <nav class="breadcrumb" aria-label="パンくず">
+    <a href="/">トップ</a>
+    <span aria-hidden="true">›</span>
+    {
+      crumb ? (
+        <>
+          <a href="/archive">読み物</a>
+          <span aria-hidden="true">›</span>
+          <span aria-current="page">{crumb}</span>
+        </>
+      ) : (
+        <span aria-current="page">読み物</span>
+      )
+    }
+  </nav>
+  <header class="listing__header">
+    <span class="eyebrow eyebrow--pink">{eyebrow}</span>
+    <h1 class="listing__title" data-listing-title>{title}</h1>
+    <slot name="status" />
+  </header>
+  <div class="listing__tools">
+    <SearchForm />
+    <details class="keyword-picker" id="keywords">
+      <summary class="keyword-picker__summary">
+        キーワードから探す<span class="keyword-picker__count">{tags.length}件</span>
+      </summary>
+      <ul class="keyword-list keyword-list--all">
+        {
+          tags.map((tag) => (
+            <li>
+              <a href={tagPath(tag.slug)} aria-current={tag.slug === currentTag ? 'page' : undefined}>
+                {tag.name}
+                <span class="keyword-list__count">{tag.articles.length}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </details>
+    <slot name="filter" />
+  </div>
+  <slot />
+</div>
+
+<script>
+  // 「すべてのキーワードを見る」（/archive#keywords）から来たときは、キーワード一覧を開いた状態にします
+  const picker = document.getElementById('keywords');
+  if (picker instanceof HTMLDetailsElement && location.hash === '#keywords') picker.open = true;
+</script>

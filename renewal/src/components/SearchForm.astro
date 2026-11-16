@@ -1,0 +1,27 @@
+---
+/** 読み物一覧・タグ別一覧・検索結果で共通の検索フォーム（GETで /search?q= へ送ります） */
+import { SEARCH_PATH } from '../config/site';
+
+interface Props {
+  /** 入力欄に残す検索語（検索結果ページではブラウザー側で入れます） */
+  value?: string;
+}
+
+const { value = '' } = Astro.props;
+---
+
+<form class="search-form" role="search" action={SEARCH_PATH} method="get">
+  <label class="visually-hidden" for="search-q">読み物を検索</label>
+  <input
+    class="search-form__input"
+    id="search-q"
+    type="search"
+    name="q"
+    value={value}
+    maxlength="100"
+    placeholder="キーワードで読み物を探す"
+    autocomplete="off"
+    enterkeyhint="search"
+  />
+  <button class="search-form__button" type="submit">検索</button>
+</form>
