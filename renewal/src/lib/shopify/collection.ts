@@ -129,6 +129,8 @@ export const getGoodsCollection = (handle: string, limit = 4) => {
           items: items.slice(0, limit),
         };
       })().catch((error: Error) => {
+        // 失敗は残さず、次の呼び出しで取り直します（開発サーバーで429などの一時的な失敗が残り続けないように）
+        cache.delete(key);
         console.warn(
           `[shopify] ${handle} を取得できなかったため、トップの商品欄を表示しません: ${error.message}`,
         );

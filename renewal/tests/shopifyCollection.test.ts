@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   formatYen,
+  getGoodsCollection,
   imageAtWidth,
   toGoodsItems,
   toParagraphs,
@@ -59,4 +60,23 @@ test('在庫のない商品と価格のない商品を除き、在庫のある�
     'https://cdn.example/a.jpg?width=300',
   );
   assert.equal(formatYen(3346), '¥3,346');
+});
+
+test('取得に失敗した結果は残さず、次の呼び出しで取り直す', async (t) => {
+  let fail = true;
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    if (fail) return new Response('', { status: 404 });
+    const body = String(url).includes('/products.json')
+      ? {
+          products: [
+            { handle: 'a', title: '商品A', variants: [{ price: '1000', available: true }] },
+          ],
+        }
+      : { collection: { title: 'テスト', description: '', products_count: 1 } };
+    return Response.json(body);
+  });
+  t.mock.method(console, 'warn', () => {});
+  assert.equal(await getGoodsCollection('cache-test'), null);
+  fail = false;
+  assert.equal((await getGoodsCollection('cache-test'))?.items[0]?.title, '商品A');
 });
