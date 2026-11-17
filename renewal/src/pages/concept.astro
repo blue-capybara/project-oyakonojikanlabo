@@ -3,19 +3,57 @@
  * この場所について（/concept）。ブランドの考え方を紹介する静的ページです。
  * 原稿・構成はClaude Designの about.html（ehon-kurashi-project/pages）に合わせています。運営主体は /about で説明します。
  * 写真はPC・SPとも同じ3枚をレスポンシブに並べ、本文も1回だけ出力します。
+ * 「この場所にあるもの」は、読み物・イベント・ストアへの固定の入口です（最新の記事やイベントを自動では出しません）。
+ * 写真はCMSの公開記事で使っている画像です：
+ *   ヒーロー  2026/04/8.jpg（『星の王子さま』と歩く、いつもの毎日。）原寸1200×675。これより大きい版はCMSにありません
+ *   読み物    2026/09/202608_toyotakazuhiko_20-2.jpg（連載／絵本作家インタビュー とよたかずひこ 第1回）
+ *   イベント  2026/08/0802_06-1.jpg（ザ・キャビンカンパニー ライブペイント、カルチャー＆ブックカフェPICO）
+ *   道具      2026/11/2026-11-10_pandorobou-images-7.webp（『パンどろぼう』と暮らす。毎日をちょっと楽しくする絵本雑貨7選）
  */
 import { getImage, Image } from 'astro:assets';
 import '../styles/info.css';
 import LineCta from '../components/LineCta.astro';
-import { COMPANY_PROFILE_URL, CONTACT_PATH, PUBLISHER_NAME, TITLE_SUFFIX, absoluteUrl } from '../config/site';
+import { PUBLISHER_NAME, SHOP_URL, TITLE_SUFFIX, absoluteUrl } from '../config/site';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import gift from '../assets/concept/gift-nenaiko.webp';
 import covers from '../assets/concept/kodomonotomo-covers.jpg';
+import entryEvent from '../assets/concept/entry-event-livepaint.jpg';
+import entryGoods from '../assets/concept/entry-goods-pandorobou.webp';
+import entryReading from '../assets/concept/entry-reading-toyota.jpg';
 import morning from '../assets/concept/morning-socks.jpg';
 import picnic from '../assets/concept/picnic-socks.jpg';
 
 const ogImage = await getImage({ src: picnic, width: 1200, format: 'jpg' });
 const description = '絵本のような暮らしが大切にしていること。読み物、日常で使える品々、暮らしのなかの物語の居場所づくりを紹介します。';
+
+/** 3つの入口。上罫線の色は掲載順にピンク・黄・緑です */
+const entries = [
+  {
+    title: '読み物を楽しむ',
+    text: '絵本や作り手の物語、暮らしのヒントを。気になる記事から読んでみませんか。',
+    label: '読み物を見る',
+    href: '/archive',
+    image: entryReading,
+    alt: '机に向かい、色鉛筆で絵を描く絵本作家のとよたかずひこさん。机には「ももんちゃん」のくつしたが並んでいる',
+  },
+  {
+    title: 'イベントに出会う',
+    text: '展示や催しなど、絵本の世界にふれる機会をご紹介します。',
+    label: 'イベントを見る',
+    href: '/event',
+    image: entryEvent,
+    alt: '来場者に囲まれて、絵本作家ザ・キャビンカンパニーのお二人が絵を描くライブペインティングの様子',
+  },
+  {
+    title: '暮らしの道具を選ぶ',
+    text: '身につけたり、使ったり、贈ったり。お気に入りの絵本を、毎日のそばに。',
+    label: 'オンラインストアを見る',
+    href: SHOP_URL,
+    external: true,
+    image: entryGoods,
+    alt: '『パンどろぼう』のポーチ、キーホルダー、ステッカーなどの雑貨をノートと並べた様子',
+  },
+];
 ---
 
 <BaseLayout
@@ -32,12 +70,13 @@ const description = '絵本のような暮らしが大切にしていること�
         class="concept-hero__image"
         src={picnic}
         widths={[800, 1200]}
-        sizes="(min-width: 1440px) 1440px, 100vw"
+        sizes="100vw"
+        quality={90}
         alt="芝生に広げた布の上で、星の王子さまのくつしたを履いてくつろぐ足もと。そばにピクニックのかごとサンドイッチ"
         loading="eager"
         fetchpriority="high"
       />
-      <div class="concept-hero__copy">
+      <div class="concept-hero__copy container">
         <p class="concept-hero__eyebrow" lang="en">ABOUT</p>
         <h1 id="concept-title" class="concept-hero__title">この場所について</h1>
         <p class="concept-hero__lead">暮らしを、物語に</p>
@@ -83,39 +122,43 @@ const description = '絵本のような暮らしが大切にしていること�
         <span class="eyebrow" lang="en">WHAT WE DO</span>
         <h2 id="concept-offer-title">この場所にあるもの</h2>
       </div>
-      <ol class="concept-offer">
-        <li class="concept-offer__item">
-          <span class="concept-offer__num" aria-hidden="true">01</span>
-          <h3>よむ</h3>
-          <p>作品と作り手の背景をたどる読み物。絵本を「懐かしいもの」で終わらせず、いまの目で読みなおします。</p>
-        </li>
-        <li class="concept-offer__item">
-          <span class="concept-offer__num" aria-hidden="true">02</span>
-          <h3>みにつける</h3>
-          <p>絵本のくつしたをはじめとする、日常で使える品々。今日の気分に合わせて、物語を選べるように。</p>
-        </li>
-        <li class="concept-offer__item">
-          <span class="concept-offer__num" aria-hidden="true">03</span>
-          <h3>くらす</h3>
-          <p>飾る、贈る、集まる。実店舗PICOやイベントも含めて、暮らしのなかに物語の居場所をつくります。</p>
-        </li>
-      </ol>
+      <ul class="concept-entries">
+        {
+          entries.map((entry) => (
+            <li class="concept-entry">
+              <a
+                class="concept-entry__link"
+                href={entry.href}
+                target={entry.external ? '_blank' : undefined}
+                rel={entry.external ? 'noopener' : undefined}
+              >
+                <Image
+                  class="concept-entry__image"
+                  src={entry.image}
+                  widths={[480, 800]}
+                  sizes="(min-width: 900px) 360px, (min-width: 600px) 300px, 100vw"
+                  alt={entry.alt}
+                />
+                <span class="concept-entry__body">
+                  <h3 class="concept-entry__title">{entry.title}</h3>
+                  <span class="concept-entry__text">{entry.text}</span>
+                  <span class="concept-entry__more">
+                    {entry.label}
+                    <span aria-hidden="true">　→</span>
+                  </span>
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
     </section>
 
     <section class="concept-section container" aria-labelledby="concept-org-title">
       <div class="concept-org">
-        <div class="concept-org__body">
-          <h2 id="concept-org-title" class="concept-org__label">運営について</h2>
-          <p class="concept-org__title">Presented by {PUBLISHER_NAME}</p>
-          <p class="concept-org__text">
-            出版社や作家のみなさまと共に、絵本の世界を暮らしの品へ翻訳しています。えほんやさんMOE、カルチャー＆ブックカフェPICO、サンサンキッズヴィレッジも同じ研究所から生まれました。
-          </p>
-          <p class="concept-org__text">運営会社や問い合わせ先は、<a href="/about">運営者情報</a>にまとめています。</p>
-        </div>
-        <div class="concept-org__actions">
-          <a class="concept-org__button" href={COMPANY_PROFILE_URL} target="_blank" rel="noopener">会社案内を見る</a>
-          <a class="concept-org__button" href={CONTACT_PATH}>お問い合わせ</a>
-        </div>
+        <h2 id="concept-org-title" class="concept-org__label">運営について</h2>
+        <p class="concept-org__title">Presented by {PUBLISHER_NAME}</p>
+        <p class="concept-org__text">運営会社やお問い合わせ先は、<a href="/about">運営者情報</a>にまとめています。</p>
       </div>
     </section>
 

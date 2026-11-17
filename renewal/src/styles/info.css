@@ -20,13 +20,15 @@
 }
 
 /* ===== ヒーロー ===== */
+/*
+ * 写真は画面の全幅に広げ、文字は共通コンテナ（.container）の幅に収めます。
+ * 高さはPCで画面の高さの64%を基本に、下限・上限を設けます（横幅に比例しては伸ばしません）。
+ * 元画像は1200×675でこれより大きい版がないため、広い画面では拡大表示になります。
+ */
 .concept-hero {
   position: relative;
-  /* 元画像が1200px幅のため、広い画面で引き伸ばしすぎないよう上限を設けます */
-  max-width: 1440px;
-  height: max(300px, 44vh);
-  max-height: 420px;
-  margin-inline: auto;
+  height: max(320px, 46vh);
+  max-height: 440px;
   overflow: hidden;
   color: var(--color-paper);
 }
@@ -35,26 +37,37 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* SPでは左のかごと布の上に文字を置き、右の足もとを残します */
-  object-position: 10% 45%;
+  /* SPは高さで拡大率が決まるため横位置だけを調整し、くつしたを右へ寄せて左の皿と布の上に文字を置きます */
+  object-position: 36% 50%;
 }
-/* 白い布の上でも白文字が読めるよう、文字のある左下だけを暗くします */
+/* 写真全体は暗くせず、下端をわずかに沈めます。文字の背後は .concept-hero__copy::before で暗くします */
 .concept-hero::after {
   content: '';
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(ellipse 90% 60% at 20% 100%, rgba(28, 28, 32, 0.42), rgba(28, 28, 32, 0) 72%),
-    linear-gradient(to top, rgba(28, 28, 32, 0.22), rgba(28, 28, 32, 0) 50%);
+  background: linear-gradient(to top, rgba(28, 28, 32, 0.22), rgba(28, 28, 32, 0) 42%);
   pointer-events: none;
 }
 .concept-hero__copy {
   position: absolute;
   z-index: 1;
-  left: var(--gutter);
-  right: var(--gutter);
+  left: 0;
+  right: 0;
   bottom: 22px;
   text-shadow: 0 1px 3px rgba(20, 20, 24, 0.55);
+}
+/* 白い布の上でも白文字が読めるよう、文字の周りだけをぼかした影で暗くします（文字の位置に追従） */
+.concept-hero__copy::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: calc(var(--gutter) - 120px);
+  bottom: -60px;
+  width: 520px;
+  height: 260px;
+  max-width: calc(100% + 120px);
+  background: radial-gradient(closest-side, rgba(28, 28, 32, 0.46), rgba(28, 28, 32, 0));
+  pointer-events: none;
 }
 .concept-hero__eyebrow {
   display: flex;
@@ -82,23 +95,19 @@
 }
 @media (min-width: 768px) {
   .concept-hero {
-    height: 440px;
+    height: clamp(420px, 56vh, 560px);
     max-height: none;
   }
   .concept-hero__image {
-    object-position: 70% 42%;
-  }
-  .concept-hero::after {
-    background:
-      radial-gradient(
-        ellipse 560px 260px at 18% 100%,
-        rgba(28, 28, 32, 0.42),
-        rgba(28, 28, 32, 0) 75%
-      ),
-      linear-gradient(to top, rgba(28, 28, 32, 0.16), rgba(28, 28, 32, 0) 45%);
+    object-position: 60% 72%;
   }
   .concept-hero__copy {
     bottom: 44px;
+  }
+  .concept-hero__copy::before {
+    width: 640px;
+    height: 320px;
+    bottom: -90px;
   }
   .concept-hero__eyebrow {
     font-size: 12px;
@@ -118,11 +127,10 @@
 }
 @media (min-width: 1100px) {
   .concept-hero {
-    height: 520px;
+    height: clamp(480px, 64vh, 720px);
   }
   .concept-hero__copy {
-    left: 56px;
-    bottom: 48px;
+    bottom: 56px;
   }
 }
 
@@ -302,65 +310,91 @@
   }
 }
 
-.concept-offer {
+/* 3つの入口。PCは3列、タブレットは画像を左に置いた1列、SPは縦並びの1列 */
+.concept-entries {
   display: grid;
-  gap: 24px;
-  margin: 24px 0 0;
+  gap: 40px;
+  margin: 28px 0 0;
   padding: 0;
   list-style: none;
 }
-.concept-offer__item {
-  padding-top: 16px;
+.concept-entry {
+  padding-top: 20px;
   border-top: 4px solid var(--color-pink);
 }
-.concept-offer__item:nth-child(2) {
+.concept-entry:nth-child(2) {
   border-color: var(--color-yellow);
 }
-.concept-offer__item:nth-child(3) {
+.concept-entry:nth-child(3) {
   border-color: var(--color-green);
 }
-.concept-offer__num {
+.concept-entry__link,
+.concept-entry__link:hover {
+  color: var(--color-ink);
+}
+.concept-entry__link {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}
+.concept-entry__image {
   display: block;
-  font: 400 13px/1.4 var(--font-latin);
-  letter-spacing: 0.16em;
-  color: var(--color-link);
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
 }
-.concept-offer__item:nth-child(2) .concept-offer__num {
-  color: var(--color-gold-deep);
+.concept-entry__body {
+  display: block;
+  min-width: 0;
 }
-.concept-offer__item:nth-child(3) .concept-offer__num {
-  color: var(--color-green-deep);
-}
-.concept-offer h3 {
-  margin: 8px 0 0;
-  font: 700 17px/1.6 var(--font-sans);
+.concept-entry__title {
+  margin: 0;
+  font: 700 18px/1.6 var(--font-sans);
   letter-spacing: 0.1em;
 }
-.concept-offer p {
-  margin: 8px 0 0;
+.concept-entry__text {
+  display: block;
+  margin-top: 10px;
   font: 400 15px/1.9 var(--font-sans);
   color: var(--color-ink-sub);
   text-wrap: pretty;
+  word-break: auto-phrase;
+}
+.concept-entry__more {
+  display: inline-block;
+  margin-top: 16px;
+  font: 500 14px/1.6 var(--font-sans);
+  letter-spacing: 0.08em;
+}
+.concept-entry__link:hover .concept-entry__more {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+@media (min-width: 600px) {
+  .concept-entry__link {
+    grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
 }
 @media (min-width: 900px) {
-  .concept-offer {
+  .concept-entries {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 36px;
     margin-top: 36px;
   }
-  .concept-offer__item {
-    padding-top: 20px;
-  }
-  .concept-offer p {
-    margin-top: 12px;
+  .concept-entry__link {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
   }
 }
 
+/* 運営について：3つの入口の下に置く控えめな補足 */
 .concept-org {
-  display: grid;
-  gap: 20px;
-  padding: 28px 22px;
-  background: var(--color-pink-soft);
+  padding-top: 24px;
+  border-top: 1px solid var(--color-line);
 }
 .concept-org__label {
   margin: 0;
@@ -369,58 +403,15 @@
   color: var(--color-link);
 }
 .concept-org__title {
-  margin: 10px 0 0;
-  font: 700 16px/1.6 var(--font-sans);
+  margin: 8px 0 0;
+  font: 700 15px/1.6 var(--font-sans);
   letter-spacing: 0.08em;
 }
 .concept-org__text {
-  margin: 10px 0 0;
-  max-width: 620px;
-  font: 400 15px/1.9 var(--font-sans);
+  margin: 6px 0 0;
+  font: 400 14px/1.9 var(--font-sans);
   color: var(--color-ink-sub);
   text-wrap: pretty;
-}
-.concept-org__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.concept-org__button {
-  flex: 1 1 140px;
-  padding: 12px 22px;
-  border: 1px solid #c9b4a8;
-  background: var(--color-paper);
-  color: var(--color-ink);
-  font: 500 14px/1.6 var(--font-sans);
-  letter-spacing: 0.08em;
-  text-align: center;
-}
-.concept-org__button:hover {
-  color: var(--color-ink);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-@media (min-width: 900px) {
-  .concept-org {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 48px;
-    padding: 44px 48px;
-  }
-  .concept-org__title {
-    margin-top: 12px;
-    font-size: 17px;
-    letter-spacing: 0.1em;
-  }
-  .concept-org__text {
-    margin-top: 12px;
-  }
-  .concept-org__actions {
-    flex-direction: column;
-  }
-  .concept-org__button {
-    flex: none;
-  }
 }
 
 .concept-line .line-cta__title {
