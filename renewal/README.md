@@ -2,7 +2,7 @@
 
 Claude Designのデザイン「絵本のような暮らし」をAstroの静的生成で実装する作業場所です。現行サイト（リポジトリ直下のVite + React）とは依存関係・ビルド・出力先を分けています。現行の本番ビルド・デプロイ・GitHub Actionsには影響しません。
 
-公開は別途指定する日に切り替えます。それまで現行サイトと、WordPress更新による自動公開は従来どおり動きます。公開までの工程は [docs/renewal/release-plan.md](../docs/renewal/release-plan.md) にまとめています。
+公開は別途指定する日に切り替えます。それまで現行サイトと、WordPress更新による自動公開は従来どおり動きます。公開までの工程と公開時の作業は [docs/renewal/release-plan.md](../docs/renewal/release-plan.md) にまとめています。実装で公開時の作業（配信ルール、デプロイ対象のディレクトリ、CMSの設定など）が増えたら、同じ変更の中でこの文書のチェックリストと該当する節に追記してください。
 
 ## 使い方
 
@@ -44,18 +44,23 @@ node scripts/verify-browser.mjs       # ブラウザーでの受け入れ確認�
 
 開発サーバーでは公開URLのまま表示できます。ビルド後に、現行の `.htaccess` が参照する配置へ並べ替えます（`integrations/pack-output.mjs`）。
 
-| 公開URL                       | ページ                          | ビルド後の配置                     | 現行 `.htaccess`                                        |
-| ----------------------------- | ------------------------------- | ---------------------------------- | ------------------------------------------------------- |
-| `/`                           | `src/pages/index.astro`         | `index.html`                       | そのまま                                                |
-| `/<slug>`                     | `src/pages/[slug].astro`        | `post-pages/<slug>.html`           | 既存の記事リライト                                      |
-| `/series/<slug>`              | `src/pages/series/[slug].astro` | `series-pages/<slug>.html`         | 既存の連載リライト                                      |
-| `/preview/`                   | `src/pages/preview.astro`       | `preview/index.html`               | ディレクトリとして配信（no-store・noindexの追加が必要） |
-| `/sitemap.xml`・`/robots.txt` | `src/pages/*.ts`                | ルート                             | そのまま                                                |
-| —                             | —                               | `_astro/`（ハッシュ付きのCSS・JS） | 長期キャッシュの対象に追加が必要                        |
+| 公開URL                       | ページ                                 | ビルド後の配置                     | 現行 `.htaccess`                                        |
+| ----------------------------- | -------------------------------------- | ---------------------------------- | ------------------------------------------------------- |
+| `/`                           | `src/pages/index.astro`                | `index.html`                       | そのまま                                                |
+| `/<slug>`                     | `src/pages/[slug].astro`               | `post-pages/<slug>.html`           | 既存の記事リライト                                      |
+| `/series/<slug>`              | `src/pages/series/[slug].astro`        | `series-pages/<slug>.html`         | 既存の連載リライト                                      |
+| `/concept`・`/about`          | `src/pages/concept.astro` など         | `post-pages/<名前>.html`           | 既存の記事リライト                                      |
+| `/archive`（`/page/<n>`）     | `src/pages/archive/[...page].astro`    | `list-pages/archive.html` など     | 追加が必要（`deploy/htaccess-lists.conf`）              |
+| `/tag/<slug>`（`/page/<n>`）  | `src/pages/tag/[slug]/[...page].astro` | `tag-pages/<slug>.html` など       | 追加が必要（`deploy/htaccess-lists.conf`）              |
+| `/search`                     | `src/pages/search.astro`               | `list-pages/search.html`           | 追加が必要（`deploy/htaccess-lists.conf`）              |
+| `/features`（`/page/<n>`）    | `src/pages/features/[...page].astro`   | `list-pages/features.html` など    | 追加が必要（`deploy/htaccess-lists.conf`）              |
+| `/preview/`                   | `src/pages/preview.astro`              | `preview/index.html`               | ディレクトリとして配信（no-store・noindexの追加が必要） |
+| `/sitemap.xml`・`/robots.txt` | `src/pages/*.ts`                       | ルート                             | そのまま                                                |
+| —                             | —                                      | `_astro/`（ハッシュ付きのCSS・JS） | 長期キャッシュの対象に追加が必要                        |
 
 canonical・内部リンク・サイトマップは公開URLから作ります。`post-pages` などの内部配信用ディレクトリは含まれません（`tests/dist.test.mjs` で検査）。
 
-イベント詳細・タグ一覧・検索・問い合わせなどは、まだ現行（React）のページです。URLは変えず、後続の工程で移行します。
+イベント・問い合わせ・法務ページなどは、まだ現行（React）のページです。URLは変えません。公開時の配信方法は release-plan.md の P1 で決めます。
 
 ## 構成
 
