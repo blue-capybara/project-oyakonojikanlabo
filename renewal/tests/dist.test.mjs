@@ -25,8 +25,11 @@ const selectorParts = (selector) => {
   return masked.split(',');
 };
 
+const FIXED_PAGES = ['concept.html', 'about.html'];
+
 test('記事ページの初期HTMLにtitle・canonical・OGP・JSON-LD・本文が含まれる', { skip }, () => {
-  const files = readdirSync(path.join(DIST, 'post-pages'));
+  // 固定ページ（/concept・/about）も記事と同じ配信ルールで届けるため post-pages に出力します。記事の検査からは除きます
+  const files = readdirSync(path.join(DIST, 'post-pages')).filter((file) => !FIXED_PAGES.includes(file));
   assert.ok(files.length > 100);
   for (const file of files) {
     const html = read(`post-pages/${file}`);
@@ -38,6 +41,20 @@ test('記事ページの初期HTMLにtitle・canonical・OGP・JSON-LD・本文�
     assert.match(html, /<meta property="og:type" content="article">/);
     assert.match(html, /"@type":"BlogPosting"/);
     assert.match(html, /<div class="wp-content">[\s\S]*?<\/div>/);
+  }
+});
+
+test('固定ページ（この場所について・運営者情報）に固有のh1・canonicalがあり、記事としては扱わない', { skip }, () => {
+  for (const [file, h1] of [
+    ['concept.html', 'この場所について'],
+    ['about.html', '運営者情報'],
+  ]) {
+    const html = read(`post-pages/${file}`);
+    const canonical = `https://oyakonojikanlabo.jp/${file.replace(/\.html$/, '')}`;
+    assert.ok(html.includes(`<link rel="canonical" href="${canonical}">`), `${file}: canonical`);
+    assert.match(html, new RegExp(`<h1[^>]*>${h1}</h1>`), file);
+    assert.match(html, /<meta property="og:type" content="website">/, file);
+    assert.doesNotMatch(html, /image-slot|prototype\.js|coming-soon/, file);
   }
 });
 
