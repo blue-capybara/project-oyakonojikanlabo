@@ -16,6 +16,8 @@ export const SHOP_URL = 'https://shop.oyakonojikanlabo.jp/';
 export const LABO_PATH = '/oyako-brands/';
 /** 「絵本のような暮らし」の実店舗 PICO（現行Reactのページ） */
 export const PICO_PATH = '/pico';
+/** PICOのイベント（現行と同じ絞り込み・おすすめ順の一覧） */
+export const PICO_EVENTS_PATH = '/event?category=event-pico&sort=recommended';
 /** 特集・連載の一覧（2ページ目以降は /features/page/<n>） */
 export const FEATURES_PATH = '/features';
 /** 運営会社。詳しい会社情報は企業サイトの会社案内へ誘導し、このサイトには複製しません */

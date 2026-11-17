@@ -44,21 +44,23 @@ node scripts/verify-browser.mjs       # ブラウザーでの受け入れ確認�
 
 開発サーバーでは公開URLのまま表示できます。ビルド後に、現行の `.htaccess` が参照する配置へ並べ替えます（`integrations/pack-output.mjs`）。
 
-| 公開URL                       | ページ                                 | ビルド後の配置                     | 現行 `.htaccess`                                        |
-| ----------------------------- | -------------------------------------- | ---------------------------------- | ------------------------------------------------------- |
-| `/`                           | `src/pages/index.astro`                | `index.html`                       | そのまま                                                |
-| `/<slug>`                     | `src/pages/[slug].astro`               | `post-pages/<slug>.html`           | 既存の記事リライト                                      |
-| `/series/<slug>`              | `src/pages/series/[slug].astro`        | `series-pages/<slug>.html`         | 既存の連載リライト                                      |
-| `/concept`・`/about`          | `src/pages/concept.astro` など         | `post-pages/<名前>.html`           | 既存の記事リライト                                      |
-| `/archive`（`/page/<n>`）     | `src/pages/archive/[...page].astro`    | `list-pages/archive.html` など     | 追加が必要（`deploy/htaccess-lists.conf`）              |
-| `/tag/<slug>`（`/page/<n>`）  | `src/pages/tag/[slug]/[...page].astro` | `tag-pages/<slug>.html` など       | 追加が必要（`deploy/htaccess-lists.conf`）              |
-| `/search`                     | `src/pages/search.astro`               | `list-pages/search.html`           | 追加が必要（`deploy/htaccess-lists.conf`）              |
-| `/features`（`/page/<n>`）    | `src/pages/features/[...page].astro`   | `list-pages/features.html` など    | 追加が必要（`deploy/htaccess-lists.conf`）              |
-| `/event`                      | `src/pages/event/index.astro`          | `list-pages/event.html`            | 追加が必要（`deploy/htaccess-lists.conf`）              |
-| `/event/<slug>`               | `src/pages/event/[slug].astro`         | `event-pages/<slug>.html`          | 追加が必要（`deploy/htaccess-lists.conf`）              |
-| `/preview/`                   | `src/pages/preview.astro`              | `preview/index.html`               | ディレクトリとして配信（no-store・noindexの追加が必要） |
-| `/sitemap.xml`・`/robots.txt` | `src/pages/*.ts`                       | ルート                             | そのまま                                                |
-| —                             | —                                      | `_astro/`（ハッシュ付きのCSS・JS） | 長期キャッシュの対象に追加が必要                        |
+| 公開URL                       | ページ                                 | ビルド後の配置                     | 現行 `.htaccess`                                         |
+| ----------------------------- | -------------------------------------- | ---------------------------------- | -------------------------------------------------------- |
+| `/`                           | `src/pages/index.astro`                | `index.html`                       | そのまま                                                 |
+| `/<slug>`                     | `src/pages/[slug].astro`               | `post-pages/<slug>.html`           | 既存の記事リライト                                       |
+| `/series/<slug>`              | `src/pages/series/[slug].astro`        | `series-pages/<slug>.html`         | 既存の連載リライト                                       |
+| `/concept`・`/about`          | `src/pages/concept.astro` など         | `post-pages/<名前>.html`           | 既存の記事リライト                                       |
+| `/pico`                       | `src/pages/pico.astro`                 | `post-pages/pico.html`             | 既存の記事リライト（Reactのルートより先に一致）          |
+| `/oyako-brands/`              | `src/pages/oyako-brands.astro`         | `post-pages/oyako-brands.html`     | 公開時に別管理の除外を切り替え（release-plan.md の P13） |
+| `/archive`（`/page/<n>`）     | `src/pages/archive/[...page].astro`    | `list-pages/archive.html` など     | 追加が必要（`deploy/htaccess-lists.conf`）               |
+| `/tag/<slug>`（`/page/<n>`）  | `src/pages/tag/[slug]/[...page].astro` | `tag-pages/<slug>.html` など       | 追加が必要（`deploy/htaccess-lists.conf`）               |
+| `/search`                     | `src/pages/search.astro`               | `list-pages/search.html`           | 追加が必要（`deploy/htaccess-lists.conf`）               |
+| `/features`（`/page/<n>`）    | `src/pages/features/[...page].astro`   | `list-pages/features.html` など    | 追加が必要（`deploy/htaccess-lists.conf`）               |
+| `/event`                      | `src/pages/event/index.astro`          | `list-pages/event.html`            | 追加が必要（`deploy/htaccess-lists.conf`）               |
+| `/event/<slug>`               | `src/pages/event/[slug].astro`         | `event-pages/<slug>.html`          | 追加が必要（`deploy/htaccess-lists.conf`）               |
+| `/preview/`                   | `src/pages/preview.astro`              | `preview/index.html`               | ディレクトリとして配信（no-store・noindexの追加が必要）  |
+| `/sitemap.xml`・`/robots.txt` | `src/pages/*.ts`                       | ルート                             | そのまま                                                 |
+| —                             | —                                      | `_astro/`（ハッシュ付きのCSS・JS） | 長期キャッシュの対象に追加が必要                         |
 
 canonical・内部リンク・サイトマップは公開URLから作ります。`post-pages` などの内部配信用ディレクトリは含まれません（`tests/dist.test.mjs` で検査）。
 

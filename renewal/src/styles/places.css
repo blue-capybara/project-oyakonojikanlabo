@@ -1,0 +1,303 @@
+/*
+ * PICO（/pico）と親子の時間研究所について（/oyako-brands/）。
+ * 既存の固定ページ（/about・/concept）と同じ配色・罫線・見出しを使い、本文は読みやすい幅に収めます。
+ * hover は下線だけにし、画像の拡大や寸法の変化はしません。
+ */
+.place {
+  padding-bottom: 96px;
+  font-family: var(--font-sans);
+}
+.place .breadcrumb a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.place-section {
+  margin-top: 56px;
+}
+.place .section-heading + * {
+  margin-top: 24px;
+}
+
+/* ===== PICO：冒頭 ===== */
+.place-hero {
+  margin-top: 24px;
+}
+.place-hero__image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+}
+.place-hero__text {
+  margin-top: 24px;
+}
+.place-hero__title {
+  margin: 8px 0 0;
+  font: 700 28px/1.4 var(--font-sans);
+  letter-spacing: 0.12em;
+}
+.place-hero__name {
+  margin: 6px 0 0;
+  font: 400 14px/1.8 var(--font-sans);
+  color: var(--color-ink-sub);
+}
+.place-intro {
+  max-width: var(--article);
+  margin-top: 28px;
+}
+.place-intro p {
+  margin: 0;
+  font: 400 16px/1.95 var(--font-sans);
+}
+.place-intro p + p {
+  margin-top: 14px;
+}
+
+/* ===== PICO：店内の写真 ===== */
+.place-photos {
+  display: grid;
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.place-photos figure {
+  margin: 0;
+}
+.place-photos img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+.place-photos figcaption {
+  margin-top: 8px;
+  font: 400 13px/1.7 var(--font-sans);
+  color: var(--color-ink-sub);
+}
+
+/* ===== PICO：イベント・店舗情報 ===== */
+.place-empty {
+  margin: 0;
+  padding: 20px;
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  font: 400 14px/1.9 var(--font-sans);
+  color: var(--color-ink-sub);
+}
+.place-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin: 24px 0 0;
+}
+.place-links a:hover,
+.labo-index a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.place-info {
+  max-width: 760px;
+  margin: 0;
+  border-top: 1px solid var(--color-line);
+}
+.place-info > div {
+  display: grid;
+  gap: 4px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--color-line);
+}
+.place-info dt {
+  font: 500 14px/1.8 var(--font-sans);
+  letter-spacing: 0.08em;
+  color: var(--color-ink-sub);
+}
+.place-info dd {
+  margin: 0;
+  font: 400 15px/1.9 var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.place-info__line {
+  display: block;
+}
+.place-info__link,
+.place-info__link:hover,
+.labo-item__links a,
+.labo-item__links a:hover {
+  color: var(--color-link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+.place-info dd > .place-info__link:not(.place-info__line) {
+  display: inline-block;
+  margin-left: 0.5em;
+}
+.place-info__note {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--color-ink-sub);
+}
+
+/* ===== 親子の時間研究所について ===== */
+.labo-header {
+  margin-top: 32px;
+}
+.labo-header__title {
+  margin: 12px 0 0;
+  font: 700 26px/1.5 var(--font-sans);
+  letter-spacing: 0.1em;
+  word-break: auto-phrase;
+}
+.labo-header__lead {
+  max-width: var(--article);
+  margin: 20px 0 0;
+  font: 400 16px/1.95 var(--font-sans);
+  word-break: auto-phrase;
+}
+.labo-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 28px;
+}
+.labo-index a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 16px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 999px;
+  font: 500 13px/1.5 var(--font-sans);
+  letter-spacing: 0.06em;
+  color: var(--color-ink);
+}
+.labo-index a::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.labo-item {
+  display: grid;
+  gap: 18px;
+  padding: 32px 0;
+  border-bottom: 1px solid var(--color-line);
+  scroll-margin-top: 16px;
+}
+.labo-item__media {
+  background: #f5efe4;
+}
+.labo-item__media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+/* 周囲をぼかした写真は切らずに全体を見せます（背景は写真の地の色に合わせます） */
+.labo-item__media--contain {
+  background: #fbf2de;
+}
+.labo-item__media--contain img {
+  object-fit: contain;
+}
+.labo-item__body {
+  min-width: 0;
+}
+.labo-item__label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0;
+  font: 700 11px/1.6 var(--font-sans);
+  letter-spacing: 0.22em;
+  color: var(--accent);
+}
+.labo-item__kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--color-ink-sub);
+}
+.labo-item__kind::before {
+  content: '';
+  width: 28px;
+  height: 1px;
+  background: var(--accent);
+}
+.labo-item__name {
+  margin: 10px 0 0;
+  font: 700 22px/1.5 var(--font-sans);
+  letter-spacing: 0.1em;
+  overflow-wrap: anywhere;
+  word-break: auto-phrase;
+}
+.labo-item__catch {
+  margin: 10px 0 0;
+  font: 500 15px/1.8 var(--font-sans);
+  word-break: auto-phrase;
+}
+.labo-item__text {
+  max-width: 40em;
+  margin: 10px 0 0;
+  font: 400 15px/1.95 var(--font-sans);
+  color: var(--color-ink-sub);
+}
+.labo-item__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  margin: 16px 0 0;
+  font: 500 14px/1.7 var(--font-sans);
+}
+
+@media (min-width: 600px) {
+  .place-photos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+@media (min-width: 768px) {
+  .place-section {
+    margin-top: 72px;
+  }
+  .place-hero {
+    margin-top: 32px;
+  }
+  .place-hero__title,
+  .labo-header__title {
+    font-size: 32px;
+  }
+  .place-info > div {
+    grid-template-columns: 9em minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+/* タブレット以上は写真と文章を横に並べ、項目ごとに左右を入れ替えます（DOMの順は写真→文章のまま） */
+@media (min-width: 768px) {
+  .labo-item {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 32px;
+    padding: 40px 0;
+  }
+  .labo-item:nth-of-type(even) .labo-item__media {
+    order: 2;
+  }
+}
+@media (min-width: 1024px) {
+  .labo-item {
+    gap: 48px;
+    padding: 44px 0;
+  }
+}

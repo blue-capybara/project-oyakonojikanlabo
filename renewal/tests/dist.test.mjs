@@ -25,7 +25,7 @@ const selectorParts = (selector) => {
   return masked.split(',');
 };
 
-const FIXED_PAGES = ['concept.html', 'about.html'];
+const FIXED_PAGES = ['concept.html', 'about.html', 'pico.html', 'oyako-brands.html'];
 
 test('記事ページの初期HTMLにtitle・canonical・OGP・JSON-LD・本文が含まれる', { skip }, () => {
   // 固定ページ（/concept・/about）も記事と同じ配信ルールで届けるため post-pages に出力します。記事の検査からは除きます
@@ -42,6 +42,21 @@ test('記事ページの初期HTMLにtitle・canonical・OGP・JSON-LD・本文�
     assert.match(html, /"@type":"BlogPosting"/);
     assert.match(html, /<div class="wp-content">[\s\S]*?<\/div>/);
   }
+});
+
+test('PICO・親子の時間研究所についてのページを固定ページとして出力する', { skip }, () => {
+  for (const [file, canonical, h1] of [
+    ['pico.html', 'https://oyakonojikanlabo.jp/pico', 'PICO'],
+    ['oyako-brands.html', 'https://oyakonojikanlabo.jp/oyako-brands/', '親子の時間研究所について'],
+  ]) {
+    const html = read(`post-pages/${file}`);
+    assert.ok(html.includes(`<link rel="canonical" href="${canonical}">`), `${file}: canonical`);
+    assert.match(html, new RegExp(`<h1[^>]*>${h1}</h1>`), file);
+    assert.doesNotMatch(html, /image-slot|prototype\.js|coming-soon|差し替え|仮原稿|Presented by|生まれ変わ/, file);
+    assert.ok(read('sitemap.xml').includes(`<loc>${canonical}</loc>`), `${file}: sitemap`);
+  }
+  // 別管理の保護対象と同じ名前のディレクトリは成果物に作りません（scripts/deploy-production.mjs が停止するため）
+  assert.equal(existsSync(path.join(DIST, 'oyako-brands')), false);
 });
 
 test('トップ末尾はPICO→親子の時間研究所の2枚の案内で、「Presented by」の表記を出さない', { skip }, () => {

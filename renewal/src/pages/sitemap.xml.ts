@@ -12,6 +12,8 @@ export const GET: APIRoute = async () => {
     { loc: absoluteUrl('/') },
     { loc: absoluteUrl('/concept') },
     { loc: absoluteUrl('/about') },
+    { loc: absoluteUrl('/pico') },
+    { loc: absoluteUrl('/oyako-brands/') },
     ...articles.map((article) => ({
       loc: absoluteUrl(postPath(article.slug)),
       lastmod: article.modified,

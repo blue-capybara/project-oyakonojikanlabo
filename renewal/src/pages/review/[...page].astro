@@ -19,6 +19,8 @@ const implemented = new Set([
   '/',
   '/concept',
   '/about',
+  '/pico',
+  '/oyako-brands',
   FEATURES_PATH,
   '/event',
   ...events.map((event) => decodeURIComponent(event.path)),
@@ -77,6 +79,12 @@ const linkRows: LinkRow[] = [
   row('トップ', 'イベントのカード', eventSample ? eventSample.path : '/event/<slug>'),
   row('トップ', 'イベントのすべて　→', '/event'),
   row('トップ', 'LINEでたよりを受けとる', LINE_URL),
+  row('トップ', '絵本とつながる場所と活動：PICO', '/pico'),
+  row('トップ・フッター', '親子の時間研究所について', '/oyako-brands/'),
+  row('PICO', 'PICOのイベントをすべて見る', '/event?category=event-pico&sort=recommended'),
+  row('PICO', '講座・教室（カルチャースクール）', '/culture-school'),
+  row('PICO', 'お問い合わせフォーム', '/contact-pico'),
+  row('親子の時間研究所について', 'サンサンキッズヴィレッジのページ', '/lp/sunsunkidsvillage/'),
   row('イベント一覧', 'イベントのカード', eventSample ? eventSample.path : '/event/<slug>'),
   row('イベント詳細', '予約する（予約先URLの登録がないイベント）', '/event/<slug>/reserve'),
   row('イベント詳細', 'パンくず・イベント一覧へ', '/event'),
@@ -84,6 +92,10 @@ const linkRows: LinkRow[] = [
   row('記事', '連載名・連載目次・前後の回', '/series/<slug>'),
   row('連載', 'パンくずの「読み物」', '/archive'),
 ].map((item) =>
+  item.href === '/oyako-brands/'
+    ? { ...item, note: 'Astro版を実装済み。本番では公開時の配信切り替えまで、サーバー上の別管理のページ（準備中）が表示されます' }
+    : item,
+).map((item) =>
   // 記事・連載へのリンクは実在するslugを指すため、実装済みとして示します。
   item.href === '/<記事のslug>' || item.href === '/series/<slug>'
     ? { ...item, status: 'implemented' as const, note: '実在する記事・連載へのリンク' }

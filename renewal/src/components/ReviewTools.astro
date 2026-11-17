@@ -23,6 +23,9 @@ const implemented = [
   // 0件でも1ページ目は生成します（pages/features/[...page].astro）
   ...(features.length > 0 ? paginate(features) : [{ page: 1 }]).map(({ page }) => listPagePath(FEATURES_PATH, page)),
   '/about',
+  '/pico',
+  // Astro版は実装済み。本番の /oyako-brands/ は公開時の切り替えまで別管理のページのまま（release-plan.md）
+  '/oyako-brands',
   '/event',
   ...events.map((event) => decodeURIComponent(event.path)),
   ...paginate(articles).map(({ page }) => listPagePath('/archive', page)),

@@ -214,6 +214,8 @@ const OUTPUT_RESERVED = new Set([
   'review',
   'concept',
   'features',
+  'pico',
+  'oyako-brands',
 ]);
 const isSafeSlug = (slug: string) =>
   slug !== '' && slug !== '.' && slug !== '..' && !/[/\\\0]/.test(slug);
@@ -371,6 +373,8 @@ export interface EventEntry extends EventReservationSource {
   summaryHtml: string;
   detailHtml: string;
   category: { slug: string; label: string } | null;
+  /** CMSの種別（event・school）。PICOのページでイベントとスクールを分けるのに使います */
+  eventType: string | null;
   region: { slug: string; name: string } | null;
   venue: string;
   mapUrl: string | null;
@@ -534,6 +538,7 @@ const toEvent = (node: any, artistsBySlug: Map<string, EventArtist>): EventEntry
     category: categorySlug
       ? { slug: categorySlug, label: CATEGORY_LABELS[categorySlug] ?? 'その他' }
       : null,
+    eventType: text(cpt.eventType) || null,
     region: topRegion?.name
       ? { slug: topRegion.slug ?? topRegion.name, name: topRegion.name }
       : null,

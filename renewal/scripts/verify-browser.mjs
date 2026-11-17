@@ -123,7 +123,8 @@ const main = async () => {
       // 「URL未確定」の判定は tests/reviewRoutes.test.ts で確認します（ナビの仮リンクは特集・連載の一覧の実装で解消）
       record(`${label}：特集・連載の一覧へのリンクは実装済み（印なし）`, marks.feature[0] === 'implemented' && !marks.feature[1], JSON.stringify(marks.feature));
       record(`${label}：イベント一覧へのリンクは実装済み（印なし）`, marks.event[0] === 'implemented' && !marks.event[1], JSON.stringify(marks.event));
-      record(`${label}：別管理のリンクに「別管理」の印`, marks.brands[1] === '別管理', JSON.stringify(marks.brands));
+      // /oyako-brands/ はAstro版を実装済み（本番の配信切り替えは release-plan.md）。確認サイトではAstro版へ移動するため印は付けません
+      record(`${label}：親子の時間研究所についてへのリンクは実装済み（印なし）`, marks.brands[0] === 'implemented' && !marks.brands[1], JSON.stringify(marks.brands));
       record(`${label}：実装済みのリンクには印を付けない`, marks.logo[0] === 'implemented' && !marks.logo[1] && marks.card[0] === 'implemented' && !marks.card[1]);
       record(`${label}：外部リンクは対象外・確認用一覧への入口あり`, marks.external === false && marks.entry);
       await Promise.all([page.waitForURL(/\/contact$/), page.locator('.site-footer a[href="/contact"]').click()]);
