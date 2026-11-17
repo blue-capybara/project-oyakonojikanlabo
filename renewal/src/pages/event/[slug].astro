@@ -284,7 +284,7 @@ const jsonLd =
         }
         {
           event.artists.length > 0 && (
-            <section class="ev-section" aria-labelledby="ev-artist-heading">
+            <section class="ev-section ev-artists" aria-labelledby="ev-artist-heading">
               <h2 id="ev-artist-heading" class="ev-section__title">作家プロフィール</h2>
               {event.artists.map((artist) => (
                 <article class="ev-artist">
@@ -293,7 +293,9 @@ const jsonLd =
                       class="ev-artist__photo"
                       src={artist.image.src}
                       srcset={artist.image.srcSet ?? undefined}
-                      sizes={artist.image.srcSet ? '120px' : undefined}
+                      sizes={artist.image.srcSet ? '240px' : undefined}
+                      width={artist.image.width ?? undefined}
+                      height={artist.image.height ?? undefined}
                       alt={artist.image.alt}
                       loading="lazy"
                       decoding="async"

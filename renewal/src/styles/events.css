@@ -608,13 +608,33 @@
   background: var(--color-card);
   border: 1px solid var(--color-line);
 }
+/* 作家の写真は切り抜かず、元の縦横比のまま表示します。幅は240px（横並びでは200px）までで、
+   元画像がそれより小さいときは元の大きさのまま（拡大しない）にします（width・height属性が元の寸法） */
+.ev-artists {
+  container-type: inline-size;
+}
 .ev-artist__photo {
+  display: block;
   flex: none;
-  width: 96px;
-  height: 96px;
-  border-radius: 50%;
-  object-fit: cover;
-  object-position: top;
+  align-self: center;
+  width: auto;
+  max-width: min(100%, 240px);
+  height: auto;
+  background: #f5efe4;
+}
+@container (min-width: 540px) {
+  .ev-artist {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 24px;
+  }
+  .ev-artist__photo {
+    align-self: flex-start;
+    max-width: 200px;
+  }
+  .ev-artist__body {
+    flex: 1;
+  }
 }
 .ev-artist__body {
   min-width: 0;
@@ -767,12 +787,6 @@
   }
 }
 
-@media (min-width: 480px) {
-  .ev-artist {
-    flex-direction: row;
-    align-items: flex-start;
-  }
-}
 @media (min-width: 600px) {
   .ev-list--upcoming {
     grid-template-columns: repeat(2, minmax(0, 1fr));
