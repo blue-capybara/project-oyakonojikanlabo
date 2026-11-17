@@ -45,7 +45,12 @@ export const ROUTE_RULES: RouteRule[] = [
   { pattern: /^\/event\/[^/]+$/, status: 'unimplemented', label: 'イベント詳細' },
   { pattern: /^\/tags?\/[^/]+$/, status: 'unimplemented', label: 'タグ一覧' },
   { pattern: /^\/search$/, status: 'unimplemented', label: '検索' },
-  { pattern: /^\/(about|company-profile)$/, status: 'unimplemented', label: '運営者情報' },
+  {
+    pattern: /^\/company-profile$/,
+    status: 'unimplemented',
+    label: '運営者情報の旧URL',
+    note: '現行は /about へ転送',
+  },
   {
     pattern: /^\/(contact|contact-us)$/,
     status: 'unimplemented',

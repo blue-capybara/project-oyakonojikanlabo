@@ -12,6 +12,11 @@ export const TITLE_SUFFIX = `｜${PUBLISHER_NAME}`;
 export const GTM_ID = 'GTM-WZ6QF8Z3';
 export const LINE_URL = 'https://lin.ee/xbkG0G2';
 export const SHOP_URL = 'https://shop.oyakonojikanlabo.jp/';
+/** 運営会社。詳しい会社情報は企業サイトの会社案内へ誘導し、このサイトには複製しません */
+export const OPERATOR_NAME = '株式会社ライブエンタープライズ';
+export const COMPANY_PROFILE_URL = 'https://liveenterprise.jp/company-profile';
+/** お問い合わせ（現行のフォーム。特商法・プライバシーポリシーの案内先と同じ） */
+export const CONTACT_PATH = '/contact';
 /** トップの商品欄に出すShopifyのコレクション。ハンドルは固定で、タイトル・説明文・商品・並び順はShopifyで変更します */
 export const GOODS_COLLECTION = 'media-top-pickup';
 /**
@@ -52,8 +57,8 @@ export const MAIN_NAV: NavItem[] = [
   { label: '読み物', href: '/archive' },
   { label: '絵本と暮らしの道具', href: SHOP_URL, external: true },
   { label: 'イベント', href: '/event' },
-  // ブランド紹介ページ（about.html）のURLは未確定。既存の /about へ仮で誘導します。
-  { label: 'この場所について', href: '/about', provisional: true },
+  // ブランドの考え方は /concept、運営主体は /about（フッターの「運営者情報」）に分けています。
+  { label: 'この場所について', href: '/concept' },
 ];
 
 export const FOOTER_NAV: NavItem[] = [
@@ -61,7 +66,7 @@ export const FOOTER_NAV: NavItem[] = [
   { label: '親子の時間研究所のブランド', href: '/oyako-brands/' },
   { label: 'プライバシーポリシー', href: '/privacy-policy' },
   { label: '特定商取引法に基づく表記', href: '/notationbased' },
-  { label: 'お問い合わせ', href: '/contact' },
+  { label: 'お問い合わせ', href: CONTACT_PATH },
 ];
 
 export const SEARCH_PATH = '/search';

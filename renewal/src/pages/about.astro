@@ -1,0 +1,56 @@
+---
+/**
+ * 運営者情報（/about。現行と同じURL）。サイト・親子の時間研究所・運営会社の関係だけを簡潔に示します。
+ * 所在地・代表者などの会社情報は複製せず、企業サイトの会社案内へ誘導します。ブランドの考え方は /concept です。
+ * 関係の説明は、特定商取引法に基づく表記（販売業者）とデザイン原本 labo-about.html の事業内容に基づきます。
+ */
+import '../styles/info.css';
+import { COMPANY_PROFILE_URL, CONTACT_PATH, OPERATOR_NAME, PROVISIONAL, PUBLISHER_NAME, TITLE_SUFFIX } from '../config/site';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const description = `「${PROVISIONAL.brandName}」の運営者情報。${PUBLISHER_NAME}と運営会社（${OPERATOR_NAME}）、お問い合わせ先を案内します。`;
+---
+
+<BaseLayout title={`運営者情報${TITLE_SUFFIX}`} ogTitle="運営者情報" description={description} canonicalPath="/about" currentPath="/about">
+  <div class="container operator">
+    <nav class="breadcrumb" aria-label="パンくず">
+      <a href="/">トップ</a>
+      <span aria-hidden="true">›</span>
+      <span aria-current="page">運営者情報</span>
+    </nav>
+    <header class="operator__header">
+      <div class="eyebrow" lang="en">ABOUT US</div>
+      <h1>運営者情報</h1>
+    </header>
+    <p class="operator__lead">「{PROVISIONAL.brandName}」は、{PUBLISHER_NAME}がお届けするウェブメディアです。</p>
+    <dl class="operator__list">
+      <div>
+        <dt>サイト名</dt>
+        <dd>{PROVISIONAL.brandName}</dd>
+      </div>
+      <div>
+        <dt>発信</dt>
+        <dd>
+          {PUBLISHER_NAME}
+          <span class="operator__note">{OPERATOR_NAME}の、親子向け商品開発事業の名前です。</span>
+        </dd>
+      </div>
+      <div>
+        <dt>運営会社</dt>
+        <dd>
+          {OPERATOR_NAME}
+          <span class="operator__note">
+            所在地・代表者などは、企業サイトの<a href={COMPANY_PROFILE_URL} target="_blank" rel="noopener">会社案内</a>をご覧ください。
+          </span>
+        </dd>
+      </div>
+      <div>
+        <dt>お問い合わせ</dt>
+        <dd><a href={CONTACT_PATH}>お問い合わせフォーム</a></dd>
+      </div>
+    </dl>
+    <p class="operator__more">
+      ブランドの考え方や、このサイトで届けたいことは「<a href="/concept">この場所について</a>」で紹介しています。
+    </p>
+  </div>
+</BaseLayout>

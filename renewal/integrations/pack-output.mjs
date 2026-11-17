@@ -10,6 +10,7 @@
  *   /archive             pages/archive/[...page]    archive.html         list-pages/archive.html
  *   /archive/page/<n>                               archive/page/<n>.html list-pages/archive/page/<n>.html
  *   /search              pages/search.astro         search.html          list-pages/search.html
+ *   /concept・/about     pages/concept.astro 等     concept.html 等      post-pages/concept.html 等（記事と同じ配信ルールで届く）
  *   /preview/            pages/preview.astro        preview.html         preview/index.html
  *   /review/（確認用）    pages/review/[...page].astro review.html         review/index.html（production では生成しない）
  *

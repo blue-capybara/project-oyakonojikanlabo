@@ -70,6 +70,7 @@
   - `.htaccess` の変更：`_astro` を長期キャッシュに、`/preview/` を no-store・noindex に、SPAへのフォールバックを廃止する
   - 読み物一覧・タグ別一覧・検索結果の配信ルール（`/tags/` からの301を含む）は `renewal/deploy/htaccess-lists.conf` に用意済み。挿入位置と、`list-pages`・`tag-pages` を管理ディレクトリに加えることを同ファイルに記載
   - 現行のReactのまま残すページを、どう配信するか
+  - この場所について（`/concept`）と運営者情報（`/about`）は `post-pages/concept.html`・`post-pages/about.html` に出力し、既存の「公開記事への直接アクセス」（post-pages）のルールで配信します。新しい配信ルールは不要です。このルールはReactの単一階層ルート（`about` を含む）より前にあるため、公開後の `/about` はAstro版になります。`concept` は記事のslugとして使わないでください（Astro版のビルドでは記事から除外します）
 - `production-deploy.yml` のビルド手順の切り替え（`renewal` のビルドと、既存のURLライフサイクル・postbuildの組み合わせ）
 - WordPressの「プレビュー」の切り替え（`PREVIEW_FRONTEND_URL`）と、CMS側の変更1・2の本番反映
 

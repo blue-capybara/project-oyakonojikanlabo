@@ -19,6 +19,8 @@ const implemented = [
   ...articles.map((article) => decodeURIComponent(postPath(article.slug))),
   ...series.map((item) => decodeURIComponent(seriesPath(item.slug))),
   '/search',
+  '/concept',
+  '/about',
   ...paginate(articles).map(({ page }) => listPagePath('/archive', page)),
   ...collectTags(articles).flatMap((tag) =>
     paginate(tag.articles).map(({ page }) => decodeURIComponent(listPagePath(tagPath(tag.slug), page))),

@@ -1,0 +1,131 @@
+---
+/**
+ * この場所について（/concept）。ブランドの考え方を紹介する静的ページです。
+ * 原稿・構成はClaude Designの about.html（ehon-kurashi-project/pages）に合わせています。運営主体は /about で説明します。
+ * 写真はPC・SPとも同じ3枚をレスポンシブに並べ、本文も1回だけ出力します。
+ */
+import { getImage, Image } from 'astro:assets';
+import '../styles/info.css';
+import LineCta from '../components/LineCta.astro';
+import { COMPANY_PROFILE_URL, CONTACT_PATH, PUBLISHER_NAME, TITLE_SUFFIX, absoluteUrl } from '../config/site';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import gift from '../assets/concept/gift-nenaiko.webp';
+import covers from '../assets/concept/kodomonotomo-covers.jpg';
+import morning from '../assets/concept/morning-socks.jpg';
+import picnic from '../assets/concept/picnic-socks.jpg';
+
+const ogImage = await getImage({ src: picnic, width: 1200, format: 'jpg' });
+const description = '絵本のような暮らしが大切にしていること。読み物、日常で使える品々、暮らしのなかの物語の居場所づくりを紹介します。';
+---
+
+<BaseLayout
+  title={`この場所について${TITLE_SUFFIX}`}
+  ogTitle="この場所について"
+  description={description}
+  canonicalPath="/concept"
+  image={absoluteUrl(ogImage.src)}
+  currentPath="/concept"
+>
+  <div class="concept">
+    <section class="concept-hero" aria-labelledby="concept-title">
+      <Image
+        class="concept-hero__image"
+        src={picnic}
+        widths={[800, 1200]}
+        sizes="(min-width: 1440px) 1440px, 100vw"
+        alt="芝生に広げた布の上で、星の王子さまのくつしたを履いてくつろぐ足もと。そばにピクニックのかごとサンドイッチ"
+        loading="eager"
+        fetchpriority="high"
+      />
+      <div class="concept-hero__copy">
+        <p class="concept-hero__eyebrow" lang="en">ABOUT</p>
+        <h1 id="concept-title" class="concept-hero__title">この場所について</h1>
+        <p class="concept-hero__lead">暮らしを、物語に</p>
+      </div>
+    </section>
+
+    <section class="concept-message" aria-labelledby="concept-message-title">
+      <h2 id="concept-message-title" class="concept-message__label">ブランドメッセージ</h2>
+      <div class="concept-prose concept-message__body">
+        {/* 改行は文の区切りだけに入れ、文の途中は画面幅に合わせて折り返します */}
+        <p>
+          幼いころ、夢中になってひらいた絵本。<br />大人になった今あらためて開くと、子ども時代とはまた違う、新しい魅力にハッとさせられる。<br />そして、大人になってから初めて出会う一冊にも、新しい発見ときらめく感動がある。<br />昔から好きだった色や形も、新しく見つけたときめきも、いまの自分の「好き」の真ん中に、ずっとあり続けてくれる。
+        </p>
+        <p>
+          絵と文章が織りなす空間だからこそ、絵本でしか味わえない、特別な心が揺らぐ瞬間がある。<br />クスッと笑えるユーモアも、胸がキュンとする愛おしさも、少し奇妙な世界も。<br />多彩なジャンルが教えてくれるワクワクは、いつだって心を自由にしてくれる。
+        </p>
+      </div>
+    </section>
+
+    <figure class="concept-photos">
+      <div class="concept-photos__grid">
+        <Image src={morning} widths={[600, 1200]} sizes="(min-width: 768px) 42vw, 100vw" alt="鏡に映る白いくつしたの足もとと、紺のくつしたを履く足もと" />
+        <Image src={covers} widths={[600, 1200]} sizes="(min-width: 768px) 30vw, 50vw" alt="月刊絵本「こどものとも」の表紙が並んだ様子" />
+        <Image src={gift} widths={[600, 1200]} sizes="(min-width: 768px) 30vw, 50vw" alt="リボンをかけた絵本『ねないこだれだ』と、おばけ柄のくつした" />
+      </div>
+      <figcaption><span>今日の気分で選ぶ朝、</span><span>読みかえす一冊、</span><span>だれかへ贈る包み。</span></figcaption>
+    </figure>
+
+    <div class="concept-message concept-message--continued">
+      <div class="concept-prose">
+        <p>お気に入りの一冊を飾るように、身につけるように。<br />自分の心が踊る世界観を身にまとって、今日の気分で、大好きな<span class="concept-phrase">「愛おしい物語」を散りばめていく。</span></p>
+      </div>
+      <div class="concept-quote">
+        {/* 狭い画面では、句読点の区切り（span）ごとに折り返します */}
+        <p class="concept-quote__main"><span>わたしたちの日常は、</span><span>もっと自由で、</span><span>もっと愛おしくていい。</span></p>
+        <div class="dots" aria-hidden="true"><span></span><span></span><span></span></div>
+        <p class="concept-quote__sub"><span>暮らしを、物語に。</span><span>「絵本のような暮らしをしよう。」</span></p>
+      </div>
+    </div>
+
+    <section class="concept-section container" aria-labelledby="concept-offer-title">
+      <div class="section-heading">
+        <span class="eyebrow" lang="en">WHAT WE DO</span>
+        <h2 id="concept-offer-title">この場所にあるもの</h2>
+      </div>
+      <ol class="concept-offer">
+        <li class="concept-offer__item">
+          <span class="concept-offer__num" aria-hidden="true">01</span>
+          <h3>よむ</h3>
+          <p>作品と作り手の背景をたどる読み物。絵本を「懐かしいもの」で終わらせず、いまの目で読みなおします。</p>
+        </li>
+        <li class="concept-offer__item">
+          <span class="concept-offer__num" aria-hidden="true">02</span>
+          <h3>みにつける</h3>
+          <p>絵本のくつしたをはじめとする、日常で使える品々。今日の気分に合わせて、物語を選べるように。</p>
+        </li>
+        <li class="concept-offer__item">
+          <span class="concept-offer__num" aria-hidden="true">03</span>
+          <h3>くらす</h3>
+          <p>飾る、贈る、集まる。実店舗PICOやイベントも含めて、暮らしのなかに物語の居場所をつくります。</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="concept-section container" aria-labelledby="concept-org-title">
+      <div class="concept-org">
+        <div class="concept-org__body">
+          <h2 id="concept-org-title" class="concept-org__label">運営について</h2>
+          <p class="concept-org__title">Presented by {PUBLISHER_NAME}</p>
+          <p class="concept-org__text">
+            出版社や作家のみなさまと共に、絵本の世界を暮らしの品へ翻訳しています。えほんやさんMOE、カルチャー＆ブックカフェPICO、サンサンキッズヴィレッジも同じ研究所から生まれました。
+          </p>
+          <p class="concept-org__text">運営会社や問い合わせ先は、<a href="/about">運営者情報</a>にまとめています。</p>
+        </div>
+        <div class="concept-org__actions">
+          <a class="concept-org__button" href={COMPANY_PROFILE_URL} target="_blank" rel="noopener">会社案内を見る</a>
+          <a class="concept-org__button" href={CONTACT_PATH}>お問い合わせ</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="concept-section container">
+      <LineCta
+        class="concept-line"
+        title="つづきは、たよりで。"
+        text="月にふたつ、特集のこぼれ話や新商品・イベントのお知らせをお届けします。"
+        label="LINEでたよりを受けとる"
+      />
+    </div>
+  </div>
+</BaseLayout>

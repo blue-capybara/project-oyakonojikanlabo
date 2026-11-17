@@ -10,6 +10,8 @@ export const GET: APIRoute = async () => {
   const [{ articles, series }, events] = await Promise.all([getSnapshot(), getEvents()]);
   const entries: Array<{ loc: string; lastmod?: string | null }> = [
     { loc: absoluteUrl('/') },
+    { loc: absoluteUrl('/concept') },
+    { loc: absoluteUrl('/about') },
     ...articles.map((article) => ({
       loc: absoluteUrl(postPath(article.slug)),
       lastmod: article.modified,

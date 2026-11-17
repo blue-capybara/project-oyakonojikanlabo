@@ -164,8 +164,8 @@ const normalizeSlug = (value: unknown) => {
     return '';
   }
 };
-/** 出力ファイル名と衝突する名前は記事として扱いません。 */
-const OUTPUT_RESERVED = new Set(['index', '404', 'sitemap', 'robots', 'review']);
+/** 出力ファイル名・Astro版の固定ページ（/concept）と衝突する名前は記事として扱いません。 */
+const OUTPUT_RESERVED = new Set(['index', '404', 'sitemap', 'robots', 'review', 'concept']);
 const isSafeSlug = (slug: string) =>
   slug !== '' && slug !== '.' && slug !== '..' && !/[/\\\0]/.test(slug);
 

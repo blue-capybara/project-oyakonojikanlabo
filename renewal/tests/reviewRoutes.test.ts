@@ -37,7 +37,7 @@ test('実装済み・未実装・未確定・別管理・ページなしを判�
     '/event/abc/reserve',
     '/tag/abc',
     '/search',
-    '/about',
+    '/company-profile',
     '/contact',
     '/privacy-policy',
     '/notationbased',
