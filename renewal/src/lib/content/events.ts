@@ -375,7 +375,7 @@ export const reservationHtml = (state: ReservationState) =>
 /** スマートフォンの画面下部に固定する予約ボタン。受け付けていないときは空（固定帯ごと非表示にします）。 */
 export const reservationStickyHtml = (state: ReservationState) =>
   state.open
-    ? `${state.external ? '<span class="ev-sticky__note">外部の予約フォームへ</span>' : ''}${reservationLinkHtml(state, 'ev-cta ev-sticky__button')}`
+    ? `${reservationLinkHtml(state, 'ev-cta ev-sticky__button')}${state.external ? '<span class="ev-sticky__note">外部の予約フォームが開きます</span>' : ''}`
     : '';
 
 /**

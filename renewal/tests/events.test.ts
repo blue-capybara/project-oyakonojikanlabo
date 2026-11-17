@@ -232,11 +232,15 @@ test('固定予約ボタン：本文と同じリンク（文言・リンク先�
     html.match(/<a [^>]*>予約する.*?<\/a>/)?.[0].replace(/class="[^"]*"/, '');
   const external = { open: true, href: 'https://forms.gle/x', external: true } as const;
   assert.equal(link(reservationStickyHtml(external)), link(reservationHtml(external)));
-  assert.match(reservationStickyHtml(external), /外部の予約フォームへ/);
+  // 補足はボタンの下（ボタンの後）
+  assert.match(
+    reservationStickyHtml(external),
+    /<\/a><span class="ev-sticky__note">外部の予約フォームが開きます<\/span>$/,
+  );
   assert.match(reservationStickyHtml(external), /target="_blank" rel="noopener noreferrer"/);
   const internal = { open: true, href: '/event/sample/reserve', external: false } as const;
   assert.equal(link(reservationStickyHtml(internal)), link(reservationHtml(internal)));
-  assert.doesNotMatch(reservationStickyHtml(internal), /外部の予約フォームへ|target=/);
+  assert.doesNotMatch(reservationStickyHtml(internal), /ev-sticky__note|target=/);
   for (const label of ['申込終了', '予約受付前', '開催予定・日程調整中']) {
     assert.equal(reservationStickyHtml({ open: false, label }), '');
   }

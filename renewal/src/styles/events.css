@@ -321,6 +321,79 @@
   border: 0;
 }
 
+/* ===== 詳細の「ほかのイベント」（関連イベントの一覧として小さく） =====
+   正方形の画像枠にチラシ・写真の全体を収め（切り抜かない）、右に日付・状態・タイトルを置きます。
+   768px以上は既存と同じく複数列（768〜1023pxは2列、1024px以上は3列）にします。 */
+.ev-list--related {
+  gap: 0;
+  margin-top: 4px;
+}
+.ev-list--related > li {
+  border-bottom: 1px solid var(--color-line);
+}
+.ev-list--related .ev-card {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 0;
+  background: none;
+  border: 0;
+}
+.ev-list--related .ev-card__image,
+.ev-list--related .ev-card__image--empty {
+  flex: none;
+  width: 96px;
+  aspect-ratio: 1 / 1;
+}
+.ev-list--related .ev-card__body {
+  gap: 6px;
+  padding: 0;
+}
+.ev-list--related .ev-date {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ev-list--related .ev-date__visual {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+.ev-list--related .ev-date__lead,
+.ev-list--related .ev-date__year {
+  font-size: 11px;
+}
+.ev-list--related .ev-date__main {
+  font-size: 15px;
+}
+.ev-list--related .ev-date__wd,
+.ev-list--related .ev-date__time,
+.ev-list--related .ev-date__note {
+  font-size: 12px;
+}
+.ev-list--related .ev-card__title {
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+@media (min-width: 600px) {
+  .ev-list--related .ev-card__image,
+  .ev-list--related .ev-card__image--empty {
+    width: 112px;
+  }
+}
+@media (min-width: 768px) {
+  .ev-list--related {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+  }
+}
+@media (min-width: 1024px) {
+  .ev-list--related {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 /* ===== 詳細 ===== */
 .event-detail {
   padding-bottom: 96px;
@@ -623,56 +696,74 @@
 
 /* ===== スマートフォンの固定予約ボタン（767px以下の詳細ページだけ） =====
    縦長のチラシで最初の画面に本文の予約ボタンが入らないため、画面下部に同じボタンを置きます。
-   受け付けていないときは hidden で帯ごと消え、下の余白も付きません。メニューを開いている間は隠します。 */
+   - 受け付けていないときは hidden で帯ごと消えます（client/eventRefresh.ts）
+   - 「ほかのイベント」（なければフッター）が帯にかかる位置より先では、下へ隠します（is-away。client/eventSticky.ts）
+   - メニューを開いている間は隠します
+   帯は関連イベントとフッターに入る前に隠れるため、ページの下に余白は足しません（表示の切り替えで本文の位置が動かないように）。 */
 .ev-sticky {
   display: none;
 }
 @media (max-width: 767px) {
   :root {
-    /* 上下の余白8px×2＋ボタン48px＋上の罫線1px */
-    --ev-sticky-height: calc(65px + env(safe-area-inset-bottom, 0px));
+    /* 実際の高さは eventSticky.ts が帯の大きさから設定します（補足文の有無・折り返しで変わるため） */
+    --ev-sticky-height: calc(86px + env(safe-area-inset-bottom, 0px));
   }
   .ev-sticky:not([hidden]) {
     display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
     position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
     /* ヘッダーのメニュー（z-index: 20）と確認用一覧（50）より下 */
     z-index: 15;
-    align-items: center;
-    gap: 12px;
     padding: 8px var(--gutter) calc(8px + env(safe-area-inset-bottom, 0px));
     background: var(--color-paper);
     border-top: 1px solid var(--color-line);
     font-family: var(--font-sans);
+    transition:
+      transform 0.2s ease-out,
+      visibility 0s linear 0s;
+  }
+  /* 隠すときは下へずらしてから見えなくし（クリック・Tab・読み上げの対象外。eventSticky.ts が inert も付けます）、戻すときは下から上げます */
+  .ev-sticky.is-away {
+    transform: translateY(100%);
+    visibility: hidden;
+    transition:
+      transform 0.2s ease-in,
+      visibility 0s linear 0.2s;
   }
   body:has(.site-header.is-menu-open) .ev-sticky {
     display: none;
   }
-  .ev-sticky__note {
-    flex: none;
-    font: 500 12px/1.5 var(--font-sans);
-    color: var(--color-ink-sub);
-  }
   .ev-sticky .ev-sticky__button {
     display: flex;
-    flex: 1;
     align-items: center;
     justify-content: center;
     min-height: 48px;
     padding: 0 16px;
   }
-  /* 本文末尾とフッターを固定帯の上まで読めるようにし、Tabで移動した要素が帯に隠れないようにします */
-  body:has(.ev-sticky:not([hidden])) {
-    padding-bottom: var(--ev-sticky-height);
+  .ev-sticky__note {
+    font: 500 11.5px/1.5 var(--font-sans);
+    color: var(--color-ink-sub);
+    text-align: center;
   }
-  html:has(.ev-sticky:not([hidden])) {
+  /* Tabで移動した要素が帯に隠れないようにします（余白ではないため、本文の位置は動きません） */
+  html:has(.ev-sticky:not([hidden]):not(.is-away)) {
     scroll-padding-bottom: calc(var(--ev-sticky-height) + 16px);
   }
-  /* 確認環境の「確認用一覧」（ReviewTools.astro）を帯の上へ。本番には要素自体がありません */
-  body:has(.ev-sticky:not([hidden])) .review-entry {
+  /* 確認環境の「確認用一覧」（ReviewTools.astro）は帯が出ている間だけ帯の上へ。本番には要素自体がありません */
+  body:not(:has(.site-header.is-menu-open)):has(.ev-sticky:not([hidden]):not(.is-away))
+    .review-entry {
     bottom: calc(var(--ev-sticky-height) + 12px);
+  }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  .ev-sticky:not([hidden]),
+  .ev-sticky.is-away {
+    transition: none;
   }
 }
 
@@ -683,8 +774,7 @@
   }
 }
 @media (min-width: 600px) {
-  .ev-list--upcoming,
-  .ev-list--related {
+  .ev-list--upcoming {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .ev-gallery {
@@ -706,8 +796,7 @@
   }
 }
 @media (min-width: 1024px) {
-  .ev-list--upcoming,
-  .ev-list--related {
+  .ev-list--upcoming {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 36px;
   }

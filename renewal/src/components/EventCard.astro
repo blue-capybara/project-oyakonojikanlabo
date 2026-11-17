@@ -13,6 +13,8 @@ interface Props {
   headingLevel?: 'h2' | 'h3';
   eager?: boolean;
   sizes?: string;
+  /** 詳細の「ほかのイベント」用。会場を出さず、小さな正方形の画像枠と小さな日付にします（CSSは events.css） */
+  compact?: boolean;
 }
 
 const {
@@ -21,6 +23,7 @@ const {
   headingLevel: Heading = 'h3',
   eager = false,
   sizes = '(min-width: 1024px) 340px, (min-width: 600px) 45vw, 100vw',
+  compact = false,
 } = Astro.props;
 const image = event.image;
 ---
@@ -46,6 +49,6 @@ const image = event.image;
     <span class="ev-date" data-event-date set:html={eventDateHtml(buildEventDate(event))} />
     <span class="ev-badges" data-event-badges set:html={eventBadgesHtml(event, now)} />
     <Heading class="ev-card__title">{event.title}</Heading>
-    {event.venue && <span class="ev-card__venue">{event.venue}</span>}
+    {!compact && event.venue && <span class="ev-card__venue">{event.venue}</span>}
   </span>
 </a>

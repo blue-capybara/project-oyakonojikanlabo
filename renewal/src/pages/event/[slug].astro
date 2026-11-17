@@ -371,7 +371,7 @@ const jsonLd =
           <ul class="ev-list ev-list--related">
             {related.map((item) => (
               <li>
-                <EventCard event={item} now={now} sizes="(min-width: 1024px) 340px, (min-width: 600px) 45vw, 100vw" />
+                <EventCard event={item} now={now} compact sizes="112px" />
               </li>
             ))}
           </ul>
@@ -382,4 +382,8 @@ const jsonLd =
   {/* スマートフォン（767px以下）だけに出す固定の予約ボタン。本文の予約ボタンと同じ判定・リンク（events.css・eventRefresh.ts） */}
   <div class="ev-sticky" data-event-sticky={event.id} hidden={!reservation.open} set:html={reservationStickyHtml(reservation)} />
   <EventRefresh events={[event, ...related]} />
+  <script>
+    import { initEventSticky } from '../../client/eventSticky';
+    initEventSticky();
+  </script>
 </BaseLayout>
