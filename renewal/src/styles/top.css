@@ -652,25 +652,27 @@
 }
 .guide-cards {
   display: grid;
-  gap: 24px;
+  gap: 32px;
   margin: 28px 0 0;
   padding: 0;
   list-style: none;
 }
+/* 小さめの写真と文章を並べる案内（ベージュの上に直接置き、枠や影は付けません）。
+   狭い画面（480px未満）は写真→文章の縦並び、それ以上は写真を左・文章を右にします */
 .guide-card,
 .guide-card:hover {
   color: var(--color-ink);
 }
 .guide-card {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  background: var(--color-card);
-  border: 1px solid var(--color-line);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
 }
 .guide-card__image {
   display: block;
-  width: 100%;
+  width: 160px;
+  max-width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
   object-fit: cover;
@@ -678,8 +680,7 @@
 .guide-card__body {
   display: flex;
   flex-direction: column;
-  flex: 1;
-  padding: 22px 20px 24px;
+  min-width: 0;
   font-family: var(--font-sans);
 }
 .guide-card__eyebrow {
@@ -688,16 +689,16 @@
   color: var(--color-gold-deep);
 }
 .guide-card__title {
-  margin: 6px 0 0;
-  font: 700 20px/1.5 var(--font-sans);
+  margin: 4px 0 0;
+  font: 700 18px/1.5 var(--font-sans);
   letter-spacing: 0.08em;
   overflow-wrap: anywhere;
   word-break: auto-phrase;
 }
 .guide-card__text {
   display: block;
-  margin-top: 12px;
-  font: 400 14px/1.9 var(--font-sans);
+  margin-top: 8px;
+  font: 400 14px/1.85 var(--font-sans);
   color: var(--color-ink-sub);
   word-break: auto-phrase;
 }
@@ -705,8 +706,7 @@
   display: block;
 }
 .guide-card__more {
-  margin-top: auto;
-  padding-top: 18px;
+  margin-top: 10px;
   font: 500 13px/1.6 var(--font-sans);
   letter-spacing: 0.12em;
   color: var(--color-link);
@@ -715,20 +715,31 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+@media (min-width: 480px) {
+  .guide-card {
+    grid-template-columns: min(38%, 240px) minmax(0, 1fr);
+    gap: 20px;
+  }
+  .guide-card__image {
+    width: 100%;
+  }
+}
 @media (min-width: 768px) {
   .guides {
     padding-block: 64px 72px;
   }
   .guide-cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 32px;
     margin-top: 32px;
   }
-  .guide-card__body {
-    padding: 26px 28px 28px;
+  .guide-card {
+    gap: 24px;
   }
-  .guide-card__title {
-    font-size: 22px;
+}
+/* 2項目を横に並べても文章の幅が保てる画面だけ2列にします */
+@media (min-width: 1000px) {
+  .guide-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 48px;
   }
 }
 

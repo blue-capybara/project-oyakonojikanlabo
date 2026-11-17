@@ -316,6 +316,7 @@ const badgeClass = { green: 'pill--green', pink: 'pill--pink', outline: 'pill--o
 
     <section class="top-section guides" aria-labelledby="guides-heading">
       <div class="section-heading">
+        <span class="eyebrow eyebrow--gold">PLACES &amp; ACTIVITIES</span>
         <h2 id="guides-heading">絵本とつながる場所と活動</h2>
       </div>
       <ul class="guide-cards">
@@ -327,8 +328,8 @@ const badgeClass = { green: 'pill--green', pink: 'pill--pink', outline: 'pill--o
                   class="guide-card__image"
                   src={guide.image}
                   alt={guide.alt}
-                  widths={[560, 1080]}
-                  sizes="(min-width: 768px) 50vw, 100vw"
+                  widths={[400, 720]}
+                  sizes="(min-width: 480px) 240px, 160px"
                   loading="lazy"
                   style={`object-position:${guide.position}`}
                 />
