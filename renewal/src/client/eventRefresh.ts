@@ -15,6 +15,7 @@ import {
   eventDateText,
   eventStatus,
   reservationHtml,
+  reservationStickyHtml,
   reservationState,
   type EventReservationSource,
 } from '../lib/content/events';
@@ -43,10 +44,18 @@ const apply = (event: Item, now: Date) => {
     const item = element.closest<HTMLElement>('[data-status]');
     if (item) item.dataset.status = status;
   });
-  const cta = reservationHtml(reservationState(event));
+  const reservation = reservationState(event);
+  const cta = reservationHtml(reservation);
   document.querySelectorAll(`[data-event-cta="${CSS.escape(event.id)}"]`).forEach((element) => {
     element.innerHTML = cta;
   });
+  // 固定ボタンは本文の予約ボタンと同じ判定で出し分け、受け付けなくなったら帯ごと隠します（hiddenでTab移動・読み上げからも外れます）
+  document
+    .querySelectorAll<HTMLElement>(`[data-event-sticky="${CSS.escape(event.id)}"]`)
+    .forEach((element) => {
+      element.innerHTML = reservationStickyHtml(reservation);
+      element.hidden = !reservation.open;
+    });
 };
 
 export const refreshEvents = async () => {

@@ -149,6 +149,35 @@ const main = async () => {
       await ctx.close();
     }
 
+    // 00b. イベント詳細の固定予約ボタン：767px以下で、本文に予約ボタンがあるときだけ同じリンクで表示する
+    for (const base of [DIST, DEV]) {
+      const label = base === DIST ? 'ビルド結果' : '開発サーバー';
+      const ctx = await browser.newContext({ viewport: VIEWPORTS.sp });
+      const page = await ctx.newPage();
+      await page.goto(`${base}/event`, { waitUntil: 'networkidle' });
+      // 受付中のイベントは日々変わるため、一覧で「予約受付中」のものを選びます（なければ終了済みで非表示を確かめます）
+      const open = await page.evaluate(() => [...document.querySelectorAll('[data-list="upcoming"] .ev-card')].find((card) => card.textContent.includes('予約受付中'))?.getAttribute('href'));
+      for (const [path, width] of [[open ?? PAGES.eventDetail, 390], [PAGES.eventDetail, 390], [open ?? PAGES.eventDetail, 768]]) {
+        await page.setViewportSize({ width, height: 740 });
+        await page.goto(`${base}${path}`, { waitUntil: 'networkidle' });
+        const state = await page.evaluate(() => {
+          const pick = (selector) => {
+            const link = document.querySelector(selector);
+            return link && [link.getAttribute('href'), link.getAttribute('target'), link.getAttribute('rel')].join(' ');
+          };
+          const bar = document.querySelector('.ev-sticky');
+          return { body: pick('.ev-hero__cta a'), sticky: pick('.ev-sticky a'), shown: !!bar && getComputedStyle(bar).display !== 'none', pad: getComputedStyle(document.body).paddingBottom };
+        });
+        const expected = width < 768 && Boolean(state.body);
+        record(
+          `${label}：固定予約ボタン ${path}（${width}px）`,
+          state.shown === expected && (!expected || state.sticky === state.body) && (expected || state.pad === '0px'),
+          JSON.stringify(state),
+        );
+      }
+      await ctx.close();
+    }
+
     // 0. ナビ：PCは常時表示、スマートフォンはボタンで開閉
     {
       const sp = await browser.newContext({ viewport: VIEWPORTS.sp });

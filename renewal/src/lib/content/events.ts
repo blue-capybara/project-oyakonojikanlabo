@@ -362,11 +362,21 @@ export const eventBadgesHtml = (event: EventReservationSource, now: Date) =>
   pill(STATUS_BADGES[eventStatus(event, now)]) +
   (reservationState(event).open ? pill({ label: '予約受付中', tone: 'green' }) : '');
 
+/** 予約ボタンのリンク。本文と画面下部の固定ボタンで同じ文言・リンク先・target・rel を使います。 */
+const reservationLinkHtml = (state: Extract<ReservationState, { open: true }>, className: string) =>
+  `<a class="${className}" href="${escapeHtml(state.href)}"${state.external ? ' target="_blank" rel="noopener noreferrer"' : ''}>予約する${state.external ? '<span class="visually-hidden">（新しいタブで開きます）</span>' : ''}</a>`;
+
 /** 申し込みボタン、または受け付けていない理由。受け付けていないときはボタンの形にしません。 */
 export const reservationHtml = (state: ReservationState) =>
   state.open
-    ? `<a class="ev-cta" href="${escapeHtml(state.href)}"${state.external ? ' target="_blank" rel="noopener noreferrer"' : ''}>予約する${state.external ? '<span class="visually-hidden">（新しいタブで開きます）</span>' : ''}</a>${state.external ? '<p class="ev-cta-note">外部サイトの申し込みフォームが新しいタブで開きます。</p>' : ''}`
+    ? `${reservationLinkHtml(state, 'ev-cta')}${state.external ? '<p class="ev-cta-note">外部サイトの申し込みフォームが新しいタブで開きます。</p>' : ''}`
     : `<p class="ev-cta-closed">${escapeHtml(state.label)}</p>`;
+
+/** スマートフォンの画面下部に固定する予約ボタン。受け付けていないときは空（固定帯ごと非表示にします）。 */
+export const reservationStickyHtml = (state: ReservationState) =>
+  state.open
+    ? `${state.external ? '<span class="ev-sticky__note">外部の予約フォームへ</span>' : ''}${reservationLinkHtml(state, 'ev-cta ev-sticky__button')}`
+    : '';
 
 /**
  * 詳細の開催情報欄の「日時」。登録されている日程だけを並べ、繰り返しの開催日を計算して列挙はしません。

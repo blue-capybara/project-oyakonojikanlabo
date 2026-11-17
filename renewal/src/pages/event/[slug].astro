@@ -17,6 +17,7 @@ import {
   eventDateHtml,
   eventStatus,
   reservationHtml,
+  reservationStickyHtml,
   reservationState,
   scheduleLines,
   tokyoDate,
@@ -378,5 +379,7 @@ const jsonLd =
       )
     }
   </div>
+  {/* スマートフォン（767px以下）だけに出す固定の予約ボタン。本文の予約ボタンと同じ判定・リンク（events.css・eventRefresh.ts） */}
+  <div class="ev-sticky" data-event-sticky={event.id} hidden={!reservation.open} set:html={reservationStickyHtml(reservation)} />
   <EventRefresh events={[event, ...related]} />
 </BaseLayout>

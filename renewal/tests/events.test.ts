@@ -10,7 +10,9 @@ import {
   eventDateHtml,
   eventDateText,
   eventStatus,
+  reservationHtml,
   reservationState,
+  reservationStickyHtml,
   scheduleLines,
   staleAfter,
   tokyoDate,
@@ -223,4 +225,19 @@ test('表示が変わる時刻（ビルド後の更新の基準）', () => {
     reservationOccurrences: [occ('2026-11-18', '12:00', '15:30')],
   });
   assert.equal(staleAfter(single), Date.parse('2026-11-18T12:00:00+09:00'));
+});
+
+test('固定予約ボタン：本文と同じリンク（文言・リンク先・target・rel）で、受け付けていないときは出さない', () => {
+  const link = (html: string) =>
+    html.match(/<a [^>]*>予約する.*?<\/a>/)?.[0].replace(/class="[^"]*"/, '');
+  const external = { open: true, href: 'https://forms.gle/x', external: true } as const;
+  assert.equal(link(reservationStickyHtml(external)), link(reservationHtml(external)));
+  assert.match(reservationStickyHtml(external), /外部の予約フォームへ/);
+  assert.match(reservationStickyHtml(external), /target="_blank" rel="noopener noreferrer"/);
+  const internal = { open: true, href: '/event/sample/reserve', external: false } as const;
+  assert.equal(link(reservationStickyHtml(internal)), link(reservationHtml(internal)));
+  assert.doesNotMatch(reservationStickyHtml(internal), /外部の予約フォームへ|target=/);
+  for (const label of ['申込終了', '予約受付前', '開催予定・日程調整中']) {
+    assert.equal(reservationStickyHtml({ open: false, label }), '');
+  }
 });
