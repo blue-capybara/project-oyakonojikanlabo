@@ -46,6 +46,8 @@ const guides = [
     more: 'PICOのお店を見る',
     href: PICO_PATH,
     image: picoPhoto,
+    // 16:9の枠で、棚とテーブルが入る位置
+    position: '50% 62%',
     alt: 'PICOの店内。絵本が並ぶ木の棚と、木のテーブルと椅子',
   },
   {
@@ -55,6 +57,8 @@ const guides = [
     more: '親子の時間研究所について',
     href: LABO_PATH,
     image: laboPhoto,
+    // 16:9の枠で、子どもの顔と、絵本・つみき・大人の手が入る位置
+    position: '50% 40%',
     alt: '開いた絵本の上で「絵本のつみき」を動かして遊ぶ子どもと、手を添える大人',
   },
 ];
@@ -310,16 +314,27 @@ const badgeClass = { green: 'pill--green', pink: 'pill--pink', outline: 'pill--o
       <a class="line-button" href={LINE_URL} target="_blank" rel="noopener">LINEでたよりを受けとる</a>
     </section>
 
-    <section class="top-section guides" aria-label="PICOと親子の時間研究所のご案内">
+    <section class="top-section guides" aria-labelledby="guides-heading">
+      <div class="section-heading">
+        <h2 id="guides-heading">絵本とつながる場所と活動</h2>
+      </div>
       <ul class="guide-cards">
         {
           guides.map((guide) => (
             <li>
               <a class="guide-card" href={guide.href}>
-                <Image class="guide-card__image" src={guide.image} alt={guide.alt} widths={[560, 1080]} sizes="(min-width: 768px) 50vw, 100vw" loading="lazy" />
+                <Image
+                  class="guide-card__image"
+                  src={guide.image}
+                  alt={guide.alt}
+                  widths={[560, 1080]}
+                  sizes="(min-width: 768px) 50vw, 100vw"
+                  loading="lazy"
+                  style={`object-position:${guide.position}`}
+                />
                 <span class="guide-card__body">
                   <span class="guide-card__eyebrow">{guide.eyebrow}</span>
-                  <h2 class="guide-card__title">{guide.title}</h2>
+                  <h3 class="guide-card__title">{guide.title}</h3>
                   <span class="guide-card__text">
                     {guide.text.map((line) => (
                       <span>{line}</span>

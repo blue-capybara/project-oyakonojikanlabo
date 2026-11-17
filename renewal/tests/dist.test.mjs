@@ -46,7 +46,8 @@ test('記事ページの初期HTMLにtitle・canonical・OGP・JSON-LD・本文�
 
 test('トップ末尾はPICO→親子の時間研究所の2枚の案内で、「Presented by」の表記を出さない', { skip }, () => {
   const top = read('index.html');
-  const cards = [...top.matchAll(/<a class="guide-card" href="([^"]+)"[\s\S]*?<h2 class="guide-card__title"[^>]*>([^<]+)<\/h2>/g)].map((m) => [m[2], m[1]]);
+  assert.match(top, /<h2 id="guides-heading"[^>]*>絵本とつながる場所と活動<\/h2>/);
+  const cards = [...top.matchAll(/<a class="guide-card" href="([^"]+)"[\s\S]*?<h3 class="guide-card__title"[^>]*>([^<]+)<\/h3>/g)].map((m) => [m[2], m[1]]);
   assert.deepEqual(cards, [
     ['PICO', '/pico'],
     ['親子の時間研究所', '/oyako-brands/'],

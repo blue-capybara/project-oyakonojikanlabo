@@ -640,13 +640,21 @@
 
 /* ===== トップ末尾の案内（PICO・親子の時間研究所） =====
    実店舗への案内と、並行する商品・活動への案内の2枚。傘下関係を示す見出しや図は付けません。
+   背景色は画面の全幅に広げ（商品欄と同じ方法）、ページ末尾のフッターまでつなげます。
    hover はリンク文言の下線だけにし、画像の拡大や寸法の変化はしません。 */
+.guides {
+  padding-block: 48px 56px;
+  background: var(--color-cream);
+  box-shadow: 0 0 0 100vmax var(--color-cream);
+  clip-path: inset(0 -100vmax);
+  /* フッターの上の余白（--section-gap）と重ならないよう、帯をフッターに接続します */
+  margin-bottom: calc(var(--section-gap) * -1);
+}
 .guide-cards {
   display: grid;
   gap: 24px;
-  margin: 0;
-  padding: 44px 0 0;
-  border-top: 1px solid var(--color-line);
+  margin: 28px 0 0;
+  padding: 0;
   list-style: none;
 }
 .guide-card,
@@ -664,7 +672,7 @@
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 3 / 2;
+  aspect-ratio: 16 / 9;
   object-fit: cover;
 }
 .guide-card__body {
@@ -708,9 +716,13 @@
   text-underline-offset: 4px;
 }
 @media (min-width: 768px) {
+  .guides {
+    padding-block: 64px 72px;
+  }
   .guide-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 32px;
+    margin-top: 32px;
   }
   .guide-card__body {
     padding: 26px 28px 28px;
