@@ -1,0 +1,201 @@
+---
+/**
+ * イベント一覧（現行と同じURL /event）。公開中のイベントを全件、1ページに出力します。
+ * - 「これからのイベント」：開催中・開催予定・日程調整中。初期の並びは既存の compareEventSchedule（次回開催の近い順）
+ * - 「これまでのイベント」：開催終了。最後の開催日の新しい順。12件を超える分は「もっと見る」で表示します
+ * 絞り込みと並び替えは現行と同じ項目をブラウザーで行い（client/eventList.ts）、
+ * ?category=・?sort= のURL（/pico からの /event?category=event-pico&sort=recommended など）も引き継ぎます。
+ * 並び順は既存の並び替え関数でビルド時に計算し、各項目に持たせています。
+ */
+import '../../styles/events.css';
+import EventCard from '../../components/EventCard.astro';
+import EventRefresh from '../../components/EventRefresh.astro';
+import { TITLE_SUFFIX } from '../../config/site';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { eventStatus } from '../../lib/content/events';
+import { getEvents, type EventEntry } from '../../lib/wp/data';
+import {
+  compareEventSchedule,
+  compareEventScheduleDescending,
+  comparePicoEventArchiveSchedule,
+} from '../../../../src/lib/eventSchedule.ts';
+
+const now = new Date();
+const events = await getEvents();
+
+const orderOf = (compare: (a: EventEntry, b: EventEntry) => number) =>
+  new Map([...events].sort(compare).map((event, index) => [event.id, index]));
+// 終了したイベントは最後の開催日の新しい順（既存の並び替えは終了分を日付で並べないため）
+const lastDate = (event: EventEntry) =>
+  [...(event.singleSlots ?? []).map((slot) => slot.date), event.recurrence?.rangeEnd ?? '', event.recurrence?.rangeStart ?? '']
+    .filter(Boolean)
+    .sort()
+    .at(-1) ?? '';
+const orders = {
+  asc: orderOf(compareEventSchedule),
+  desc: orderOf(compareEventScheduleDescending),
+  pico: orderOf(comparePicoEventArchiveSchedule),
+  past: orderOf((a, b) => lastDate(b).localeCompare(lastDate(a)) || a.title.localeCompare(b.title, 'ja')),
+};
+const statusOf = new Map(events.map((event) => [event.id, eventStatus(event, now)]));
+const upcoming = events.filter((event) => statusOf.get(event.id) !== 'past').sort(compareEventSchedule);
+const past = events.filter((event) => statusOf.get(event.id) === 'past').sort((a, b) => orders.past.get(a.id)! - orders.past.get(b.id)!);
+
+const unique = <T,>(items: Array<T | null>, key: (item: T) => string) =>
+  [...new Map(items.filter((item): item is T => Boolean(item)).map((item) => [key(item), item])).values()];
+const categories = unique(events.map((event) => event.category), (item) => item.slug);
+const regions = unique(events.map((event) => event.region), (item) => item.slug).sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+const image = upcoming.find((event) => event.image)?.image?.src ?? past.find((event) => event.image)?.image?.src;
+---
+
+<BaseLayout
+  title={`イベント${TITLE_SUFFIX}`}
+  ogTitle="イベント"
+  description="原画展やトーク、ワークショップなど、絵本にまつわるイベントのご案内です。開催中・開催予定のイベントと、これまでのイベントを掲載しています。"
+  canonicalPath="/event"
+  image={image}
+  currentPath="/event"
+>
+  <div class="container listing events" data-event-list>
+    <nav class="breadcrumb" aria-label="パンくず">
+      <a href="/">トップ</a>
+      <span aria-hidden="true">›</span>
+      <span aria-current="page">イベント</span>
+    </nav>
+    <header class="listing__header">
+      <span class="eyebrow" lang="en">EVENTS</span>
+      <h1 class="listing__title">イベント</h1>
+      <p class="events__lead">原画展やトーク、ワークショップなど、絵本にまつわるイベントをご案内します。</p>
+      <p class="listing__count">全{events.length}件</p>
+    </header>
+
+    {
+      events.length > 0 && (
+        <div class="events__tools" data-event-tools hidden>
+          {categories.length > 1 && (
+            <div class="events__tool" role="group" aria-label="カテゴリー">
+              <span class="events__tool-label">カテゴリー</span>
+              <button type="button" class="events__chip" data-category="all" aria-pressed="true">
+                すべて
+              </button>
+              {categories.map((category) => (
+                <button type="button" class="events__chip" data-category={category.slug} aria-pressed="false">
+                  {category.label}
+                </button>
+              ))}
+            </div>
+          )}
+          <div class="events__tool" role="group" aria-label="開催状況">
+            <span class="events__tool-label">開催状況</span>
+            <button type="button" class="events__chip" data-period="all" aria-pressed="true">
+              すべて
+            </button>
+            <button type="button" class="events__chip" data-period="current" aria-pressed="false">
+              開催中
+            </button>
+            <button type="button" class="events__chip" data-period="upcoming" aria-pressed="false">
+              開催予定
+            </button>
+          </div>
+          <div class="events__selects">
+            {regions.length > 1 && (
+              <label class="events__select">
+                <span class="events__tool-label">開催地域</span>
+                <select data-region-select>
+                  <option value="all">すべての地域</option>
+                  {regions.map((region) => (
+                    <option value={region.slug}>{region.name}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <label class="events__select">
+              <span class="events__tool-label">並び順</span>
+              <select data-sort-select>
+                <option value="recommended" data-pico-only hidden disabled>
+                  おすすめ順
+                </option>
+                <option value="date-asc">開催日（近い順）</option>
+                <option value="date-desc">開催日（遠い順）</option>
+              </select>
+            </label>
+          </div>
+          <p class="events__active" data-active-filter hidden>
+            <span class="listing__chip" data-active-label />
+            <button type="button" class="events__clear" data-clear-category>
+              すべてのイベントを表示
+            </button>
+          </p>
+          <p class="events__result" data-result aria-live="polite" />
+        </div>
+      )
+    }
+
+    <section class="events__section" aria-labelledby="events-upcoming-heading" data-section="upcoming">
+      <div class="events__heading">
+        <span class="eyebrow eyebrow--gold" lang="en">UPCOMING</span>
+        <h2 id="events-upcoming-heading">これからのイベント</h2>
+      </div>
+      <ul class="ev-list ev-list--upcoming" data-list="upcoming">
+        {
+          upcoming.map((event, index) => (
+              <li
+                data-status={statusOf.get(event.id)}
+                data-category={event.category?.slug ?? ''}
+                data-category-label={event.category?.label}
+                data-region={event.region?.slug ?? ''}
+                data-o-asc={orders.asc.get(event.id)}
+                data-o-desc={orders.desc.get(event.id)}
+                data-o-pico={orders.pico.get(event.id)}
+                data-o-past={orders.past.get(event.id)}
+              >
+                <EventCard event={event} now={now} eager={index < 3} />
+              </li>
+          ))
+        }
+      </ul>
+      <div class="listing-empty" data-empty hidden={upcoming.length > 0}>
+        <p class="listing-empty__title" data-empty-title>現在、開催予定のイベントはありません</p>
+        <p class="listing-empty__text">これまでのイベントや、読み物もご覧ください。</p>
+        <a class="more-link" href="/archive">読み物一覧へ　→</a>
+      </div>
+    </section>
+
+    {
+      past.length > 0 && (
+        <section class="events__section" aria-labelledby="events-past-heading" data-section="past">
+          <div class="events__heading">
+            <span class="eyebrow" lang="en">ARCHIVE</span>
+            <h2 id="events-past-heading">これまでのイベント</h2>
+          </div>
+          <ul class="ev-list ev-list--past" data-list="past">
+            {past.map((event) => (
+              <li
+                data-status="past"
+                data-category={event.category?.slug ?? ''}
+                data-category-label={event.category?.label}
+                data-region={event.region?.slug ?? ''}
+                data-o-asc={orders.asc.get(event.id)}
+                data-o-desc={orders.desc.get(event.id)}
+                data-o-pico={orders.pico.get(event.id)}
+                data-o-past={orders.past.get(event.id)}
+              >
+                <EventCard event={event} now={now} sizes="120px" />
+              </li>
+            ))}
+          </ul>
+          <div class="events__more">
+            <button type="button" class="events__more-button" data-more hidden>
+              もっと見る
+            </button>
+          </div>
+        </section>
+      )
+    }
+  </div>
+  <EventRefresh events={events} />
+  <script>
+    import { initEventList } from '../../client/eventList';
+    initEventList();
+  </script>
+</BaseLayout>

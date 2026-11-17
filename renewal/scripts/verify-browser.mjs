@@ -40,6 +40,8 @@ const PAGES = {
   series: '/series/toyotakazuhiko',
   iframe: '/let-s-play-in-ehon-no-tsumikiplay-osukusume-2',
   linkbox: '/le-petit-prince-202607',
+  events: '/event',
+  eventDetail: '/event/koichirokashima',
   notFound: '/this-page-does-not-exist-xyz',
   review: '/review/',
 };
@@ -105,8 +107,9 @@ const main = async () => {
         const status = (selector) => document.querySelector(selector)?.getAttribute('data-review-status');
         const badge = (selector) => document.querySelector(selector)?.querySelector('.review-badge')?.textContent ?? null;
         return {
-          // 未実装の例：イベント一覧（読み物一覧 /archive は実装済み）
-          unimplemented: [status('#site-nav a[href="/event"]'), badge('#site-nav a[href="/event"]')],
+          // 未実装の例：お問い合わせ（イベント一覧 /event は実装済み）
+          unimplemented: [status('.site-footer a[href="/contact"]'), badge('.site-footer a[href="/contact"]')],
+          event: [status('#site-nav a[href="/event"]'), badge('#site-nav a[href="/event"]')],
           feature: [status('#site-nav a[href="/features"]'), badge('#site-nav a[href="/features"]')],
           logo: [status('.site-header__brand'), badge('.site-header__brand')],
           brands: [status('.site-footer a[href="/oyako-brands/"]'), badge('.site-footer a[href="/oyako-brands/"]')],
@@ -119,12 +122,13 @@ const main = async () => {
       record(`${label}：未実装のリンクに「未実装」の印`, marks.unimplemented[0] === 'unimplemented' && marks.unimplemented[1] === '未実装', JSON.stringify(marks.unimplemented));
       // 「URL未確定」の判定は tests/reviewRoutes.test.ts で確認します（ナビの仮リンクは特集・連載の一覧の実装で解消）
       record(`${label}：特集・連載の一覧へのリンクは実装済み（印なし）`, marks.feature[0] === 'implemented' && !marks.feature[1], JSON.stringify(marks.feature));
+      record(`${label}：イベント一覧へのリンクは実装済み（印なし）`, marks.event[0] === 'implemented' && !marks.event[1], JSON.stringify(marks.event));
       record(`${label}：別管理のリンクに「別管理」の印`, marks.brands[1] === '別管理', JSON.stringify(marks.brands));
       record(`${label}：実装済みのリンクには印を付けない`, marks.logo[0] === 'implemented' && !marks.logo[1] && marks.card[0] === 'implemented' && !marks.card[1]);
       record(`${label}：外部リンクは対象外・確認用一覧への入口あり`, marks.external === false && marks.entry);
-      await Promise.all([page.waitForURL(/\/event$/), page.locator('#site-nav a[href="/event"]').click()]);
+      await Promise.all([page.waitForURL(/\/contact$/), page.locator('.site-footer a[href="/contact"]').click()]);
       const note = await page.locator('#review-404-note').textContent();
-      record(`${label}：未実装のページでは404画面で状態を説明する`, note?.includes('未実装') === true && note.includes('イベント一覧'), note?.trim());
+      record(`${label}：未実装のページでは404画面で状態を説明する`, note?.includes('未実装') === true && note.includes('お問い合わせ'), note?.trim());
       await page.goto(`${base}/review/`, { waitUntil: 'networkidle' });
       const review = await page.evaluate(() => ({
         rows: document.querySelectorAll('.review-table tbody tr').length,

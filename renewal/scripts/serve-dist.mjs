@@ -7,6 +7,7 @@
  *   /archive         → list-pages/archive.html（/archive/page/<n> → list-pages/archive/page/<n>.html）
  *   /search          → list-pages/search.html
  *   /features        → list-pages/features.html（/features/page/<n> → list-pages/features/page/<n>.html）
+ *   /event           → list-pages/event.html（/event/<slug> → event-pages/<slug>.html。/event/<slug>/reserve は現行Reactのため404）
  *   /preview/        → preview/index.html（no-store・noindex を付与）
  *   その他のファイル → そのまま
  * 本番・確認環境のApache設定そのものではありません。URL対応の確認用です。
@@ -46,6 +47,10 @@ export const resolvePublicPath = (pathname) => {
   if (series) return `series-pages/${series[1]}.html`;
   const tag = decoded.match(/^\/tag\/([^/]+)(\/page\/\d+)?\/?$/);
   if (tag) return `tag-pages/${tag[1]}${tag[2] ?? ''}.html`;
+  if (/^\/event\/?$/.test(decoded)) return 'list-pages/event.html';
+  const event = decoded.match(/^\/event\/([^/]+)\/?$/);
+  if (event) return `event-pages/${event[1]}.html`;
+  if (/^\/event\//.test(decoded)) return null;
   const list = decoded.match(/^\/(archive|search|features)(\/page\/\d+)?\/?$/);
   if (list && !(list[1] === 'search' && list[2])) return `list-pages/${list[1]}${list[2] ?? ''}.html`;
   const post = decoded.match(/^\/([^/.]+)\/?$/);

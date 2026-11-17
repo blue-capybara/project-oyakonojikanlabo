@@ -44,6 +44,28 @@ test('記事ページの初期HTMLにtitle・canonical・OGP・JSON-LD・本文�
   }
 });
 
+test('イベント一覧・詳細を現行と同じURLで出力し、原本の仮の要素を含めない', { skip }, () => {
+  const list = read('list-pages/event.html');
+  assert.ok(list.includes('<link rel="canonical" href="https://oyakonojikanlabo.jp/event">'));
+  assert.match(list, /<h1[^>]*>イベント<\/h1>/);
+  const files = readdirSync(path.join(DIST, 'event-pages'));
+  assert.ok(files.length > 0);
+  const sitemap = read('sitemap.xml');
+  assert.ok(sitemap.includes('<loc>https://oyakonojikanlabo.jp/event</loc>'));
+  for (const file of files) {
+    const html = read(`event-pages/${file}`);
+    const url = `https://oyakonojikanlabo.jp/event/${encodeURIComponent(file.replace(/\.html$/, ''))}`;
+    assert.ok(html.includes(`<link rel="canonical" href="${url}">`), `${file}: canonical`);
+    assert.ok(sitemap.includes(`<loc>${url}</loc>`), `${file}: sitemap`);
+    assert.ok(list.includes(`href="${url.replace('https://oyakonojikanlabo.jp', '')}"`), `${file}: 一覧からのリンク`);
+    assert.match(html, /<h1 class="ev-hero__title"[^>]*>[^<]+<\/h1>/, file);
+    assert.match(html, /data-event-cta=/, file);
+  }
+  for (const html of [list, ...files.map((file) => read(`event-pages/${file}`))]) {
+    assert.doesNotMatch(html, /image-slot|prototype\.js|coming-soon|このページのフォームから|サンプルです|残りわずか|近日受付/);
+  }
+});
+
 test('固定ページ（この場所について・運営者情報）に固有のh1・canonicalがあり、記事としては扱わない', { skip }, () => {
   for (const [file, h1] of [
     ['concept.html', 'この場所について'],

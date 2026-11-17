@@ -17,8 +17,9 @@ export const GET: APIRoute = async () => {
       lastmod: article.modified,
     })),
     ...series.map((item) => ({ loc: absoluteUrl(seriesPath(item.slug)), lastmod: item.modified })),
-    // イベント詳細は現行（React）のページのまま。URLは維持しているため掲載を続けます。
-    ...events.map((event) => ({ loc: absoluteUrl(event.path) })),
+    { loc: absoluteUrl('/event') },
+    // 公開中のイベント全件（終了したイベントの詳細も公開を続けるため掲載します）
+    ...events.map((event) => ({ loc: absoluteUrl(event.path), lastmod: event.modified })),
   ];
   const body = entries
     .map(({ loc, lastmod }) => {

@@ -18,6 +18,8 @@ test('Astroの出力を現行の配信構成へ並べ替える', () => {
       'search.html',
       'features.html',
       'features/page/2.html',
+      'event.html',
+      'event/yoshidarumi20261108.html',
       'preview.html',
       'sitemap.xml',
       'robots.txt',
@@ -34,6 +36,8 @@ test('Astroの出力を現行の配信構成へ並べ替える', () => {
       ['search.html', 'list-pages/search.html'],
       ['features.html', 'list-pages/features.html'],
       ['features/page/2.html', 'list-pages/features/page/2.html'],
+      ['event.html', 'list-pages/event.html'],
+      ['event/yoshidarumi20261108.html', 'event-pages/yoshidarumi20261108.html'],
       ['preview.html', 'preview/index.html'],
     ],
   );
@@ -51,6 +55,11 @@ test('公開URLから配信ファイルを決める（.htaccess と同じ対応�
   assert.equal(resolvePublicPath('/search/page/2'), 'search/page/2');
   assert.equal(resolvePublicPath('/features'), 'list-pages/features.html');
   assert.equal(resolvePublicPath('/features/page/2'), 'list-pages/features/page/2.html');
+  assert.equal(resolvePublicPath('/event'), 'list-pages/event.html');
+  assert.equal(resolvePublicPath('/event/'), 'list-pages/event.html');
+  assert.equal(resolvePublicPath('/event/yoshidarumi20261108'), 'event-pages/yoshidarumi20261108.html');
+  // 予約ページは現行Reactのまま（Astro版の出力にはないため404）
+  assert.equal(resolvePublicPath('/event/yoshidarumi20261108/reserve'), null);
   assert.equal(resolvePublicPath('/preview/'), 'preview/index.html');
   assert.equal(resolvePublicPath('/preview'), 'preview/index.html');
   assert.equal(

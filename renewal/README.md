@@ -54,13 +54,15 @@ node scripts/verify-browser.mjs       # ブラウザーでの受け入れ確認�
 | `/tag/<slug>`（`/page/<n>`）  | `src/pages/tag/[slug]/[...page].astro` | `tag-pages/<slug>.html` など       | 追加が必要（`deploy/htaccess-lists.conf`）              |
 | `/search`                     | `src/pages/search.astro`               | `list-pages/search.html`           | 追加が必要（`deploy/htaccess-lists.conf`）              |
 | `/features`（`/page/<n>`）    | `src/pages/features/[...page].astro`   | `list-pages/features.html` など    | 追加が必要（`deploy/htaccess-lists.conf`）              |
+| `/event`                      | `src/pages/event/index.astro`          | `list-pages/event.html`            | 追加が必要（`deploy/htaccess-lists.conf`）              |
+| `/event/<slug>`               | `src/pages/event/[slug].astro`         | `event-pages/<slug>.html`          | 追加が必要（`deploy/htaccess-lists.conf`）              |
 | `/preview/`                   | `src/pages/preview.astro`              | `preview/index.html`               | ディレクトリとして配信（no-store・noindexの追加が必要） |
 | `/sitemap.xml`・`/robots.txt` | `src/pages/*.ts`                       | ルート                             | そのまま                                                |
 | —                             | —                                      | `_astro/`（ハッシュ付きのCSS・JS） | 長期キャッシュの対象に追加が必要                        |
 
 canonical・内部リンク・サイトマップは公開URLから作ります。`post-pages` などの内部配信用ディレクトリは含まれません（`tests/dist.test.mjs` で検査）。
 
-イベント・問い合わせ・法務ページなどは、まだ現行（React）のページです。URLは変えません。公開時の配信方法は release-plan.md の P1 で決めます。
+イベント予約（`/event/<slug>/reserve`）・問い合わせ・法務ページなどは、まだ現行（React）のページです。URLは変えません。公開時の配信方法は release-plan.md の P1 で決めます。
 
 ## 構成
 

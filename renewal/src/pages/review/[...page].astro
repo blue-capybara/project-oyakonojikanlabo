@@ -20,6 +20,8 @@ const implemented = new Set([
   '/concept',
   '/about',
   FEATURES_PATH,
+  '/event',
+  ...events.map((event) => decodeURIComponent(event.path)),
   ...articles.map((article) => decodeURIComponent(postPath(article.slug))),
   ...series.map((item) => decodeURIComponent(seriesPath(item.slug))),
 ]);
@@ -75,6 +77,9 @@ const linkRows: LinkRow[] = [
   row('トップ', 'イベントのカード', eventSample ? eventSample.path : '/event/<slug>'),
   row('トップ', 'イベントのすべて　→', '/event'),
   row('トップ', 'LINEでたよりを受けとる', LINE_URL),
+  row('イベント一覧', 'イベントのカード', eventSample ? eventSample.path : '/event/<slug>'),
+  row('イベント詳細', '予約する（予約先URLの登録がないイベント）', '/event/<slug>/reserve'),
+  row('イベント詳細', 'パンくず・イベント一覧へ', '/event'),
   row('記事', 'タグ', '/tag/<slug>'),
   row('記事', '連載名・連載目次・前後の回', '/series/<slug>'),
   row('連載', 'パンくずの「読み物」', '/archive'),

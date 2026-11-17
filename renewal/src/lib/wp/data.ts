@@ -15,9 +15,10 @@ import type {
   SeriesNavigationModel,
 } from '../content/models';
 import { selectFeatureEntries, type FeatureEntry } from '../content/features';
+import { fullDayText, timeRange, toDay, type EventReservationSource } from '../content/events';
+import { rewriteInternalLinks } from '../content/links';
 import { stripHtml } from '../content/text';
 import { EVENT_OCCURRENCE_GRAPHQL_FIELDS } from '../../../../src/lib/eventSchedule';
-import type { EventScheduleFields } from '../../../../src/lib/eventSchedule';
 
 const PAGE_SIZE = 50;
 const endpoint = () => process.env.WP_GRAPHQL_ENDPOINT?.trim() || GRAPHQL_ENDPOINT;
@@ -69,13 +70,51 @@ const FEATURES_QUERY = `
   }
 `;
 
+// イベントは一覧・詳細・トップ・サイトマップで共用するため、公開中の全件をページ送りで取得します（件数の上限で欠落させない）
 const EVENTS_QUERY = `
-  query RenewalEvents($first: Int!) {
-    events(first: $first, where: { orderby: { field: DATE, order: DESC } }) {
+  query RenewalEvents($after: String, $first: Int!) {
+    events(first: $first, after: $after, where: { status: PUBLISH, orderby: { field: DATE, order: DESC } }) {
+      pageInfo { hasNextPage endCursor }
       nodes {
-        id slug title
+        id databaseId slug title modified content
         ${EVENT_OCCURRENCE_GRAPHQL_FIELDS}
-        eventCpt { summary reservationOpen mainImage { node { sourceUrl altText mediaDetails { width height } } } }
+        eventCpt {
+          summary eventType price priceType notes reservationOpen capacity venueMapsUrl scheduleMode picoDisplayOrder
+          mainImage { ${IMAGE_FIELDS} }
+          singleSlots { date startTime endTime slotTimeSchedule { detailStartTime detailEndTime detailLabel detailNote } }
+          recurrence {
+            rangeStart rangeEnd daysOfWeek timeStart timeEnd monthlyPattern monthlyDay monthlyOrdinal monthlyWeekday
+            excludedDates { date } additionalOccurrences { date startTime endTime }
+          }
+          artists { nodes { __typename ... on Artist { title slug } } }
+          venueRef { nodes { __typename ... on Space { title } ... on Page { title } ... on Post { title } } }
+        }
+        eventDetailExt {
+          detailBody
+          contact { phone email formUrl reservationOverrideUrl }
+          benefits { text } belongings { text }
+          timeSchedule { startTime endTime label note }
+          gallery { nodes { sourceUrl srcSet sizes altText mediaDetails { width height } } }
+        }
+        eventCategories { nodes { name slug } }
+        eventRegions { nodes { name slug parent { node { name slug } } } }
+      }
+    }
+  }
+`;
+
+const ARTISTS_QUERY = `
+  query RenewalArtists($slugs: [String]) {
+    artists(first: 100, where: { nameIn: $slugs }) {
+      nodes {
+        slug title content
+        featuredImage { ${IMAGE_FIELDS} }
+        artistInformation {
+          name title profileText website instagram
+          profileImage { ${IMAGE_FIELDS} }
+          thumbnails { nodes { sourceUrl srcSet sizes altText mediaDetails { width height } } }
+          relatedBooks { title publisher }
+        }
       }
     }
   }
@@ -301,46 +340,282 @@ const loadFeatures = async (): Promise<FeatureEntry[]> => {
   return selectFeatureEntries(series, features);
 };
 
-export interface EventEntry extends EventScheduleFields {
+export interface EventTimeEntry {
+  time: string;
+  label: string;
+}
+
+export interface EventArtist {
+  slug: string;
+  name: string;
+  jobTitle: string;
+  /** 作家投稿の本文（HTML）。なければ profileText を使います */
+  profileHtml: string;
+  profileText: string;
+  image: ImageModel | null;
+  thumbnails: ImageModel[];
+  website: string;
+  instagram: string;
+  books: Array<{ title: string; publisher: string }>;
+}
+
+export interface EventEntry extends EventReservationSource {
   id: string;
+  databaseId: number;
   slug: string;
   title: string;
   path: string;
+  modified: string | null;
+  /** トップのカード用の短い文字列（概要から作る） */
   summary: string;
-  reservationOpen: boolean;
+  summaryHtml: string;
+  detailHtml: string;
+  category: { slug: string; label: string } | null;
+  region: { slug: string; name: string } | null;
+  venue: string;
+  mapUrl: string | null;
+  price: string | null;
+  /** 構造化データ用の金額（無料は0、未登録はnull） */
+  priceAmount: number | null;
+  capacity: string | null;
+  notes: string | null;
+  contact: { phone: string | null; email: string | null; formUrl: string | null };
+  benefits: string[];
+  belongings: string[];
+  timeSchedule: EventTimeEntry[];
+  slotSchedules: Array<{ label: string; entries: EventTimeEntry[] }>;
   image: ImageModel | null;
+  gallery: ImageModel[];
+  artists: EventArtist[];
+  /** 既存の並び替え（comparePicoEventArchiveSchedule）が参照する手動順位 */
+  eventCpt: { picoDisplayOrder: number | null };
 }
 
-let eventsPromise: Promise<EventEntry[]> | undefined;
-export const getEvents = () => {
-  eventsPromise ??= fetchGraphQL<{
-    events: {
-      nodes: Array<
-        EventScheduleFields & {
-          id: string;
-          slug: string;
-          title: string;
-          eventCpt?: {
-            summary?: string | null;
-            reservationOpen?: boolean | null;
-            mainImage?: RawImage | null;
-          } | null;
-        }
-      >;
-    };
-  }>(EVENTS_QUERY, { first: 30 }).then((data) =>
-    data.events.nodes
-      .filter((event) => isSafeSlug(normalizeSlug(event.slug)))
-      .map((event) => ({
-        ...event,
-        path: eventPath(normalizeSlug(event.slug)),
-        // 概要はHTMLを含むため、カード用に文字だけを取り出します。
-        summary: stripHtml(event.eventCpt?.summary).slice(0, 80),
-        reservationOpen: event.eventCpt?.reservationOpen === true,
-        image: toImage(event.eventCpt?.mainImage, event.title),
-      })),
+/* eslint-disable @typescript-eslint/no-explicit-any -- GraphQLの取得結果を表示用モデルへ変換します */
+/** ACFの選択項目は配列で届くことがあるため、先頭の値を使います。 */
+const firstValue = (value: any): string | null => {
+  const item = Array.isArray(value) ? value[0] : value;
+  return typeof item === 'string' && item.trim() ? item.trim() : null;
+};
+const text = (value: any) => (typeof value === 'string' ? value.trim() : '');
+const day = (value: any) =>
+  typeof value === 'string' ? (value.match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? '') : '';
+
+/** 既存の一覧（EventArchivePage.tsx）と同じカテゴリー名 */
+const CATEGORY_LABELS: Record<string, string> = {
+  'event-pico': 'PICOイベント',
+  author: '作家イベント',
+  exhibition: '原画展',
+  workshop: 'ワークショップ',
+  event: 'イベント',
+};
+
+/** 参加費：登録された区分と金額だけを表示します（未登録を「無料」と補いません） */
+const formatPrice = (price: any, priceType: any) => {
+  if (priceType === 'free') return '無料';
+  const amount = typeof price === 'number' ? `${price.toLocaleString('ja-JP')}円` : null;
+  if (priceType === 'paid') return amount ?? '有料';
+  return amount;
+};
+
+const toTimeEntries = (rows: any[]): EventTimeEntry[] =>
+  rows
+    .map((row) => ({
+      time: [row?.startTime, row?.endTime]
+        .map((value) => text(value).slice(0, 5))
+        .filter(Boolean)
+        .join('〜'),
+      label: [row?.label, row?.note].map(text).filter(Boolean).join(' / '),
+    }))
+    // CMSで空の行が保存されていることがあるため、時間も内容もない行は表示しません
+    .filter((entry) => entry.time || entry.label);
+
+const uniqueImages = (images: Array<ImageModel | null>, exclude?: string) => {
+  const seen = new Set(exclude ? [exclude] : []);
+  return images.filter((image): image is ImageModel => {
+    if (!image || seen.has(image.src)) return false;
+    seen.add(image.src);
+    return true;
+  });
+};
+
+const toArtist = (node: any): EventArtist => {
+  const info = node.artistInformation ?? {};
+  const name = text(info.name) || text(node.title);
+  const thumbnails = (info.thumbnails?.nodes ?? []).map((image: any) =>
+    toImage({ node: image }, name),
   );
+  const image =
+    toImage(info.profileImage, name) ?? toImage(node.featuredImage, name) ?? thumbnails[0] ?? null;
+  const content = text(node.content);
+  return {
+    slug: node.slug,
+    name,
+    jobTitle: text(info.title),
+    // React版と同じく、JSON形式で保存された本文はプロフィール本文として扱いません
+    profileHtml: content && !/^[{[]/.test(content) ? rewriteInternalLinks(content) : '',
+    profileText: text(info.profileText),
+    image,
+    thumbnails: uniqueImages(thumbnails, image?.src),
+    website: text(info.website),
+    instagram: text(info.instagram),
+    books: (info.relatedBooks ?? [])
+      .map((book: any) => ({ title: text(book?.title), publisher: text(book?.publisher) }))
+      .filter((book: { title: string }) => book.title),
+  };
+};
+
+const toEvent = (node: any, artistsBySlug: Map<string, EventArtist>): EventEntry => {
+  const cpt = node.eventCpt ?? {};
+  const ext = node.eventDetailExt ?? {};
+  const slug = normalizeSlug(node.slug);
+  const recurrence = cpt.recurrence ?? {};
+  const regionNode = (node.eventRegions?.nodes ?? []).find((item: any) => item?.name);
+  const topRegion = regionNode?.parent?.node ?? regionNode;
+  const categorySlug = node.eventCategories?.nodes?.find((item: any) => item?.slug)?.slug ?? null;
+  const venues = (cpt.venueRef?.nodes ?? []).map((item: any) => text(item?.title)).filter(Boolean);
+  const regions = (node.eventRegions?.nodes ?? [])
+    .map((item: any) => text(item?.name))
+    .filter(Boolean);
+  const summaryHtml = rewriteInternalLinks(text(cpt.summary));
+  const detailHtml = rewriteInternalLinks(text(ext.detailBody) || text(node.content));
+  const image = toImage(cpt.mainImage, node.title ?? '');
+  const slots = (cpt.singleSlots ?? []).filter((slot: any) => day(slot?.date));
+  const capacity =
+    typeof cpt.capacity === 'number' ? `${cpt.capacity.toLocaleString('ja-JP')}名` : null;
+  return {
+    id: node.id,
+    databaseId: node.databaseId,
+    slug,
+    title: node.title ?? '',
+    path: eventPath(slug),
+    modified: node.modified ?? null,
+    computedScheduleStatus: node.computedScheduleStatus,
+    currentOccurrence: node.currentOccurrence,
+    nextOccurrence: node.nextOccurrence,
+    reservationOccurrences: node.reservationOccurrences,
+    scheduleMode: firstValue(cpt.scheduleMode),
+    singleSlots: slots.map((slot: any) => ({
+      date: day(slot.date),
+      startTime: slot.startTime,
+      endTime: slot.endTime,
+    })),
+    recurrence: {
+      rangeStart: day(recurrence.rangeStart) || null,
+      rangeEnd: day(recurrence.rangeEnd) || null,
+      daysOfWeek: (Array.isArray(recurrence.daysOfWeek)
+        ? recurrence.daysOfWeek
+        : [recurrence.daysOfWeek]
+      ).filter(Boolean),
+      timeStart: recurrence.timeStart ?? null,
+      timeEnd: recurrence.timeEnd ?? null,
+      monthlyPattern: firstValue(recurrence.monthlyPattern),
+      monthlyDay: typeof recurrence.monthlyDay === 'number' ? recurrence.monthlyDay : null,
+      monthlyOrdinal: firstValue(recurrence.monthlyOrdinal),
+      monthlyWeekday: firstValue(recurrence.monthlyWeekday),
+      excludedDates: (recurrence.excludedDates ?? [])
+        .map((row: any) => day(row?.date))
+        .filter(Boolean),
+      additionalDates: (recurrence.additionalOccurrences ?? [])
+        .filter((row: any) => day(row?.date))
+        .map((row: any) => ({
+          date: day(row.date),
+          startTime: row.startTime,
+          endTime: row.endTime,
+        })),
+    },
+    reservationOpen: typeof cpt.reservationOpen === 'boolean' ? cpt.reservationOpen : null,
+    reservationUrl: text(ext.contact?.reservationOverrideUrl) || null,
+    // 概要はHTMLを含むため、カード用に文字だけを取り出します。
+    summary: stripHtml(cpt.summary).slice(0, 80),
+    summaryHtml,
+    // 概要と同じ内容なら重ねて表示しません
+    detailHtml: detailHtml && detailHtml !== summaryHtml ? detailHtml : '',
+    category: categorySlug
+      ? { slug: categorySlug, label: CATEGORY_LABELS[categorySlug] ?? 'その他' }
+      : null,
+    region: topRegion?.name
+      ? { slug: topRegion.slug ?? topRegion.name, name: topRegion.name }
+      : null,
+    // 既存の一覧・詳細と同じく、会場の登録がなければ地域名を使います
+    venue: venues.join('・') || regions.join('・'),
+    mapUrl: text(cpt.venueMapsUrl) || null,
+    price: formatPrice(cpt.price, cpt.priceType),
+    priceAmount: cpt.priceType === 'free' ? 0 : typeof cpt.price === 'number' ? cpt.price : null,
+    capacity,
+    notes: text(cpt.notes) || null,
+    contact: {
+      phone: text(ext.contact?.phone) || null,
+      email: text(ext.contact?.email) || null,
+      formUrl: text(ext.contact?.formUrl) || null,
+    },
+    benefits: (ext.benefits ?? []).map((row: any) => text(row?.text)).filter(Boolean),
+    belongings: (ext.belongings ?? []).map((row: any) => text(row?.text)).filter(Boolean),
+    timeSchedule: toTimeEntries(ext.timeSchedule ?? []),
+    slotSchedules: slots
+      .map((slot: any) => ({
+        date: day(slot.date),
+        time: timeRange(slot.startTime, slot.endTime),
+        entries: toTimeEntries(
+          (slot.slotTimeSchedule ?? []).map((row: any) => ({
+            startTime: row?.detailStartTime,
+            endTime: row?.detailEndTime,
+            label: row?.detailLabel,
+            note: row?.detailNote,
+          })),
+        ),
+      }))
+      .filter((slot: { entries: EventTimeEntry[] }) => slot.entries.length > 0)
+      .map((slot: { date: string; time: string; entries: EventTimeEntry[] }) => {
+        const label = toDay(slot.date);
+        return {
+          label: `${label ? fullDayText(label) : slot.date}${slot.time ? ` ${slot.time}` : ''}`,
+          entries: slot.entries,
+        };
+      }),
+    image,
+    gallery: uniqueImages(
+      (ext.gallery?.nodes ?? []).map((item: any) => toImage({ node: item }, node.title ?? '')),
+      image?.src,
+    ),
+    artists: (cpt.artists?.nodes ?? [])
+      .map((item: any) => artistsBySlug.get(item?.slug))
+      .filter((artist: EventArtist | undefined): artist is EventArtist => Boolean(artist)),
+    eventCpt: {
+      picoDisplayOrder: typeof cpt.picoDisplayOrder === 'number' ? cpt.picoDisplayOrder : null,
+    },
+  };
+};
+let eventsPromise: Promise<EventEntry[]> | undefined;
+/** 公開中のイベント全件（1回のビルドで1度だけ取得）。トップ・一覧・詳細・サイトマップで共用します。 */
+export const getEvents = () => {
+  eventsPromise ??= (async () => {
+    const nodes = (await fetchAll<Record<string, any>>(EVENTS_QUERY, 'events')).filter((node) =>
+      isSafeSlug(normalizeSlug(node.slug)),
+    );
+    const slugs = [
+      ...new Set(
+        nodes.flatMap((node) =>
+          (node.eventCpt?.artists?.nodes ?? [])
+            .map((item: { slug?: string }) => item?.slug)
+            .filter(Boolean),
+        ),
+      ),
+    ];
+    const artists =
+      slugs.length > 0
+        ? (
+            await fetchGraphQL<{ artists: { nodes: Array<Record<string, unknown>> } }>(
+              ARTISTS_QUERY,
+              { slugs },
+            )
+          ).artists.nodes
+        : [];
+    const artistsBySlug = new Map(artists.map((node) => [node.slug as string, toArtist(node)]));
+    return nodes.map((node) => toEvent(node, artistsBySlug));
+  })();
   return eventsPromise;
 };
+/* eslint-enable @typescript-eslint/no-explicit-any */
 
 export { postPath, seriesPath };

@@ -12,6 +12,8 @@
  *   /search              pages/search.astro         search.html          list-pages/search.html
  *   /features            pages/features/[...page]   features.html        list-pages/features.html
  *   /features/page/<n>                              features/page/<n>.html list-pages/features/page/<n>.html
+ *   /event               pages/event/index.astro    event.html           list-pages/event.html
+ *   /event/<slug>        pages/event/[slug].astro   event/<slug>.html    event-pages/<slug>.html（/event/<slug>/reserve は現行Reactのまま）
  *   /concept・/about     pages/concept.astro 等     concept.html 等      post-pages/concept.html 等（記事と同じ配信ルールで届く）
  *   /preview/            pages/preview.astro        preview.html         preview/index.html
  *   /review/（確認用）    pages/review/[...page].astro review.html         review/index.html（production では生成しない）
@@ -37,7 +39,10 @@ export const planMoves = (files) =>
     if (/^tag\/[^/]+(?:\/page\/\d+)?\.html$/.test(normalized)) {
       return [[normalized, `tag-pages/${normalized.slice('tag/'.length)}`]];
     }
-    if (/^(?:archive|search|features)\.html$/.test(normalized) || /^(?:archive|features)\/page\/\d+\.html$/.test(normalized)) {
+    if (/^event\/[^/]+\.html$/.test(normalized)) {
+      return [[normalized, `event-pages/${normalized.slice('event/'.length)}`]];
+    }
+    if (/^(?:archive|search|features|event)\.html$/.test(normalized) || /^(?:archive|features)\/page\/\d+\.html$/.test(normalized)) {
       return [[normalized, `list-pages/${normalized}`]];
     }
     if (/^[^/]+\.html$/.test(normalized) && !ROOT_PAGES.has(normalized)) {
@@ -75,7 +80,7 @@ export default function packOutput() {
           await mkdir(path.dirname(path.join(outDir, to)), { recursive: true });
           await rename(path.join(outDir, from), path.join(outDir, to));
         }
-        for (const name of ['series', 'tag', 'archive', 'features']) await removeEmptyDirs(path.join(outDir, name));
+        for (const name of ['series', 'tag', 'archive', 'features', 'event']) await removeEmptyDirs(path.join(outDir, name));
         logger.info(`配信用の配置へ ${moves.length} ファイルを移動しました`);
       },
     },

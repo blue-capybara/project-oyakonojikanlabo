@@ -1,0 +1,33 @@
+---
+/**
+ * ビルド後に時間がたったときの表示更新（client/eventRefresh.ts）に使う、表示中のイベントの日程データ。
+ * staleAfter（表示が変わる最も早い時刻）を過ぎたイベントがあるときだけ、ブラウザーがCMSから最新の判定を取得します。
+ */
+import { staleAfter } from '../lib/content/events';
+import type { EventEntry } from '../lib/wp/data';
+
+interface Props {
+  events: EventEntry[];
+}
+
+const items = Astro.props.events.map((event) => ({
+  id: event.id,
+  path: event.path,
+  scheduleMode: event.scheduleMode,
+  recurrence: event.recurrence,
+  singleSlots: event.singleSlots,
+  reservationOpen: event.reservationOpen,
+  reservationUrl: event.reservationUrl,
+  computedScheduleStatus: event.computedScheduleStatus,
+  currentOccurrence: event.currentOccurrence,
+  nextOccurrence: event.nextOccurrence,
+  reservationOccurrences: event.reservationOccurrences,
+  staleAfter: staleAfter(event),
+}));
+---
+
+{items.length > 0 && <script type="application/json" id="event-schedules" set:html={JSON.stringify(items).replace(/</g, '\\u003c')} />}
+<script>
+  import { refreshEvents } from '../client/eventRefresh';
+  void refreshEvents();
+</script>

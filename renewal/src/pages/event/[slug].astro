@@ -1,0 +1,382 @@
+---
+/**
+ * イベント詳細（現行と同じURL /event/<slug>。公開中のイベントだけを生成し、それ以外は404）。
+ * 構成：メイン画像＋概要（日付・状態・タイトル・申し込み）→ 開催情報 → 本文。
+ * PCは本文の右に開催情報を置き、狭い画面では開催情報を本文より前に置きます。
+ * 申し込みの条件・文言・申し込み先の優先順位はReact版と同じです（lib/content/events.ts の reservationState）。
+ * 予約ページ（/event/<slug>/reserve）は現行Reactのままです（release-plan.md の P1）。
+ */
+import '../../styles/events.css';
+import EventCard from '../../components/EventCard.astro';
+import EventRefresh from '../../components/EventRefresh.astro';
+import { TITLE_SUFFIX, absoluteUrl } from '../../config/site';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  buildEventDate,
+  eventBadgesHtml,
+  eventDateHtml,
+  eventStatus,
+  reservationHtml,
+  reservationState,
+  scheduleLines,
+  tokyoDate,
+} from '../../lib/content/events';
+import { describe } from '../../lib/content/text';
+import { getEvents, type EventEntry } from '../../lib/wp/data';
+import { compareEventSchedule } from '../../../../src/lib/eventSchedule.ts';
+
+export async function getStaticPaths() {
+  const events = await getEvents();
+  return events.map((event) => ({ params: { slug: event.slug }, props: { event, all: events } }));
+}
+
+interface Props {
+  event: EventEntry;
+  all: EventEntry[];
+}
+
+const { event, all } = Astro.props;
+const now = new Date();
+const date = buildEventDate(event);
+const reservation = reservationState(event);
+const lines = scheduleLines(event, tokyoDate(now));
+const description = describe('', event.summaryHtml || event.detailHtml);
+// ほかのイベント：開催中・開催予定を次回開催の近い順に。なければ最近終了したもの
+const others = all.filter((item) => item.id !== event.id);
+const upcomingOthers = others.filter((item) => eventStatus(item, now) !== 'past').sort(compareEventSchedule);
+const related = (upcomingOthers.length > 0 ? upcomingOthers : others).slice(0, 3);
+const hasInfo = lines.length > 0 || event.venue;
+
+// 構造化データ：日付が1日または期間で決まるものだけ。登録のない料金・会場は出しません
+const startTime = date.kind === 'single' ? date.time?.match(/^\d{2}:\d{2}/)?.[0] : undefined;
+const jsonLd =
+  (date.kind === 'single' || date.kind === 'period') && date.start
+    ? [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'Event',
+          name: event.title,
+          url: absoluteUrl(event.path),
+          startDate: startTime ? `${date.start.iso}T${startTime}:00+09:00` : date.start.iso,
+          ...(date.end ? { endDate: date.end.iso } : {}),
+          ...(event.venue ? { location: { '@type': 'Place', name: event.venue } } : {}),
+          ...(event.image ? { image: [event.image.src] } : {}),
+          ...(description ? { description } : {}),
+          ...(event.artists.length > 0
+            ? { performer: event.artists.map((artist) => ({ '@type': 'Person', name: artist.name })) }
+            : {}),
+          ...(event.priceAmount !== null
+            ? { offers: { '@type': 'Offer', price: event.priceAmount, priceCurrency: 'JPY', url: absoluteUrl(event.path) } }
+            : {}),
+        },
+      ]
+    : [];
+---
+
+<BaseLayout
+  title={`${event.title}${TITLE_SUFFIX}`}
+  ogTitle={event.title}
+  description={description}
+  canonicalPath={event.path}
+  ogType="article"
+  image={event.image?.src}
+  jsonLd={jsonLd}
+  currentPath="/event"
+>
+  <div class="container event-detail" data-event-id={event.id}>
+    <nav class="breadcrumb" aria-label="パンくず">
+      <a href="/">トップ</a>
+      <span aria-hidden="true">›</span>
+      <a href="/event">イベント</a>
+      <span aria-hidden="true">›</span>
+      <span aria-current="page">{event.title}</span>
+    </nav>
+
+    <div class:list={['ev-hero', !event.image && 'ev-hero--no-image']}>
+      {
+        event.image && (
+          <figure class="ev-hero__image">
+            <img
+              src={event.image.src}
+              srcset={event.image.srcSet ?? undefined}
+              sizes={event.image.srcSet ? '(min-width: 1024px) 560px, 100vw' : undefined}
+              width={event.image.width ?? undefined}
+              height={event.image.height ?? undefined}
+              alt={event.image.alt}
+              fetchpriority="high"
+              decoding="async"
+            />
+          </figure>
+        )
+      }
+      <div class="ev-hero__body">
+        <div class="ev-badges" data-event-badges set:html={eventBadgesHtml(event, now)} />
+        <p class="ev-date ev-date--large" data-event-date set:html={eventDateHtml(date)} />
+        <h1 class="ev-hero__title">{event.title}</h1>
+        {event.venue && <p class="ev-hero__venue">{event.venue}</p>}
+        <div class="ev-hero__cta" data-event-cta={event.id} set:html={reservationHtml(reservation)} />
+      </div>
+    </div>
+
+    <div class="ev-main">
+      {
+        hasInfo && (
+          <section class="ev-info" aria-labelledby="ev-info-heading">
+            <span class="eyebrow eyebrow--gold" lang="en">INFORMATION</span>
+            <h2 id="ev-info-heading" class="ev-info__title">開催情報</h2>
+            <dl class="ev-info__list">
+              {lines.length > 0 && (
+                <div>
+                  <dt>日時</dt>
+                  <dd>
+                    {lines.map((line) => (
+                      <span class="ev-info__line">{line}</span>
+                    ))}
+                  </dd>
+                </div>
+              )}
+              {event.venue && (
+                <div>
+                  <dt>会場</dt>
+                  <dd>
+                    <span class="ev-info__line">{event.venue}</span>
+                    {event.mapUrl && (
+                      <a class="ev-info__link" href={event.mapUrl} target="_blank" rel="noopener noreferrer">
+                        地図を見る<span class="visually-hidden">（新しいタブで開きます）</span>
+                      </a>
+                    )}
+                  </dd>
+                </div>
+              )}
+              {event.price && (
+                <div>
+                  <dt>参加費</dt>
+                  <dd>{event.price}</dd>
+                </div>
+              )}
+              {event.capacity && (
+                <div>
+                  <dt>定員</dt>
+                  <dd>{event.capacity}</dd>
+                </div>
+              )}
+              {event.notes && (
+                <div>
+                  <dt>備考</dt>
+                  <dd class="ev-info__pre">{event.notes}</dd>
+                </div>
+              )}
+              {event.benefits.length > 0 && (
+                <div>
+                  <dt>特典</dt>
+                  <dd>
+                    <ul class="ev-info__items">
+                      {event.benefits.map((item) => (
+                        <li>{item}</li>
+                      ))}
+                    </ul>
+                  </dd>
+                </div>
+              )}
+              {event.belongings.length > 0 && (
+                <div>
+                  <dt>持ち物</dt>
+                  <dd>
+                    <ul class="ev-info__items">
+                      {event.belongings.map((item) => (
+                        <li>{item}</li>
+                      ))}
+                    </ul>
+                  </dd>
+                </div>
+              )}
+              {(event.contact.phone || event.contact.email || event.contact.formUrl) && (
+                <div>
+                  <dt>お問い合わせ</dt>
+                  <dd>
+                    {event.contact.phone && (
+                      <a class="ev-info__line ev-info__link" href={`tel:${event.contact.phone.replace(/[^\d+]/g, '')}`}>
+                        電話 {event.contact.phone}
+                      </a>
+                    )}
+                    {event.contact.email && (
+                      <a class="ev-info__line ev-info__link" href={`mailto:${event.contact.email}`}>
+                        {event.contact.email}
+                      </a>
+                    )}
+                    {event.contact.formUrl && (
+                      <a class="ev-info__line ev-info__link" href={event.contact.formUrl} target="_blank" rel="noopener noreferrer">
+                        お問い合わせフォーム<span class="visually-hidden">（新しいタブで開きます）</span>
+                      </a>
+                    )}
+                  </dd>
+                </div>
+              )}
+              <div>
+                <dt>お申し込み</dt>
+                <dd class="ev-info__cta" data-event-cta={event.id} set:html={reservationHtml(reservation)} />
+              </div>
+            </dl>
+          </section>
+        )
+      }
+
+      <div class="ev-body">
+        {
+          event.summaryHtml && (
+            <section class="ev-section" aria-labelledby="ev-about-heading">
+              <h2 id="ev-about-heading" class="ev-section__title">イベントについて</h2>
+              <div class="wp-content" set:html={event.summaryHtml} />
+            </section>
+          )
+        }
+        {
+          event.detailHtml && (
+            <section class="ev-section" aria-labelledby="ev-detail-heading">
+              <h2 id="ev-detail-heading" class="ev-section__title">詳細</h2>
+              <div class="wp-content" set:html={event.detailHtml} />
+            </section>
+          )
+        }
+        {
+          (event.slotSchedules.length > 0 || event.timeSchedule.length > 0) && (
+            <section class="ev-section" aria-labelledby="ev-schedule-heading">
+              <h2 id="ev-schedule-heading" class="ev-section__title">タイムスケジュール</h2>
+              {(event.slotSchedules.length > 0 ? event.slotSchedules : [{ label: '', entries: event.timeSchedule }]).map((slot) => (
+                <div class="ev-schedule">
+                  {slot.label && <h3 class="ev-schedule__date">{slot.label}</h3>}
+                  <dl class="ev-schedule__list">
+                    {slot.entries.map((entry) => (
+                      <div>
+                        <dt>{entry.time}</dt>
+                        <dd>{entry.label}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              ))}
+            </section>
+          )
+        }
+        {
+          event.gallery.length > 0 && (
+            <section class="ev-section" aria-labelledby="ev-gallery-heading">
+              <h2 id="ev-gallery-heading" class="ev-section__title">ギャラリー</h2>
+              <ul class="ev-gallery">
+                {event.gallery.map((image) => (
+                  <li>
+                    <img
+                      src={image.src}
+                      srcset={image.srcSet ?? undefined}
+                      sizes={image.srcSet ? '(min-width: 1024px) 200px, 45vw' : undefined}
+                      width={image.width ?? undefined}
+                      height={image.height ?? undefined}
+                      alt={image.alt}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
+        {
+          event.artists.length > 0 && (
+            <section class="ev-section" aria-labelledby="ev-artist-heading">
+              <h2 id="ev-artist-heading" class="ev-section__title">作家プロフィール</h2>
+              {event.artists.map((artist) => (
+                <article class="ev-artist">
+                  {artist.image && (
+                    <img
+                      class="ev-artist__photo"
+                      src={artist.image.src}
+                      srcset={artist.image.srcSet ?? undefined}
+                      sizes={artist.image.srcSet ? '120px' : undefined}
+                      alt={artist.image.alt}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  )}
+                  <div class="ev-artist__body">
+                    <h3 class="ev-artist__name">{artist.name}</h3>
+                    {artist.jobTitle && <p class="ev-artist__role">{artist.jobTitle}</p>}
+                    {artist.profileHtml ? (
+                      <div class="wp-content ev-artist__text" set:html={artist.profileHtml} />
+                    ) : (
+                      artist.profileText && <p class="ev-artist__text ev-info__pre">{artist.profileText}</p>
+                    )}
+                    {artist.books.length > 0 && (
+                      <div class="ev-artist__books">
+                        <h4>関連書籍</h4>
+                        <ul>
+                          {artist.books.map((book) => (
+                            <li>
+                              {book.title}
+                              {book.publisher && <span>（{book.publisher}）</span>}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {(artist.website || artist.instagram) && (
+                      <p class="ev-artist__links">
+                        {artist.website && (
+                          <a href={artist.website} target="_blank" rel="noopener noreferrer">
+                            公式サイト<span class="visually-hidden">（新しいタブで開きます）</span>
+                          </a>
+                        )}
+                        {artist.instagram && (
+                          <a href={artist.instagram} target="_blank" rel="noopener noreferrer">
+                            Instagram<span class="visually-hidden">（新しいタブで開きます）</span>
+                          </a>
+                        )}
+                      </p>
+                    )}
+                    {artist.thumbnails.length > 0 && (
+                      <ul class="ev-artist__works">
+                        {artist.thumbnails.map((image) => (
+                          <li>
+                            <img
+                              src={image.src}
+                              srcset={image.srcSet ?? undefined}
+                              sizes={image.srcSet ? '96px' : undefined}
+                              alt={image.alt}
+                              loading="lazy"
+                              decoding="async"
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </section>
+          )
+        }
+      </div>
+    </div>
+
+    {
+      related.length > 0 && (
+        <section class="ev-others" aria-labelledby="ev-others-heading">
+          <div class="ev-others__heading">
+            <h2 id="ev-others-heading">ほかのイベント</h2>
+            <a class="more-link" href="/event">
+              イベント一覧へ　→
+            </a>
+          </div>
+          <ul class="ev-list ev-list--related">
+            {related.map((item) => (
+              <li>
+                <EventCard event={item} now={now} sizes="(min-width: 1024px) 340px, (min-width: 600px) 45vw, 100vw" />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </div>
+  <EventRefresh events={[event, ...related]} />
+</BaseLayout>
