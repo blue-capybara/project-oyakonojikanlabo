@@ -12,6 +12,10 @@ export const TITLE_SUFFIX = `｜${PUBLISHER_NAME}`;
 export const GTM_ID = 'GTM-WZ6QF8Z3';
 export const LINE_URL = 'https://lin.ee/xbkG0G2';
 export const SHOP_URL = 'https://shop.oyakonojikanlabo.jp/';
+/** 親子の時間研究所の商品・活動の紹介（別管理の公開物 /oyako-brands/。このリポジトリからは内容を変更しません） */
+export const LABO_PATH = '/oyako-brands/';
+/** 「絵本のような暮らし」の実店舗 PICO（現行Reactのページ） */
+export const PICO_PATH = '/pico';
 /** 特集・連載の一覧（2ページ目以降は /features/page/<n>） */
 export const FEATURES_PATH = '/features';
 /** 運営会社。詳しい会社情報は企業サイトの会社案内へ誘導し、このサイトには複製しません */
@@ -64,7 +68,7 @@ export const MAIN_NAV: NavItem[] = [
 
 export const FOOTER_NAV: NavItem[] = [
   { label: '運営者情報', href: '/about' },
-  { label: '親子の時間研究所のブランド', href: '/oyako-brands/' },
+  { label: '親子の時間研究所について', href: LABO_PATH },
   { label: 'プライバシーポリシー', href: '/privacy-policy' },
   { label: '特定商取引法に基づく表記', href: '/notationbased' },
   { label: 'お問い合わせ', href: CONTACT_PATH },

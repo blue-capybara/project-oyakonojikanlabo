@@ -1,5 +1,5 @@
 ---
-import { MAIN_NAV, PROVISIONAL, PUBLISHER_NAME, SEARCH_PATH } from '../config/site';
+import { MAIN_NAV, PROVISIONAL, SEARCH_PATH } from '../config/site';
 
 interface Props {
   variant?: 'default' | 'overlay';
@@ -30,9 +30,7 @@ const isCurrent = (href: string) => !!currentPath && href !== '/' && currentPath
           <img class="site-header__logo" src="/logo-color.webp" alt={brandName} width="408" height="81" />
         )
       }
-      <div class="site-header__presented">
-        {variant === 'overlay' ? PROVISIONAL.tagline : `Presented by ${PUBLISHER_NAME}`}
-      </div>
+      {variant === 'overlay' && <div class="site-header__presented">{PROVISIONAL.tagline}</div>}
     </a>
     <a class="site-header__search" href={SEARCH_PATH}>
       <span class="search-icon" aria-hidden="true"></span>

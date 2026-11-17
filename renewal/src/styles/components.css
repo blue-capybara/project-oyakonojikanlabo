@@ -230,12 +230,12 @@
   .site-header__bar {
     display: block;
     position: relative;
-    padding: 30px var(--gutter) 0;
+    /* ロゴの下にあった「Presented by」の行を外したため、上の余白を詰めて上下の釣り合いを取ります */
+    padding: 28px var(--gutter) 0;
     text-align: center;
   }
   .site-header__logo {
     height: 30px;
-    margin-top: 10px;
   }
   .site-header__presented {
     margin-top: 7px;
@@ -245,7 +245,7 @@
   .site-header__search {
     position: absolute;
     right: var(--gutter);
-    top: 34px;
+    top: 21px;
   }
   .site-header__search-label {
     display: inline;
@@ -348,12 +348,6 @@
   height: 22px;
   width: auto;
   margin: 0 auto;
-}
-.site-footer__presented {
-  margin-top: 8px;
-  font: 500 8.5px/1.6 var(--font-sans);
-  letter-spacing: 0.2em;
-  color: var(--color-ink-mute);
 }
 .site-footer__nav {
   display: flex;

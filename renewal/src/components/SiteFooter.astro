@@ -1,5 +1,5 @@
 ---
-import { FOOTER_NAV, PUBLISHER_NAME } from '../config/site';
+import { FOOTER_NAV } from '../config/site';
 
 interface Props {
   brandName: string;
@@ -10,7 +10,6 @@ const { brandName } = Astro.props;
 
 <footer class="site-footer">
   <a href="/"><img class="site-footer__logo" src="/logo-color.webp" alt={brandName} width="408" height="81" loading="lazy" /></a>
-  <div class="site-footer__presented">Presented by {PUBLISHER_NAME}</div>
   <ul class="site-footer__nav" aria-label="サイト情報">
     {FOOTER_NAV.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
   </ul>

@@ -270,12 +270,6 @@
   font: 400 14px/2 var(--font-sans);
   color: var(--color-ink-sub);
 }
-.about-band__presented {
-  margin-top: 14px;
-  font: 400 10px/1.6 var(--font-latin);
-  letter-spacing: 0.14em;
-  color: var(--color-ink-mute);
-}
 .about-band .button-line {
   justify-self: start;
   font-size: 13px;
@@ -644,42 +638,85 @@
   }
 }
 
-.brands {
+/* ===== トップ末尾の案内（PICO・親子の時間研究所） =====
+   実店舗への案内と、並行する商品・活動への案内の2枚。傘下関係を示す見出しや図は付けません。
+   hover はリンク文言の下線だけにし、画像の拡大や寸法の変化はしません。 */
+.guide-cards {
   display: grid;
-  gap: 28px;
+  gap: 24px;
   margin: 0;
   padding: 44px 0 0;
   border-top: 1px solid var(--color-line);
   list-style: none;
 }
-.brands__name {
+.guide-card,
+.guide-card:hover {
+  color: var(--color-ink);
+}
+.guide-card {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  font: 700 14px/1.6 var(--font-sans);
+  flex-direction: column;
+  height: 100%;
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+}
+.guide-card__image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+.guide-card__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 22px 20px 24px;
+  font-family: var(--font-sans);
+}
+.guide-card__eyebrow {
+  font: 700 11px/1.6 var(--font-sans);
+  letter-spacing: 0.2em;
+  color: var(--color-gold-deep);
+}
+.guide-card__title {
+  margin: 6px 0 0;
+  font: 700 20px/1.5 var(--font-sans);
+  letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+  word-break: auto-phrase;
+}
+.guide-card__text {
+  display: block;
+  margin-top: 12px;
+  font: 400 14px/1.9 var(--font-sans);
+  color: var(--color-ink-sub);
+  word-break: auto-phrase;
+}
+.guide-card__text > span {
+  display: block;
+}
+.guide-card__more {
+  margin-top: auto;
+  padding-top: 18px;
+  font: 500 13px/1.6 var(--font-sans);
   letter-spacing: 0.12em;
+  color: var(--color-link);
 }
-.brands__name::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--dot, var(--color-pink));
-}
-.brands p {
-  margin: 12px 0 0;
-  font: 400 12.5px/1.9 var(--font-sans);
-  color: var(--color-ink-mute);
+.guide-card:hover .guide-card__more {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 @media (min-width: 768px) {
-  .brands {
+  .guide-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 32px 40px;
+    gap: 32px;
   }
-}
-@media (min-width: 1100px) {
-  .brands {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  .guide-card__body {
+    padding: 26px 28px 28px;
+  }
+  .guide-card__title {
+    font-size: 22px;
   }
 }
 

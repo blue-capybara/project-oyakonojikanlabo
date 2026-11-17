@@ -44,6 +44,19 @@ test('記事ページの初期HTMLにtitle・canonical・OGP・JSON-LD・本文�
   }
 });
 
+test('トップ末尾はPICO→親子の時間研究所の2枚の案内で、「Presented by」の表記を出さない', { skip }, () => {
+  const top = read('index.html');
+  const cards = [...top.matchAll(/<a class="guide-card" href="([^"]+)"[\s\S]*?<h2 class="guide-card__title"[^>]*>([^<]+)<\/h2>/g)].map((m) => [m[2], m[1]]);
+  assert.deepEqual(cards, [
+    ['PICO', '/pico'],
+    ['親子の時間研究所', '/oyako-brands/'],
+  ]);
+  assert.match(top, /<a href="\/oyako-brands\/">親子の時間研究所について<\/a>/);
+  for (const file of ['index.html', 'post-pages/concept.html', 'post-pages/about.html', 'list-pages/event.html']) {
+    assert.doesNotMatch(read(file), /Presented by/, file);
+  }
+});
+
 test('イベント一覧・詳細を現行と同じURLで出力し、原本の仮の要素を含めない', { skip }, () => {
   const list = read('list-pages/event.html');
   assert.ok(list.includes('<link rel="canonical" href="https://oyakonojikanlabo.jp/event">'));

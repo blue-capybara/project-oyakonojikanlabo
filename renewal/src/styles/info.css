@@ -402,13 +402,8 @@
   letter-spacing: 0.26em;
   color: var(--color-link);
 }
-.concept-org__title {
-  margin: 8px 0 0;
-  font: 700 15px/1.6 var(--font-sans);
-  letter-spacing: 0.08em;
-}
 .concept-org__text {
-  margin: 6px 0 0;
+  margin: 8px 0 0;
   font: 400 14px/1.9 var(--font-sans);
   color: var(--color-ink-sub);
   text-wrap: pretty;

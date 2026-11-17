@@ -13,7 +13,7 @@
 import { getImage, Image } from 'astro:assets';
 import '../styles/info.css';
 import LineCta from '../components/LineCta.astro';
-import { PUBLISHER_NAME, SHOP_URL, TITLE_SUFFIX, absoluteUrl } from '../config/site';
+import { SHOP_URL, TITLE_SUFFIX, absoluteUrl } from '../config/site';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import gift from '../assets/concept/gift-nenaiko.webp';
 import covers from '../assets/concept/kodomonotomo-covers.jpg';
@@ -157,7 +157,6 @@ const entries = [
     <section class="concept-section container" aria-labelledby="concept-org-title">
       <div class="concept-org">
         <h2 id="concept-org-title" class="concept-org__label">運営について</h2>
-        <p class="concept-org__title">Presented by {PUBLISHER_NAME}</p>
         <p class="concept-org__text">運営会社やお問い合わせ先は、<a href="/about">運営者情報</a>にまとめています。</p>
       </div>
     </section>
