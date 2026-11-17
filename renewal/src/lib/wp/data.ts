@@ -54,9 +54,11 @@ const SERIES_QUERY = `
   }
 `;
 
+// トップで表示する件数（pages/index.astro）とは別に、特集・連載の一覧（/features）のため全件をページ送りで取得します
 const FEATURES_QUERY = `
-  query RenewalFeatures {
-    features(first: 10) {
+  query RenewalFeatures($after: String, $first: Int!) {
+    features(first: $first, after: $after) {
+      pageInfo { hasNextPage endCursor }
       nodes {
         id title date
         featureSettings {
@@ -164,8 +166,16 @@ const normalizeSlug = (value: unknown) => {
     return '';
   }
 };
-/** 出力ファイル名・Astro版の固定ページ（/concept）と衝突する名前は記事として扱いません。 */
-const OUTPUT_RESERVED = new Set(['index', '404', 'sitemap', 'robots', 'review', 'concept']);
+/** 出力ファイル名・Astro版の固定ページや一覧（/concept・/features）と衝突する名前は記事として扱いません。 */
+const OUTPUT_RESERVED = new Set([
+  'index',
+  '404',
+  'sitemap',
+  'robots',
+  'review',
+  'concept',
+  'features',
+]);
 const isSafeSlug = (slug: string) =>
   slug !== '' && slug !== '.' && slug !== '..' && !/[/\\\0]/.test(slug);
 
@@ -246,11 +256,12 @@ export const getSnapshot = () => {
     ]);
     const publicPosts = rawPosts.filter((post) => {
       const slug = normalizeSlug(post.slug);
-      return (
-        isSafeSlug(slug) &&
-        !RESERVED_SINGLE_SEGMENT_PATHS.has(slug.toLowerCase()) &&
-        !OUTPUT_RESERVED.has(slug.toLowerCase())
-      );
+      if (OUTPUT_RESERVED.has(slug.toLowerCase())) {
+        // 黙って消えないよう、ビルドのログに残します（slugを変えれば記事として出力されます）
+        console.warn(`[wp] 記事「${slug}」は固定ページ・一覧のURLと重なるため出力しません`);
+        return false;
+      }
+      return isSafeSlug(slug) && !RESERVED_SINGLE_SEGMENT_PATHS.has(slug.toLowerCase());
     });
     const series = normalizeSeries(rawSeries, publicPosts);
     const posts = attachSeriesNavigation(publicPosts, series);
@@ -266,20 +277,24 @@ export const getSnapshot = () => {
   return snapshotPromise;
 };
 
-export const getFeatures = async (): Promise<FeatureEntry[]> => {
-  const [{ articles, series }, data] = await Promise.all([
+let featuresPromise: Promise<FeatureEntry[]> | undefined;
+/** トップの特集欄と /features で共用します（1回のビルドで1度だけ取得）。表示件数は各ページで決めます。 */
+export const getFeatures = () => {
+  featuresPromise ??= loadFeatures();
+  return featuresPromise;
+};
+
+const loadFeatures = async (): Promise<FeatureEntry[]> => {
+  const [{ articles, series }, nodes] = await Promise.all([
     getSnapshot(),
-    fetchGraphQL<{
-      features: {
-        nodes: Array<{
-          id: string;
-          featureSettings?: { relatedPost?: { nodes?: Array<{ databaseId?: number }> } };
-        }>;
-      };
-    }>(FEATURES_QUERY, {}),
+    fetchAll<{
+      id: string;
+      featureSettings?: { relatedPost?: { nodes?: Array<{ databaseId?: number }> } };
+    }>(FEATURES_QUERY, 'features'),
   ]);
   const byId = new Map(articles.map((article) => [article.databaseId, article]));
-  const features = data.features.nodes.flatMap((feature) => {
+  // 公開記事に結びつかない特集（未公開・参照先なし）は表示しません
+  const features = nodes.flatMap((feature) => {
     const article = byId.get(feature.featureSettings?.relatedPost?.nodes?.[0]?.databaseId ?? -1);
     return article ? [{ id: feature.id, article }] : [];
   });

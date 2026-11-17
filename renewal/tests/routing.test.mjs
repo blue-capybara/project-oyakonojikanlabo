@@ -16,6 +16,8 @@ test('Astroの出力を現行の配信構成へ並べ替える', () => {
       'archive.html',
       'archive/page/17.html',
       'search.html',
+      'features.html',
+      'features/page/2.html',
       'preview.html',
       'sitemap.xml',
       'robots.txt',
@@ -30,6 +32,8 @@ test('Astroの出力を現行の配信構成へ並べ替える', () => {
       ['archive.html', 'list-pages/archive.html'],
       ['archive/page/17.html', 'list-pages/archive/page/17.html'],
       ['search.html', 'list-pages/search.html'],
+      ['features.html', 'list-pages/features.html'],
+      ['features/page/2.html', 'list-pages/features/page/2.html'],
       ['preview.html', 'preview/index.html'],
     ],
   );
@@ -45,6 +49,8 @@ test('公開URLから配信ファイルを決める（.htaccess と同じ対応�
   assert.equal(resolvePublicPath('/archive/page/3'), 'list-pages/archive/page/3.html');
   assert.equal(resolvePublicPath('/search'), 'list-pages/search.html');
   assert.equal(resolvePublicPath('/search/page/2'), 'search/page/2');
+  assert.equal(resolvePublicPath('/features'), 'list-pages/features.html');
+  assert.equal(resolvePublicPath('/features/page/2'), 'list-pages/features/page/2.html');
   assert.equal(resolvePublicPath('/preview/'), 'preview/index.html');
   assert.equal(resolvePublicPath('/preview'), 'preview/index.html');
   assert.equal(

@@ -12,6 +12,8 @@ export const TITLE_SUFFIX = `｜${PUBLISHER_NAME}`;
 export const GTM_ID = 'GTM-WZ6QF8Z3';
 export const LINE_URL = 'https://lin.ee/xbkG0G2';
 export const SHOP_URL = 'https://shop.oyakonojikanlabo.jp/';
+/** 特集・連載の一覧（2ページ目以降は /features/page/<n>） */
+export const FEATURES_PATH = '/features';
 /** 運営会社。詳しい会社情報は企業サイトの会社案内へ誘導し、このサイトには複製しません */
 export const OPERATOR_NAME = '株式会社ライブエンタープライズ';
 export const COMPANY_PROFILE_URL = 'https://liveenterprise.jp/company-profile';
@@ -52,8 +54,7 @@ export interface NavItem {
 }
 
 export const MAIN_NAV: NavItem[] = [
-  // 特集一覧のURLは未確定。トップの特集欄へ仮で誘導します。
-  { label: '特集・連載', href: '/#feature', provisional: true },
+  { label: '特集・連載', href: FEATURES_PATH },
   { label: '読み物', href: '/archive' },
   { label: '絵本と暮らしの道具', href: SHOP_URL, external: true },
   { label: 'イベント', href: '/event' },

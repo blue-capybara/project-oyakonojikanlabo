@@ -4,7 +4,7 @@
  * 現在確認できるページと、トップ・ヘッダー・フッターのリンクの状態をまとめます。
  */
 import { IS_PRODUCTION, SITE_ENV } from '../../config/env';
-import { COMPANY_PROFILE_URL, CONTACT_PATH, FOOTER_NAV, GOODS_COLLECTION, LINE_URL, MAIN_NAV, SEARCH_PATH, SHOP_URL, TITLE_SUFFIX, postPath, seriesPath } from '../../config/site';
+import { COMPANY_PROFILE_URL, CONTACT_PATH, FEATURES_PATH, FOOTER_NAV, GOODS_COLLECTION, LINE_URL, MAIN_NAV, SEARCH_PATH, SHOP_URL, TITLE_SUFFIX, postPath, seriesPath } from '../../config/site';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { formatDotDate } from '../../lib/content/text';
 import { ROUTE_RULES, STATUS_LABELS, classifyPath, type RouteStatus } from '../../lib/review/routes';
@@ -19,6 +19,7 @@ const implemented = new Set([
   '/',
   '/concept',
   '/about',
+  FEATURES_PATH,
   ...articles.map((article) => decodeURIComponent(postPath(article.slug))),
   ...series.map((item) => decodeURIComponent(seriesPath(item.slug))),
 ]);
@@ -60,6 +61,7 @@ const linkRows: LinkRow[] = [
   ...FOOTER_NAV.map((item) => row('フッター', item.label, item.href)),
   row('トップ', 'ヒーロー・特集・連載・読み物のカード', '/<記事のslug>'),
   row('トップ', '特集・連載の連載カード（掲載指定のある連載）', '/series/<slug>'),
+  row('トップ', 'すべての特集・連載を見る　→', FEATURES_PATH),
   row('トップ', 'この場所について　→', '/concept'),
   row('この場所について', '運営者情報（運営についての本文）', '/about'),
   row('この場所について', '会社案内を見る', COMPANY_PROFILE_URL),
@@ -97,6 +99,7 @@ const sortedArticles = [...articles].sort((a, b) => (b.date ?? '').localeCompare
     <section class="review-section" aria-labelledby="review-pages">
       <h2 id="review-pages">確認できるページ</h2>
       <ul class="review-list">
+        <li><a href="/features">特集・連載</a><span>トップの特集欄と同じ掲載対象の全件（掲載指定のある連載と、CMSの特集）。12件を超えると /features/page/n に分割</span></li>
         <li><a href="/concept">この場所について</a><span>ブランドの考え方（デザイン原本 about.html）。「運営について」の写真枠は素材未確定のため写真なし</span></li>
         <li><a href="/about">運営者情報</a><span>サイト・親子の時間研究所・運営会社の関係。会社の詳細は企業サイトの会社案内へ</span></li>
         <li><a href="/">トップ</a><span>特集・読み物・イベント・絵本と暮らしの道具（Shopify）は実データ。気になることから探す（WordPressのタグ）も実データ。号数は仮データ</span></li>

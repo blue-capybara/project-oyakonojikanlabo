@@ -58,6 +58,17 @@ test('固定ページ（この場所について・運営者情報）に固有�
   }
 });
 
+test('特集・連載の一覧（/features）を配信用の配置に出力し、各ページ自身をcanonicalにする', { skip }, () => {
+  const html = read('list-pages/features.html');
+  assert.ok(html.includes('<link rel="canonical" href="https://oyakonojikanlabo.jp/features">'));
+  assert.match(html, /<h1 class="listing__title">特集・連載<\/h1>/);
+  assert.ok(!existsSync(path.join(DIST, 'list-pages/features/page/1.html')), '1ページ目は /features のみ');
+  for (const file of existsSync(path.join(DIST, 'list-pages/features/page')) ? readdirSync(path.join(DIST, 'list-pages/features/page')) : []) {
+    const page = file.replace(/\.html$/, '');
+    assert.ok(read(`list-pages/features/page/${file}`).includes(`href="https://oyakonojikanlabo.jp/features/page/${page}"`), file);
+  }
+});
+
 test('連載ページにCreativeWorkSeriesと各回のリンクが含まれる', { skip }, () => {
   const html = read('series-pages/toyotakazuhiko.html');
   assert.ok(html.includes('<link rel="canonical" href="https://oyakonojikanlabo.jp/series/toyotakazuhiko">'));

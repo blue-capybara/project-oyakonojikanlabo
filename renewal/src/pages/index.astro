@@ -2,7 +2,7 @@
 import '../styles/top.css';
 import ArticleCard from '../components/ArticleCard.astro';
 import { IS_PRODUCTION } from '../config/env';
-import { GOODS_COLLECTION, LINE_URL, PROVISIONAL, PUBLISHER_NAME, TOP_KEYWORD_TAGS, postPath, tagPath } from '../config/site';
+import { FEATURES_PATH, GOODS_COLLECTION, LINE_URL, PROVISIONAL, PUBLISHER_NAME, TOP_KEYWORD_TAGS, postPath, tagPath } from '../config/site';
 import { ABOUT_COPY, BRANDS } from '../data/provisional';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { eventBadge, eventDateLabel, isPastEvent } from '../lib/content/events';
@@ -87,8 +87,8 @@ const badgeClass = { green: 'pill--green', pink: 'pill--pink', outline: 'pill--o
               <span class="button-line">この頁をひらく　→</span>
             </div>
           </a>
-          {subFeatures.length > 0 && (
-            <div class="feature-subs-row">
+          <div class="feature-subs-row">
+            {subFeatures.length > 0 && (
               <ul class="feature-subs">
                 {subFeatures.slice(0, 2).map((feature, index) => (
                   <li>
@@ -106,8 +106,11 @@ const badgeClass = { green: 'pill--green', pink: 'pill--pink', outline: 'pill--o
                   </li>
                 ))}
               </ul>
+            )}
+            <div class="feature-more">
+              <a class="more-link" href={FEATURES_PATH}>すべての特集・連載を見る　→</a>
             </div>
-          )}
+          </div>
         </section>
       )
     }

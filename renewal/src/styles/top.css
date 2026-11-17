@@ -233,7 +233,12 @@
     grid-template-columns: 180px minmax(0, 1fr);
     gap: 20px;
   }
+  .feature-subs {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
   .feature-more {
+    flex: none;
     margin: 0 0 0 auto;
   }
 }

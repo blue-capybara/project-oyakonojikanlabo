@@ -107,7 +107,7 @@ const main = async () => {
         return {
           // 未実装の例：イベント一覧（読み物一覧 /archive は実装済み）
           unimplemented: [status('#site-nav a[href="/event"]'), badge('#site-nav a[href="/event"]')],
-          feature: [status('#site-nav a[href="/#feature"]'), badge('#site-nav a[href="/#feature"]')],
+          feature: [status('#site-nav a[href="/features"]'), badge('#site-nav a[href="/features"]')],
           logo: [status('.site-header__brand'), badge('.site-header__brand')],
           brands: [status('.site-footer a[href="/oyako-brands/"]'), badge('.site-footer a[href="/oyako-brands/"]')],
           card: [status('.article-card'), badge('.article-card')],
@@ -117,7 +117,8 @@ const main = async () => {
       });
       const label = base === DIST ? 'ビルド結果' : '開発サーバー';
       record(`${label}：未実装のリンクに「未実装」の印`, marks.unimplemented[0] === 'unimplemented' && marks.unimplemented[1] === '未実装', JSON.stringify(marks.unimplemented));
-      record(`${label}：仮の移動先に「URL未確定」の印`, marks.feature[0] === 'undecided' && marks.feature[1] === 'URL未確定', JSON.stringify(marks.feature));
+      // 「URL未確定」の判定は tests/reviewRoutes.test.ts で確認します（ナビの仮リンクは特集・連載の一覧の実装で解消）
+      record(`${label}：特集・連載の一覧へのリンクは実装済み（印なし）`, marks.feature[0] === 'implemented' && !marks.feature[1], JSON.stringify(marks.feature));
       record(`${label}：別管理のリンクに「別管理」の印`, marks.brands[1] === '別管理', JSON.stringify(marks.brands));
       record(`${label}：実装済みのリンクには印を付けない`, marks.logo[0] === 'implemented' && !marks.logo[1] && marks.card[0] === 'implemented' && !marks.card[1]);
       record(`${label}：外部リンクは対象外・確認用一覧への入口あり`, marks.external === false && marks.entry);

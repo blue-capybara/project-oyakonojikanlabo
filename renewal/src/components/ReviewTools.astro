@@ -5,12 +5,12 @@
  * - 画面の隅に確認用一覧（/review/）への入口を置く
  * - 404画面で、そのURLの状態を説明する
  */
-import { postPath, seriesPath, tagPath } from '../config/site';
+import { FEATURES_PATH, postPath, seriesPath, tagPath } from '../config/site';
 import { listPagePath, paginate } from '../lib/content/listing';
 import { collectTags } from '../lib/content/tags';
-import { getSnapshot } from '../lib/wp/data';
+import { getFeatures, getSnapshot } from '../lib/wp/data';
 
-const { articles, series } = await getSnapshot();
+const [{ articles, series }, features] = await Promise.all([getSnapshot(), getFeatures()]);
 // 実装済みページのパス（復号済み・末尾スラッシュなし）。確認環境のHTMLにだけ埋め込みます。
 const implemented = [
   '/',
@@ -20,6 +20,8 @@ const implemented = [
   ...series.map((item) => decodeURIComponent(seriesPath(item.slug))),
   '/search',
   '/concept',
+  // 0件でも1ページ目は生成します（pages/features/[...page].astro）
+  ...(features.length > 0 ? paginate(features) : [{ page: 1 }]).map(({ page }) => listPagePath(FEATURES_PATH, page)),
   '/about',
   ...paginate(articles).map(({ page }) => listPagePath('/archive', page)),
   ...collectTags(articles).flatMap((tag) =>
