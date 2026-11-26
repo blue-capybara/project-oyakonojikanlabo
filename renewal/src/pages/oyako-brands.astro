@@ -13,7 +13,7 @@
  */
 import '../styles/places.css';
 import { Image } from 'astro:assets';
-import { LABO_PATH, TITLE_SUFFIX } from '../config/site';
+import { LABO_PATH, TITLE_SUFFIX, absoluteUrl } from '../config/site';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import zukan from '../assets/labo/sawareru-zukan.jpg';
 import osora from '../assets/labo/osora-no-ehon.webp';
@@ -140,7 +140,7 @@ const lead = '親子で楽しむものづくりから、書店での絵本グッ
   ogTitle="親子の時間研究所について"
   description={lead}
   canonicalPath={LABO_PATH}
-  image={tsumiki.src}
+  image={absoluteUrl(tsumiki.src)}
   currentPath={LABO_PATH}
 >
   <div class="container place labo">

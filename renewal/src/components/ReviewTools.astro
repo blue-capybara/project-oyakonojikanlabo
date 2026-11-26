@@ -1,6 +1,6 @@
 ---
 /**
- * 確認環境（local・review）専用の表示。BaseLayout が production 以外のときだけ描画します。
+ * ローカル（local）専用の表示。BaseLayout が SHOW_REVIEW_MARKS のときだけ描画します（確認サイト・本番には出しません）。
  * - リンクに「未実装」「URL未確定」などの印を付ける（client/reviewMarks.ts）
  * - 画面の隅に確認用一覧（/review/）への入口を置く
  * - 404画面で、そのURLの状態を説明する
@@ -24,6 +24,9 @@ const implemented = [
   ...(features.length > 0 ? paginate(features) : [{ page: 1 }]).map(({ page }) => listPagePath(FEATURES_PATH, page)),
   '/about',
   '/pico',
+  '/privacy-policy',
+  '/notationbased',
+  '/contact',
   // Astro版は実装済み。本番の /oyako-brands/ は公開時の切り替えまで別管理のページのまま（release-plan.md）
   '/oyako-brands',
   '/event',

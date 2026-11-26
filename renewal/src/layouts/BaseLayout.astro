@@ -6,7 +6,7 @@ import '../styles/article.css';
 import ReviewTools from '../components/ReviewTools.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
-import { IS_PRODUCTION } from '../config/env';
+import { IS_PRODUCTION, SHOW_REVIEW_MARKS } from '../config/env';
 import { GTM_ID, PROVISIONAL, PUBLISHER_NAME, absoluteUrl } from '../config/site';
 import { serializeJsonLd } from '../lib/content/text';
 
@@ -119,8 +119,8 @@ const canonical = canonicalPath ? absoluteUrl(canonicalPath) : null;
       <slot />
     </main>
     <SiteFooter brandName={PROVISIONAL.brandName} />
-    {/* 確認環境だけの表示（リンクの状態・確認用一覧への入口）。本番には出しません。 */}
-    {!IS_PRODUCTION && <ReviewTools />}
+    {/* ローカルだけの表示（リンクの状態・確認用一覧への入口）。確認サイト・本番には出しません。 */}
+    {SHOW_REVIEW_MARKS && <ReviewTools />}
     <script>
       import { initSite } from '../client/site';
       initSite();

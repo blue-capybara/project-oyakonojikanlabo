@@ -623,4 +623,35 @@ export const getEvents = () => {
 };
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
+export interface WpPage {
+  title: string;
+  /** 現行（StaticWpPage）と同じく、公開日を表示します */
+  date: string | null;
+  /** サイト内リンクは公開URLへ付け替え済み */
+  contentHtml: string;
+}
+
+const PAGE_QUERY = `
+  query RenewalPage($uri: ID!) {
+    page(id: $uri, idType: URI) { title date content }
+  }
+`;
+
+/**
+ * WordPressの固定ページ（現行の StaticWpPage と同じ取得元）。法務文書などは原稿を複製せず、ビルド時にここから取得します。
+ * 見つからない・本文が空のときは、内容が欠けたページを出さないようビルドを止めます。
+ */
+export const getPage = async (uri: string): Promise<WpPage> => {
+  const { page } = await fetchGraphQL<{
+    page: { title?: string | null; date?: string | null; content?: string | null } | null;
+  }>(PAGE_QUERY, { uri });
+  if (!page?.title || !page.content?.trim())
+    throw new Error(`WordPressの固定ページ ${uri} を取得できませんでした。ビルドを中止します。`);
+  return {
+    title: page.title,
+    date: page.date ?? null,
+    contentHtml: rewriteInternalLinks(page.content),
+  };
+};
+
 export { postPath, seriesPath };

@@ -16,6 +16,8 @@
  *   /event/<slug>        pages/event/[slug].astro   event/<slug>.html    event-pages/<slug>.html（/event/<slug>/reserve は現行Reactのまま）
  *   /concept・/about     pages/concept.astro 等     concept.html 等      post-pages/concept.html 等（記事と同じ配信ルールで届く）
  *   /pico                pages/pico.astro           pico.html            post-pages/pico.html（同上）
+ *   /contact・/privacy-policy・/notationbased
+ *                        pages/contact.astro 等     contact.html 等      post-pages/contact.html 等（同上。現行の .htaccess でもReactのルートより先に一致）
  *   /oyako-brands/       pages/oyako-brands.astro   oyako-brands.html    post-pages/oyako-brands.html（公開時に .htaccess の別管理の除外を切り替える）
  *   /preview/            pages/preview.astro        preview.html         preview/index.html
  *   /review/（確認用）    pages/review/[...page].astro review.html         review/index.html（production では生成しない）

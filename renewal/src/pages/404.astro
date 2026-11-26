@@ -1,5 +1,5 @@
 ---
-import { IS_PRODUCTION } from '../config/env';
+import { SHOW_REVIEW_MARKS } from '../config/env';
 import { TITLE_SUFFIX } from '../config/site';
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
@@ -9,7 +9,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     <div class="eyebrow">NOT FOUND</div>
     <h1>ページが見つかりません</h1>
     <p>お探しのページは移動または削除された可能性があります。</p>
-    {!IS_PRODUCTION && <p id="review-404-note" class="review-note" hidden></p>}
+    {SHOW_REVIEW_MARKS && <p id="review-404-note" class="review-note" hidden></p>}
     <p><a class="button-line" href="/">トップへ戻る　→</a></p>
   </div>
 </BaseLayout>

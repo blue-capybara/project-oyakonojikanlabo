@@ -11,7 +11,7 @@ import '../styles/places.css';
 import { Image } from 'astro:assets';
 import EventCard from '../components/EventCard.astro';
 import EventRefresh from '../components/EventRefresh.astro';
-import { PICO_EVENTS_PATH, PROVISIONAL, TITLE_SUFFIX } from '../config/site';
+import { PICO_EVENTS_PATH, PROVISIONAL, TITLE_SUFFIX, absoluteUrl } from '../config/site';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { eventStatus } from '../lib/content/events';
 import { getEvents } from '../lib/wp/data';
@@ -37,7 +37,7 @@ const photos = [
 const description = `「${PROVISIONAL.brandName}」の実店舗、カルチャー＆ブックカフェ PICO（大阪府豊中市）の紹介です。店内のようす、イベント、店舗情報とアクセスをご案内します。`;
 ---
 
-<BaseLayout title={`PICO${TITLE_SUFFIX}`} ogTitle="PICO" description={description} canonicalPath="/pico" image={shelves.src} currentPath="/pico">
+<BaseLayout title={`PICO${TITLE_SUFFIX}`} ogTitle="PICO" description={description} canonicalPath="/pico" image={absoluteUrl(shelves.src)} currentPath="/pico">
   <div class="container place">
     <nav class="breadcrumb" aria-label="パンくず">
       <a href="/">トップ</a>

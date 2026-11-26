@@ -3,7 +3,7 @@
  * 確認用一覧（/review/）。確認環境（local・review）だけで生成し、production では生成しません。
  * 現在確認できるページと、トップ・ヘッダー・フッターのリンクの状態をまとめます。
  */
-import { IS_PRODUCTION, SITE_ENV } from '../../config/env';
+import { IS_PRODUCTION, SHOW_REVIEW_MARKS, SITE_ENV } from '../../config/env';
 import { COMPANY_PROFILE_URL, CONTACT_PATH, FEATURES_PATH, FOOTER_NAV, GOODS_COLLECTION, LINE_URL, MAIN_NAV, SEARCH_PATH, SHOP_URL, TITLE_SUFFIX, postPath, seriesPath } from '../../config/site';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { formatDotDate } from '../../lib/content/text';
@@ -20,6 +20,9 @@ const implemented = new Set([
   '/concept',
   '/about',
   '/pico',
+  '/privacy-policy',
+  '/notationbased',
+  CONTACT_PATH,
   '/oyako-brands',
   FEATURES_PATH,
   '/event',
@@ -74,6 +77,9 @@ const linkRows: LinkRow[] = [
   row('運営者情報', '会社案内', COMPANY_PROFILE_URL),
   row('運営者情報', 'お問い合わせフォーム', CONTACT_PATH),
   row('運営者情報', 'この場所について', '/concept'),
+  row('プライバシーポリシー', '本文「こちらのフォームからお問い合わせください」', '/contact/'),
+  row('特定商取引法に基づく表記', '本文「ご連絡、お問い合わせはこちらからお願いします」', CONTACT_PATH),
+  row('お問い合わせ', 'プライバシーポリシー（同意欄。新しいタブ）', '/privacy-policy'),
   row('トップ', 'すべての読み物　→', '/archive'),
   row('トップ', '絵本と暮らしの道具の商品・すべての商品を見る', `${SHOP_URL}collections/${GOODS_COLLECTION}`),
   row('トップ', 'イベントのカード', eventSample ? eventSample.path : '/event/<slug>'),
@@ -112,7 +118,9 @@ const sortedArticles = [...articles].sort((a, b) => (b.date ?? '').localeCompare
       <h1>確認用一覧</h1>
       <p>
         リニューアル版で現在確認できるページと、リンクの状態の一覧です。確認環境（{SITE_ENV}）だけに表示され、本番には出ません。
-        未実装・未確定のリンクには、ページ上で点線の枠と「未実装」などの印を付けています。
+        {SHOW_REVIEW_MARKS
+          ? '未実装・未確定のリンクには、ページ上で点線の枠と「未実装」などの印を付けています。'
+          : 'この環境では、公開時に近い表示にするため、ページ上のリンクの印と、この一覧への入口を出していません。このURLを直接開いて使います。'}
       </p>
     </div>
 
@@ -122,6 +130,9 @@ const sortedArticles = [...articles].sort((a, b) => (b.date ?? '').localeCompare
         <li><a href="/features">特集・連載</a><span>トップの特集欄と同じ掲載対象の全件（掲載指定のある連載と、CMSの特集）。12件を超えると /features/page/n に分割</span></li>
         <li><a href="/concept">この場所について</a><span>ブランドの考え方（デザイン原本 about.html）。「運営について」の写真枠は素材未確定のため写真なし</span></li>
         <li><a href="/about">運営者情報</a><span>サイト・親子の時間研究所・運営会社の関係。会社の詳細は企業サイトの会社案内へ</span></li>
+        <li><a href="/privacy-policy">プライバシーポリシー</a><span>原稿は現行と同じWordPressの固定ページ（ビルド時に取得）。文言は変えずに表示</span></li>
+        <li><a href="/notationbased">特定商取引法に基づく表記</a><span>原稿は現行と同じWordPressの固定ページ。見出しごとに項目名と内容の一覧で表示</span></li>
+        <li><a href="/contact">お問い合わせ</a><span>項目・入力チェック・送信先は現行と同じ。送信すると実際に問い合わせが届くため、確認では送信しない</span></li>
         <li><a href="/">トップ</a><span>特集・読み物・イベント・絵本と暮らしの道具（Shopify）は実データ。気になることから探す（WordPressのタグ）も実データ。号数は仮データ</span></li>
         {series.map((item) => <li><a href={seriesPath(item.slug)}>連載：{item.title}</a><span>連載紹介・各回・公開予定の回</span></li>)}
         {
@@ -179,7 +190,7 @@ const sortedArticles = [...articles].sort((a, b) => (b.date ?? '').localeCompare
 
     <section class="review-section" aria-labelledby="review-routes">
       <h2 id="review-routes">未実装・未確定・別管理のURL</h2>
-      <p class="review-lead">現行サイトのURLは維持する予定です。リニューアル版では、未実装のページへ進むと404画面で状態を説明します。</p>
+      <p class="review-lead">現行サイトのURLは維持する予定です。リニューアル版では、未実装のページへ進むと404画面になります{SHOW_REVIEW_MARKS && '（ローカルでは404画面で状態を説明します）'}。</p>
       <div class="review-table-wrap">
         <table class="review-table">
           <thead><tr><th>ページ</th><th>URLの形</th><th>状態</th><th>補足</th></tr></thead>

@@ -7,6 +7,7 @@
  *
  * Playwrightはリポジトリ直下の既存依存（playwright-chromium）を使います。
  * 別の場所にある場合は PLAYWRIGHT_MODULE にパッケージのパスを指定します。
+ * 確認先は DIST_URL・DEV_URL で変えられます。お問い合わせの送信は模擬応答に差し替え、実際には送信しません。
  */
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
@@ -42,6 +43,9 @@ const PAGES = {
   linkbox: '/le-petit-prince-202607',
   events: '/event',
   eventDetail: '/event/koichirokashima',
+  privacy: '/privacy-policy',
+  notation: '/notationbased',
+  contact: '/contact',
   notFound: '/this-page-does-not-exist-xyz',
   review: '/review/',
 };
@@ -70,9 +74,292 @@ const chromeStyle = (page) =>
     return { header: pick('.site-header'), footer: pick('.site-footer'), body: pick('body'), nav: pick('.site-nav a') };
   });
 
+/** WordPressの原稿（現行の法務ページと同じ取得元）と、表示した本文のテキスト・リンクを照合するための正規化 */
+const fetchWpPage = async (uri) => {
+  const response = await fetch('https://cms.oyakonojikanlabo.jp/graphql', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query: 'query($uri: ID!){ page(id: $uri, idType: URI){ title content } }', variables: { uri } }),
+  });
+  return (await response.json()).data.page;
+};
+const plainText = (html) =>
+  html
+    .replace(/<div\b[^>]*wp-block-spacer[^>]*><\/div>/g, '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, '');
+
+// 3ページの表示（5幅）・原稿との照合・フッターからの移動
+const verifySupportPages = async (browser) => {
+  const widths = [1280, 1024, 820, 390, 360];
+  const paths = [PAGES.privacy, PAGES.notation, PAGES.contact];
+  for (const base of [DIST, DEV]) {
+    const label = base === DIST ? 'ビルド結果' : '開発サーバー';
+    for (const width of widths) {
+      const ctx = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: 1 });
+      const page = await ctx.newPage();
+      for (const url of paths) {
+        const errors = [];
+        page.removeAllListeners('console');
+        page.removeAllListeners('pageerror');
+        page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+        page.on('pageerror', (error) => errors.push(error.message));
+        const response = await page.goto(`${base}${url}`, { waitUntil: 'networkidle' });
+        // FAQを開いた状態でも、はみ出し・重なりがないことを確かめます
+        await page.evaluate(() => document.querySelectorAll('details').forEach((element) => element.setAttribute('open', '')));
+        const layout = await page.evaluate(() => ({
+          overflow: document.documentElement.scrollWidth - window.innerWidth,
+          wide: [...document.querySelectorAll('main *')].filter((element) => element.getBoundingClientRect().right > window.innerWidth + 1 && !element.closest('.visually-hidden')).map((element) => element.tagName + '.' + element.className).slice(0, 3),
+          inputs: [...document.querySelectorAll('.field__input')].map((element) => parseFloat(getComputedStyle(element).fontSize)),
+        }));
+        if (base === DIST) await page.screenshot({ path: path.join(OUT, `support-${width}${url.replace(/\//g, '-')}.png`), fullPage: true });
+        record(`${label} ${width}px ${url}：HTTP 200・横はみ出しなし`, response?.status() === 200 && layout.overflow <= 1 && layout.wide.length === 0, `HTTP ${response?.status()} 差${layout.overflow}px ${layout.wide.join(' ')}`);
+        record(`${label} ${width}px ${url}：JSエラーなし`, errors.length === 0, errors.slice(0, 2).join(' / '));
+        if (url === PAGES.contact) record(`${label} ${width}px：入力欄の文字は16px以上`, layout.inputs.length === 5 && layout.inputs.every((size) => size >= 16), layout.inputs.join(','));
+      }
+      await ctx.close();
+    }
+    // フッターから3ページへ移動できる
+    const ctx = await browser.newContext({ viewport: VIEWPORTS.sp });
+    const page = await ctx.newPage();
+    for (const [href, h1] of [
+      ['/privacy-policy', 'プライバシーポリシー'],
+      ['/notationbased', '特定商取引法に基づく表記'],
+      ['/contact', '総合お問い合わせ窓口'],
+    ]) {
+      await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+      await Promise.all([page.waitForURL(`${base}${href}`), page.locator(`.site-footer a[href="${href}"]`).click()]);
+      const title = await page.locator('h1').first().textContent();
+      record(`${label}：フッターから ${href} へ移動できる`, title?.includes(h1) === true, title?.trim());
+    }
+    // 法務文書：現行と同じWordPressの原稿と、本文のテキスト・リンクが一致する
+    for (const uri of [PAGES.privacy, PAGES.notation]) {
+      const wp = await fetchWpPage(uri);
+      await page.goto(`${base}${uri}`, { waitUntil: 'networkidle' });
+      const shown = await page.evaluate(() => {
+        const blocks = [...document.querySelectorAll('.doc > .legal, .doc > .legal-terms')];
+        return { text: blocks.map((element) => element.textContent).join(''), links: blocks.flatMap((element) => [...element.querySelectorAll('a')].map((link) => link.getAttribute('href'))), h1: document.querySelector('h1')?.textContent };
+      });
+      const wpLinks = [...wp.content.matchAll(/href="([^"]+)"/g)].map((match) => match[1].replace(/^https:\/\/oyakonojikanlabo\.jp/, ''));
+      record(`${label} ${uri}：見出し・本文が原稿と一致（欠落なし）`, shown.h1 === wp.title && shown.text.replace(/\s+/g, '') === plainText(wp.content), `${plainText(wp.content).length}文字`);
+      record(`${label} ${uri}：本文のリンクが原稿と一致`, JSON.stringify(shown.links) === JSON.stringify(wpLinks), shown.links.join(' '));
+      for (const href of shown.links.filter((href) => href.startsWith('/'))) {
+        const status = (await page.request.get(`${base}${href}`)).status();
+        record(`${label} ${uri}：本文のリンク ${href} へ移動できる`, status === 200, `HTTP ${status}`);
+      }
+    }
+    await ctx.close();
+  }
+};
+
+// お問い合わせフォームの機能。Supabaseへの通信はすべて差し替え、実際には送信しません
+const verifyContactForm = async (browser, base) => {
+  const label = base === DIST ? 'ビルド結果' : '開発サーバー';
+  const ctx = await browser.newContext({ viewport: VIEWPORTS.pc });
+  const calls = { upload: [], send: [], other: [] };
+  let mode = { upload: 200, send: 200, delay: 0 };
+  await ctx.route(/supabase\.co/, async (route) => {
+    const request = route.request();
+    const url = request.url();
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
+    if (url.includes('/storage/v1/object/contact-attachments/')) {
+      calls.upload.push({ url, headers: request.headers() });
+      return route.fulfill({ status: mode.upload, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"Key":"x"}' });
+    }
+    if (url.endsWith('/functions/v1/send-mail')) {
+      calls.send.push({ body: request.postData(), headers: request.headers() });
+      if (mode.delay) await new Promise((resolve) => setTimeout(resolve, mode.delay));
+      return route.fulfill({ status: mode.send, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: mode.send === 200 ? '{"success":true}' : '{"error":"Internal Server Error"}' });
+    }
+    calls.other.push(url);
+    return route.abort();
+  });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(`${base}${PAGES.contact}`, { waitUntil: 'networkidle' });
+  const submit = page.locator('.submit-button');
+  await page.waitForSelector('.submit-button:not([disabled])');
+  const active = () => page.evaluate(() => document.activeElement?.id || document.activeElement?.className || document.activeElement?.tagName);
+
+  // 項目・必須・任意・選択肢
+  const fields = await page.evaluate(() =>
+    [...document.querySelectorAll('.contact-form .field')].map((field) => ({
+      label: field.querySelector('.field__label, .consent label')?.textContent.replace(/\s+/g, ''),
+      badge: field.querySelector('.field__badge')?.textContent,
+    })),
+  );
+  record(
+    `${label} フォーム：項目の順序と必須・任意が現行と同じ`,
+    JSON.stringify(fields.map((field) => field.label)) === JSON.stringify(['お名前必須', 'メールアドレス必須', '電話番号必須', 'お問い合わせ種別必須', 'お問い合わせ内容必須', '画像添付任意', 'プライバシーポリシー（新しいタブで開きます）に同意します必須']),
+    fields.map((field) => field.label).join(' / '),
+  );
+  const options = await page.$$eval('#contact-inquiry_type option', (items) => items.map((item) => `${item.value}:${item.textContent}`));
+  record(`${label} フォーム：種別の選択肢が現行と同じ`, options.join('|') === ':選択してください|book_art_event:絵本アート系イベントを掲載したい|product:商品のことを聞きたい|product_defect:商品の不良について|wholesale:卸売りについて|pico:PICO豊中について|media:取材、メディア関係のご相談|other:その他ご相談', options.length + '件');
+
+  // キーボードの移動順とフォーカスの表示
+  await page.locator('#contact-name').focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  const nameOutline = await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
+  const order = [await active()];
+  for (let i = 0; i < 7; i += 1) {
+    await page.keyboard.press('Tab');
+    order.push(await active());
+  }
+  record(
+    `${label} フォーム：キーボードで上から順に移動でき、フォーカスが見える`,
+    order.join(',') === 'contact-name,contact-email,contact-phone,contact-inquiry_type,contact-message,contact-attachments,contact-privacy_policy,A' && nameOutline !== 'none',
+    `${order.join(',')} outline=${nameOutline}`,
+  );
+  await page.keyboard.press('Tab');
+  const submitFocused = await active();
+
+  // 空欄のまま送信（キーボード）→ 6項目のエラー。最初の項目へフォーカス。通信しない
+  const heightBefore = await page.locator('#contact-name').evaluate((element) => element.getBoundingClientRect().height);
+  await page.keyboard.press('Enter');
+  const empty = await page.evaluate(() => ({
+    errors: [...document.querySelectorAll('.field__error')].map((element) => element.id),
+    invalid: document.querySelectorAll('[aria-invalid="true"]').length,
+    described: document.querySelector('#contact-name').getAttribute('aria-describedby'),
+    focus: document.activeElement?.id,
+  }));
+  const heightAfter = await page.locator('#contact-name').evaluate((element) => element.getBoundingClientRect().height);
+  record(
+    `${label} フォーム：空欄の送信で各項目の近くにエラーを表示し、最初の項目へ移る`,
+    submitFocused === 'submit-button' && empty.errors.length === 6 && empty.invalid === 6 && empty.described === 'contact-name-error' && empty.focus === 'contact-name' && calls.send.length === 0,
+    JSON.stringify(empty),
+  );
+  record(`${label} フォーム：エラー表示で入力欄の高さが変わらない`, heightBefore === heightAfter, `${heightBefore} → ${heightAfter}`);
+  await page.screenshot({ path: path.join(OUT, `contact-errors-${base === DIST ? 'dist' : 'dev'}.png`), fullPage: true });
+
+  // キーボードで入力・選択。不正なメール形式と501文字
+  await page.keyboard.type('山田 花子');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('abc@');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('090-1234-5678');
+  await page.keyboard.press('Tab');
+  // 標準のセレクトは先頭の文字で選べます（「p」→「PICO豊中について」）。macOSのChromeでは矢印キーで一覧が開くため文字で選びます
+  await page.keyboard.press('p');
+  const typedSelect = (await page.locator('#contact-inquiry_type').inputValue()) === 'pico';
+  if (!typedSelect) await page.locator('#contact-inquiry_type').selectOption('pico');
+  await page.locator('#contact-message').focus();
+  await page.keyboard.insertText('あ'.repeat(501));
+  await page.locator('#contact-privacy_policy').focus();
+  await page.keyboard.press('Space');
+  await submit.click();
+  const invalid = await page.evaluate(() => ({
+    email: document.querySelector('#contact-email-error')?.textContent,
+    message: document.querySelector('#contact-message-error')?.textContent,
+    count: document.querySelectorAll('.field__error').length,
+    checked: document.querySelector('#contact-privacy_policy').checked,
+  }));
+  record(`${label} フォーム：キーボードで種別を選べる（先頭の文字で選択）`, typedSelect, typedSelect ? '' : 'キーで選べず selectOption で代替');
+  record(`${label} フォーム：チェックボックスをスペースキーで選べる`, invalid.checked);
+  record(
+    `${label} フォーム：メール形式と500文字の上限を確かめる`,
+    invalid.email === 'メールアドレスの形式が正しくありません。' && invalid.message === 'メッセージは500文字以内で入力してください。' && invalid.count === 2 && calls.send.length === 0,
+    JSON.stringify(invalid),
+  );
+  await page.locator('#contact-email').fill('hanako@example.com');
+  const cleared = await page.locator('#contact-email-error').count();
+  record(`${label} フォーム：修正した項目のエラーは入力で消える`, cleared === 0);
+  await page.locator('#contact-message').fill('商品について質問です。');
+
+  // 画像：上限（枚数・合計サイズ）、プレビューと削除
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  const file = (name, buffer = png) => ({ name, mimeType: 'image/png', buffer });
+  await page.locator('#contact-attachments').setInputFiles(Array.from({ length: 6 }, (_, i) => file(`p${i}.png`)));
+  const tooMany = await page.locator('#contact-attachments-error').textContent().catch(() => null);
+  await page.locator('#contact-attachments').setInputFiles([file('big.png', Buffer.alloc(5 * 1024 * 1024 + 1))]);
+  const tooBig = await page.locator('#contact-attachments-error').textContent().catch(() => null);
+  await page.locator('#contact-attachments').setInputFiles([file('写真1.png'), file('photo2.png')]);
+  const added = await page.locator('.previews li').count();
+  await page.locator('.previews__remove').nth(1).click();
+  const remaining = await page.locator('.previews li').count();
+  record(
+    `${label} フォーム：画像は5枚・5MBまで。プレビューと削除ができる`,
+    tooMany === '最大5枚までアップロードできます' && tooBig === '合計ファイルサイズが5MBを超えています' && added === 2 && remaining === 1,
+    `${tooMany} / ${tooBig} / ${added}→${remaining}`,
+  );
+
+  // 送信失敗（send-mail が500）→ エラー表示。入力値は残し、もう一度送信できる
+  mode = { upload: 200, send: 500, delay: 0 };
+  await submit.click();
+  await page.waitForSelector('.form-status--error');
+  const failed = await page.evaluate(() => ({
+    text: document.querySelector('.form-status--error')?.textContent,
+    focus: document.activeElement?.className,
+    name: document.querySelector('#contact-name').value,
+    message: document.querySelector('#contact-message').value,
+    previews: document.querySelectorAll('.previews li').length,
+    button: [document.querySelector('.submit-button').disabled, document.querySelector('.submit-button').textContent],
+  }));
+  record(
+    `${label} フォーム：通信エラーを表示し、入力値を消さない`,
+    failed.text === '送信に失敗しました。時間をおいて再度お試しください。' && failed.focus?.includes('form-status') && failed.name === '山田 花子' && failed.message === '商品について質問です。' && failed.previews === 1 && failed.button[0] === false && failed.button[1] === '送信する',
+    JSON.stringify(failed),
+  );
+
+  // アップロードの失敗 → send-mail を呼ばずにエラー
+  const sendBefore = calls.send.length;
+  mode = { upload: 400, send: 200, delay: 0 };
+  await submit.click();
+  await page.waitForFunction(() => document.querySelector('.submit-button')?.textContent === '送信する' && document.querySelector('.form-status--error'));
+  record(`${label} フォーム：画像のアップロードに失敗したら送信しない`, calls.send.length === sendBefore, `send-mail ${calls.send.length - sendBefore}回`);
+
+  // 送信成功（応答を遅らせる）→ 送信中は操作できず、二重送信しない。完了表示と入力のリセット
+  calls.upload.length = 0;
+  calls.send.length = 0;
+  mode = { upload: 200, send: 200, delay: 1200 };
+  await submit.click();
+  await submit.click({ force: true }).catch(() => undefined);
+  await page.keyboard.press('Enter').catch(() => undefined);
+  const sending = await page.evaluate(() => [document.querySelector('.submit-button').disabled, document.querySelector('.submit-button').textContent, document.querySelector('form').getAttribute('aria-busy')]);
+  await page.screenshot({ path: path.join(OUT, `contact-sending-${base === DIST ? 'dist' : 'dev'}.png`) });
+  await page.waitForSelector('.form-status--done');
+  const done = await page.evaluate(() => ({
+    text: document.querySelector('.form-status--done')?.textContent,
+    focus: document.activeElement?.className,
+    name: document.querySelector('#contact-name').value,
+    inquiry: document.querySelector('#contact-inquiry_type').value,
+    previews: document.querySelectorAll('.previews li').length,
+  }));
+  const body = JSON.parse(calls.send[0]?.body ?? '{}');
+  record(`${label} フォーム：送信中は「送信中…」でボタンを無効にする`, sending[0] === true && sending[1] === '送信中…' && sending[2] === 'true', JSON.stringify(sending));
+  record(`${label} フォーム：二重送信しない（アップロード1回・send-mail 1回）`, calls.upload.length === 1 && calls.send.length === 1, `upload ${calls.upload.length} / send ${calls.send.length}`);
+  record(
+    `${label} フォーム：send-mail へ現行と同じ形式で送る（応答は模擬）`,
+    JSON.stringify(Object.keys(body)) === JSON.stringify(['requestId', 'name', 'email', 'phone', 'inquiry_type', 'message', 'image_urls']) &&
+      body.name === '山田 花子' && body.email === 'hanako@example.com' && body.inquiry_type === 'pico' &&
+      body.image_urls.length === 1 && body.image_urls[0].includes(`/storage/v1/object/public/contact-attachments/contact-attachments/`) && body.image_urls[0].includes(body.requestId) &&
+      calls.send[0].headers.authorization?.startsWith('Bearer eyJ') && calls.upload[0].headers['x-upsert'] === 'false',
+    JSON.stringify({ ...body, message: body.message?.slice(0, 10) }),
+  );
+  record(
+    `${label} フォーム：送信完了を表示し、入力をリセットする`,
+    done.text === 'お問い合わせを受け付けました。担当者からの返信をお待ちください。' && done.focus?.includes('form-status') && done.name === '' && done.inquiry === '' && done.previews === 0,
+    JSON.stringify(done),
+  );
+  await page.screenshot({ path: path.join(OUT, `contact-done-${base === DIST ? 'dist' : 'dev'}.png`), fullPage: true });
+
+  // ホバーで送信ボタンの大きさ・位置が変わらない
+  const boxBefore = await submit.boundingBox();
+  await submit.hover();
+  const boxAfter = await submit.boundingBox();
+  record(`${label} フォーム：ホバーでボタンの位置・大きさが変わらない`, JSON.stringify(boxBefore) === JSON.stringify(boxAfter));
+  record(`${label} フォーム：模擬以外のSupabaseへの通信なし・JSエラーなし`, calls.other.length === 0 && errors.length === 0, [...calls.other, ...errors].join(' / '));
+  await ctx.close();
+};
+
 const main = async () => {
   await mkdir(OUT, { recursive: true });
-  const browser = await chromium.launch();
+  // Playwright用のブラウザーを入れていない環境では PLAYWRIGHT_CHANNEL=chrome でインストール済みのChromeを使えます
+  const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
   try {
     // 1. 3幅の表示：横はみ出し・コンソールエラー・スクリーンショット
     for (const [device, viewport] of Object.entries(VIEWPORTS)) {
@@ -99,16 +386,31 @@ const main = async () => {
     }
 
     // 00. 確認用：リンクの状態の印、確認用一覧、404画面の説明（開発サーバーとビルド結果の両方）
+    //     確認サイト用のビルド（npm run build:review）は印・入口・説明を出さず、確認用一覧だけをURLで開けることを確かめます
     for (const base of [DIST, DEV]) {
       const ctx = await browser.newContext({ viewport: VIEWPORTS.pc });
       const page = await ctx.newPage();
+      const label = base === DIST ? 'ビルド結果' : '開発サーバー';
+      const reviewBuild = base === DIST && (await (await page.request.get(`${base}/review/`)).text()).includes('確認環境（review）');
+      if (reviewBuild) {
+        await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+        const shown = await page.evaluate(() => ({
+          marks: document.querySelectorAll('[data-review-status], .review-badge').length,
+          entry: !!document.querySelector('.review-entry'),
+        }));
+        record(`${label}（review）：リンクの印と確認用一覧への入口を出さない`, shown.marks === 0 && !shown.entry, JSON.stringify(shown));
+        await page.goto(`${base}/pico`, { waitUntil: 'networkidle' });
+        const [response] = await Promise.all([page.waitForResponse((res) => res.url().endsWith('/contact-pico')), page.locator('a[href="/contact-pico"]').first().click()]);
+        const note = await page.locator('#review-404-note').count();
+        const top = await page.locator('h1').first().textContent();
+        record(`${label}（review）：現行Reactのページはトップを表示せず404画面になる`, response.status() === 404 && note === 0 && top?.includes('ページが見つかりません') === true, `${response.status()} ${top?.trim()}`);
+      } else {
       await page.goto(`${base}/`, { waitUntil: 'networkidle' });
       const marks = await page.evaluate(() => {
         const status = (selector) => document.querySelector(selector)?.getAttribute('data-review-status');
         const badge = (selector) => document.querySelector(selector)?.querySelector('.review-badge')?.textContent ?? null;
         return {
-          // 未実装の例：お問い合わせ（イベント一覧 /event は実装済み）
-          unimplemented: [status('.site-footer a[href="/contact"]'), badge('.site-footer a[href="/contact"]')],
+          footer: ['/privacy-policy', '/notationbased', '/contact'].map((href) => [status(`.site-footer a[href="${href}"]`), badge(`.site-footer a[href="${href}"]`)]),
           event: [status('#site-nav a[href="/event"]'), badge('#site-nav a[href="/event"]')],
           feature: [status('#site-nav a[href="/features"]'), badge('#site-nav a[href="/features"]')],
           logo: [status('.site-header__brand'), badge('.site-header__brand')],
@@ -118,8 +420,7 @@ const main = async () => {
           entry: !!document.querySelector('.review-entry'),
         };
       });
-      const label = base === DIST ? 'ビルド結果' : '開発サーバー';
-      record(`${label}：未実装のリンクに「未実装」の印`, marks.unimplemented[0] === 'unimplemented' && marks.unimplemented[1] === '未実装', JSON.stringify(marks.unimplemented));
+      record(`${label}：フッターのプライバシーポリシー・特商法・お問い合わせは実装済み（印なし）`, marks.footer.every(([status, badge]) => status === 'implemented' && !badge), JSON.stringify(marks.footer));
       // 「URL未確定」の判定は tests/reviewRoutes.test.ts で確認します（ナビの仮リンクは特集・連載の一覧の実装で解消）
       record(`${label}：特集・連載の一覧へのリンクは実装済み（印なし）`, marks.feature[0] === 'implemented' && !marks.feature[1], JSON.stringify(marks.feature));
       record(`${label}：イベント一覧へのリンクは実装済み（印なし）`, marks.event[0] === 'implemented' && !marks.event[1], JSON.stringify(marks.event));
@@ -127,9 +428,15 @@ const main = async () => {
       record(`${label}：親子の時間研究所についてへのリンクは実装済み（印なし）`, marks.brands[0] === 'implemented' && !marks.brands[1], JSON.stringify(marks.brands));
       record(`${label}：実装済みのリンクには印を付けない`, marks.logo[0] === 'implemented' && !marks.logo[1] && marks.card[0] === 'implemented' && !marks.card[1]);
       record(`${label}：外部リンクは対象外・確認用一覧への入口あり`, marks.external === false && marks.entry);
-      await Promise.all([page.waitForURL(/\/contact$/), page.locator('.site-footer a[href="/contact"]').click()]);
+      // 未実装の例：PICOへのお問い合わせ（/pico からのリンク）
+      await page.goto(`${base}/pico`, { waitUntil: 'networkidle' });
+      const picoContact = page.locator('a[href="/contact-pico"]').first();
+      const unimplemented = [await picoContact.getAttribute('data-review-status'), await picoContact.locator('.review-badge').textContent().catch(() => null)];
+      record(`${label}：未実装のリンクに「未実装」の印`, unimplemented[0] === 'unimplemented' && unimplemented[1] === '未実装', JSON.stringify(unimplemented));
+      await Promise.all([page.waitForURL(/\/contact-pico$/), picoContact.click()]);
       const note = await page.locator('#review-404-note').textContent();
-      record(`${label}：未実装のページでは404画面で状態を説明する`, note?.includes('未実装') === true && note.includes('お問い合わせ'), note?.trim());
+      record(`${label}：未実装のページでは404画面で状態を説明する`, note?.includes('未実装') === true && note.includes('PICOへのお問い合わせ'), note?.trim());
+      }
       await page.goto(`${base}/review/`, { waitUntil: 'networkidle' });
       const review = await page.evaluate(() => ({
         rows: document.querySelectorAll('.review-table tbody tr').length,
@@ -149,6 +456,10 @@ const main = async () => {
       record(`${label}：確認用一覧のページへすべて移動できる`, bad.length === 0, bad.join(' ') || `${hrefs.length}件`);
       await ctx.close();
     }
+
+    // 00a. プライバシーポリシー・特商法・お問い合わせ：5幅の表示、原稿との照合、フッターからの移動、フォームの機能（通信は模擬）
+    await verifySupportPages(browser);
+    for (const base of [DIST, DEV]) await verifyContactForm(browser, base);
 
     // 00b. イベント詳細の固定予約ボタン：767px以下で、本文に予約ボタンがあるときだけ同じリンクで表示する
     for (const base of [DIST, DEV]) {

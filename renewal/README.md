@@ -32,9 +32,9 @@ node scripts/verify-browser.mjs       # ブラウザーでの受け入れ確認�
 
 `production` を明示しない限り、検索エンジンには公開されません。確認サイトではnoindexに加えてサーバー側のアクセス制限（Basic認証など）を設定します。
 
-`production` 以外のビルドには、確認用の表示が入ります。
+`production` 以外のビルドには、確認用の表示が入ります。確認サイト（`review`）は関係者に公開時に近い表示で見せるため、確認用一覧 `/review/` だけを生成し、リンクの印・右下の入口・404画面の説明は出しません（`src/config/env.ts` の `SHOW_REVIEW_MARKS`）。確認サイトへの配置は [release-plan.md の「確認サイトへの配置」](../docs/renewal/release-plan.md#確認サイトへの配置) を参照してください（配信ルールは `deploy/htaccess-review.conf`）。
 
-- 確認用一覧 `/review/`：現在確認できるページ、トップ・ヘッダー・フッターのリンクの状態、未実装・未確定のURL、すべての記事を一覧にしています。画面右下の「確認用一覧」から開けます。
+- 確認用一覧 `/review/`：現在確認できるページ、トップ・ヘッダー・フッターのリンクの状態、未実装・未確定のURL、すべての記事を一覧にしています。ローカルでは画面右下の「確認用一覧」から開けます。確認サイトではURLを直接開きます。
 - リンクの印：実装済みのページへのリンクには何も付けません。それ以外のリンクには点線の枠と「未実装」「URL未確定」「別管理」「ページなし」の印を付けます（判定は `src/lib/review/routes.ts`）。
 - 404画面：未実装のURLを開くと、そのURLの状態を説明します。
 
@@ -44,27 +44,28 @@ node scripts/verify-browser.mjs       # ブラウザーでの受け入れ確認�
 
 開発サーバーでは公開URLのまま表示できます。ビルド後に、現行の `.htaccess` が参照する配置へ並べ替えます（`integrations/pack-output.mjs`）。
 
-| 公開URL                       | ページ                                 | ビルド後の配置                     | 現行 `.htaccess`                                         |
-| ----------------------------- | -------------------------------------- | ---------------------------------- | -------------------------------------------------------- |
-| `/`                           | `src/pages/index.astro`                | `index.html`                       | そのまま                                                 |
-| `/<slug>`                     | `src/pages/[slug].astro`               | `post-pages/<slug>.html`           | 既存の記事リライト                                       |
-| `/series/<slug>`              | `src/pages/series/[slug].astro`        | `series-pages/<slug>.html`         | 既存の連載リライト                                       |
-| `/concept`・`/about`          | `src/pages/concept.astro` など         | `post-pages/<名前>.html`           | 既存の記事リライト                                       |
-| `/pico`                       | `src/pages/pico.astro`                 | `post-pages/pico.html`             | 既存の記事リライト（Reactのルートより先に一致）          |
-| `/oyako-brands/`              | `src/pages/oyako-brands.astro`         | `post-pages/oyako-brands.html`     | 公開時に別管理の除外を切り替え（release-plan.md の P13） |
-| `/archive`（`/page/<n>`）     | `src/pages/archive/[...page].astro`    | `list-pages/archive.html` など     | 追加が必要（`deploy/htaccess-lists.conf`）               |
-| `/tag/<slug>`（`/page/<n>`）  | `src/pages/tag/[slug]/[...page].astro` | `tag-pages/<slug>.html` など       | 追加が必要（`deploy/htaccess-lists.conf`）               |
-| `/search`                     | `src/pages/search.astro`               | `list-pages/search.html`           | 追加が必要（`deploy/htaccess-lists.conf`）               |
-| `/features`（`/page/<n>`）    | `src/pages/features/[...page].astro`   | `list-pages/features.html` など    | 追加が必要（`deploy/htaccess-lists.conf`）               |
-| `/event`                      | `src/pages/event/index.astro`          | `list-pages/event.html`            | 追加が必要（`deploy/htaccess-lists.conf`）               |
-| `/event/<slug>`               | `src/pages/event/[slug].astro`         | `event-pages/<slug>.html`          | 追加が必要（`deploy/htaccess-lists.conf`）               |
-| `/preview/`                   | `src/pages/preview.astro`              | `preview/index.html`               | ディレクトリとして配信（no-store・noindexの追加が必要）  |
-| `/sitemap.xml`・`/robots.txt` | `src/pages/*.ts`                       | ルート                             | そのまま                                                 |
-| —                             | —                                      | `_astro/`（ハッシュ付きのCSS・JS） | 長期キャッシュの対象に追加が必要                         |
+| 公開URL                                         | ページ                                 | ビルド後の配置                     | 現行 `.htaccess`                                         |
+| ----------------------------------------------- | -------------------------------------- | ---------------------------------- | -------------------------------------------------------- |
+| `/`                                             | `src/pages/index.astro`                | `index.html`                       | そのまま                                                 |
+| `/<slug>`                                       | `src/pages/[slug].astro`               | `post-pages/<slug>.html`           | 既存の記事リライト                                       |
+| `/series/<slug>`                                | `src/pages/series/[slug].astro`        | `series-pages/<slug>.html`         | 既存の連載リライト                                       |
+| `/concept`・`/about`                            | `src/pages/concept.astro` など         | `post-pages/<名前>.html`           | 既存の記事リライト                                       |
+| `/pico`                                         | `src/pages/pico.astro`                 | `post-pages/pico.html`             | 既存の記事リライト（Reactのルートより先に一致）          |
+| `/contact`・`/privacy-policy`・`/notationbased` | `src/pages/contact.astro` など         | `post-pages/<名前>.html`           | 既存の記事リライト（Reactのルートより先に一致）          |
+| `/oyako-brands/`                                | `src/pages/oyako-brands.astro`         | `post-pages/oyako-brands.html`     | 公開時に別管理の除外を切り替え（release-plan.md の P13） |
+| `/archive`（`/page/<n>`）                       | `src/pages/archive/[...page].astro`    | `list-pages/archive.html` など     | 追加が必要（`deploy/htaccess-lists.conf`）               |
+| `/tag/<slug>`（`/page/<n>`）                    | `src/pages/tag/[slug]/[...page].astro` | `tag-pages/<slug>.html` など       | 追加が必要（`deploy/htaccess-lists.conf`）               |
+| `/search`                                       | `src/pages/search.astro`               | `list-pages/search.html`           | 追加が必要（`deploy/htaccess-lists.conf`）               |
+| `/features`（`/page/<n>`）                      | `src/pages/features/[...page].astro`   | `list-pages/features.html` など    | 追加が必要（`deploy/htaccess-lists.conf`）               |
+| `/event`                                        | `src/pages/event/index.astro`          | `list-pages/event.html`            | 追加が必要（`deploy/htaccess-lists.conf`）               |
+| `/event/<slug>`                                 | `src/pages/event/[slug].astro`         | `event-pages/<slug>.html`          | 追加が必要（`deploy/htaccess-lists.conf`）               |
+| `/preview/`                                     | `src/pages/preview.astro`              | `preview/index.html`               | ディレクトリとして配信（no-store・noindexの追加が必要）  |
+| `/sitemap.xml`・`/robots.txt`                   | `src/pages/*.ts`                       | ルート                             | そのまま                                                 |
+| —                                               | —                                      | `_astro/`（ハッシュ付きのCSS・JS） | 長期キャッシュの対象に追加が必要                         |
 
 canonical・内部リンク・サイトマップは公開URLから作ります。`post-pages` などの内部配信用ディレクトリは含まれません（`tests/dist.test.mjs` で検査）。
 
-イベント予約（`/event/<slug>/reserve`）・問い合わせ・法務ページなどは、まだ現行（React）のページです。URLは変えません。公開時の配信方法は release-plan.md の P1 で決めます。
+イベント予約（`/event/<slug>/reserve`）・PICOへのお問い合わせ・スクールなどは、まだ現行（React）のページです。問い合わせ（`/contact`）はAstro版で、フォームだけをReactで動かし、現行と同じ送信先へ送ります（release-plan.md の「お問い合わせの送信先」）。法務ページは現行と同じWordPressの固定ページからビルド時に取得します。URLは変えません。公開時の配信方法は release-plan.md の P1 で決めます。
 
 ## 構成
 

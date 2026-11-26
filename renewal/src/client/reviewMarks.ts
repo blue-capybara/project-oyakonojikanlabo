@@ -1,5 +1,5 @@
 /**
- * 確認環境（local・review）専用：リンク先の状態を印で示します。本番では読み込まれません。
+ * ローカル（local）専用：リンク先の状態を印で示します。確認サイト（review）・本番では読み込まれません。
  * 実装済みのページへのリンクには何も付けず、それ以外に「未実装」「URL未確定」などを付けます。
  * リンクの移動先は変えません（未実装のページへ進むと、404画面で状態を説明します）。
  */
@@ -22,7 +22,9 @@ export const initReviewMarks = () => {
   const origin = location.origin;
 
   document.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((anchor) => {
-    if (anchor.classList.contains('review-entry') || anchor.closest('.review-page')) return;
+    // Reactで動く部分（astro-island。お問い合わせフォームなど）は、描画前に属性を足すと不一致になるため対象外にします
+    if (anchor.classList.contains('review-entry') || anchor.closest('.review-page, astro-island'))
+      return;
     const path = internalPath(anchor.getAttribute('href') ?? '', origin);
     if (!path) return;
     const classification = classifyPath(path, implemented, anchor.dataset.provisional === 'true');

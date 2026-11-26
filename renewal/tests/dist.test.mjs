@@ -1,6 +1,7 @@
 /**
  * ビルド成果物（dist）の検査。npm run build の後に実行します。dist が無ければスキップします。
  * robots.txt の内容から、production のビルドか、それ以外（local・review）かを見分けて検査します。
+ * local と review は、確認用一覧（review/index.html）に書かれた環境名で見分けます。
  */
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -12,6 +13,7 @@ const DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist
 const skip = !existsSync(path.join(DIST, 'index.html'));
 const read = (relative) => readFileSync(path.join(DIST, relative), 'utf8');
 const isProduction = !skip && read('robots.txt') !== 'User-agent: *\nDisallow: /\n';
+const isReview = !skip && !isProduction && read('review/index.html').includes('確認環境（review）');
 const walk = (dir) =>
   readdirSync(dir).flatMap((name) => {
     const full = path.join(dir, name);
@@ -25,7 +27,7 @@ const selectorParts = (selector) => {
   return masked.split(',');
 };
 
-const FIXED_PAGES = ['concept.html', 'about.html', 'pico.html', 'oyako-brands.html'];
+const FIXED_PAGES = ['concept.html', 'about.html', 'pico.html', 'oyako-brands.html', 'privacy-policy.html', 'notationbased.html', 'contact.html'];
 
 test('記事ページの初期HTMLにtitle・canonical・OGP・JSON-LD・本文が含まれる', { skip }, () => {
   // 固定ページ（/concept・/about）も記事と同じ配信ルールで届けるため post-pages に出力します。記事の検査からは除きます
@@ -109,6 +111,45 @@ test('固定ページ（この場所について・運営者情報）に固有�
   }
 });
 
+test('プライバシーポリシー・特商法・お問い合わせを現行と同じURLの固定ページとして出力する', { skip }, () => {
+  const sitemap = read('sitemap.xml');
+  for (const [file, h1] of [
+    ['privacy-policy.html', 'プライバシーポリシー（個人情報保護方針）'],
+    ['notationbased.html', '特定商取引法に基づく表記'],
+    ['contact.html', '総合お問い合わせ窓口'],
+  ]) {
+    const html = read(`post-pages/${file}`);
+    const canonical = `https://oyakonojikanlabo.jp/${file.replace(/\.html$/, '')}`;
+    assert.ok(html.includes(`<link rel="canonical" href="${canonical}">`), `${file}: canonical`);
+    assert.ok(html.includes(`<meta property="og:url" content="${canonical}">`), `${file}: og:url`);
+    assert.match(html, new RegExp(`<title>${h1.replace(/[()（）]/g, '.')}｜親子の時間研究所</title>`), file);
+    assert.match(html, /<meta property="og:type" content="website">/, file);
+    assert.match(html, /<meta name="description" content="[^"]{20,}">/, file);
+    assert.match(html, new RegExp(`<h1[^>]*>${h1.replace(/[()（）]/g, '.')}</h1>`), file);
+    assert.ok(sitemap.includes(`<loc>${canonical}</loc>`), `${file}: sitemap`);
+  }
+  // 法務文書はWordPressの原稿をそのまま表示し、特商法は見出しごとの項目一覧にします（余白ブロックは除く）
+  const privacy = read('post-pages/privacy-policy.html');
+  assert.ok(privacy.includes('第９条（お問い合わせ窓口）') && privacy.includes('href="/contact/"'));
+  const notation = read('post-pages/notationbased.html');
+  assert.match(notation, /<dl class="legal-terms"[^>]*>[\s\S]*<dt[^>]*>販売価格について<\/dt>/);
+  assert.ok(!notation.includes('wp-block-spacer') && notation.includes('href="/contact"'));
+});
+
+test('お問い合わせページの文言・項目は現行と同じで、送信前の初期HTMLでは送信ボタンが無効', { skip }, () => {
+  const html = read('post-pages/contact.html');
+  const current = readFileSync(path.resolve(DIST, '../../src/components/ContactForm/ContactForm.tsx'), 'utf8');
+  const page = readFileSync(path.resolve(DIST, '../../src/pages/ContactPage.tsx'), 'utf8');
+  const texts = [...current.matchAll(/(?:question|answer):\s*'([^']+)'/g)].map((match) => match[1]);
+  assert.equal(texts.length, 12);
+  texts.push(page.match(/<p className="text-gray-600[^>]*>\s*([^<]+?)\s*<\/p>/)[1]);
+  for (const text of texts) assert.ok(html.includes(text), text.slice(0, 20));
+  const names = [...html.matchAll(/<(?:input|select|textarea)[^>]* name="([a-z_]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(names, ['name', 'email', 'phone', 'inquiry_type', 'message', 'privacy_policy']);
+  assert.match(html, /<button type="submit" class="submit-button" disabled="">送信する<\/button>/);
+  assert.match(html, /<a href="\/privacy-policy" target="_blank" rel="noopener">/);
+});
+
 test('特集・連載の一覧（/features）を配信用の配置に出力し、各ページ自身をcanonicalにする', { skip }, () => {
   const html = read('list-pages/features.html');
   assert.ok(html.includes('<link rel="canonical" href="https://oyakonojikanlabo.jp/features">'));
@@ -145,6 +186,12 @@ test('canonical・サイトマップ・リンクに内部配信用ディレク�
   assert.ok(sitemap.includes('<loc>https://oyakonojikanlabo.jp/</loc>'));
   assert.ok(sitemap.includes('<loc>https://oyakonojikanlabo.jp/series/toyotakazuhiko</loc>'));
   assert.ok(!sitemap.includes('/preview'));
+  // OGPの画像は、canonical と同じく公開予定URLの絶対URLにします
+  for (const file of walk(DIST).filter((file) => file.endsWith('.html'))) {
+    for (const match of readFileSync(file, 'utf8').matchAll(/<meta property="og:image" content="([^"]+)">/g)) {
+      assert.match(match[1], /^https:\/\//, file);
+    }
+  }
 });
 
 test('production以外のビルドは全ページnoindex・robots.txt全拒否・計測なし', { skip: skip || isProduction }, () => {
@@ -156,16 +203,28 @@ test('production以外のビルドは全ページnoindex・robots.txt全拒否�
   assert.equal(read('robots.txt'), 'User-agent: *\nDisallow: /\n');
 });
 
-test('production以外のビルドには確認用一覧と、リンクの状態を示す仕組みがある', { skip: skip || isProduction }, () => {
+test('production以外のビルドには、URLを直接開いて使う確認用一覧がある', { skip: skip || isProduction }, () => {
   const review = read('review/index.html');
   assert.ok(review.includes('確認用一覧'));
   assert.ok(!read('sitemap.xml').includes('/review'));
+});
+
+test('ローカルのビルドには、リンクの状態を示す印と確認用一覧への入口がある', { skip: skip || isProduction || isReview }, () => {
   for (const file of ['index.html', 'post-pages/pandorobou-202611.html', '404.html']) {
     const html = read(file);
     assert.ok(html.includes('id="review-implemented"'), file);
     assert.ok(html.includes('class="review-entry"'), file);
   }
   assert.ok(read('404.html').includes('id="review-404-note"'));
+});
+
+test('確認サイト（review）のビルドは、リンクの印・確認用一覧への入口・404の説明を出さない', { skip: !isReview }, () => {
+  for (const file of walk(DIST).filter((file) => file.endsWith('.html') && !file.includes(`${path.sep}review${path.sep}`))) {
+    const html = readFileSync(file, 'utf8');
+    for (const marker of ['review-implemented', 'review-entry', 'review-404-note']) assert.ok(!html.includes(marker), `${file}: ${marker}`);
+    const scripts = [...html.matchAll(/src="(\/_astro\/[^"]+\.js)"/g)].map((match) => readFileSync(path.join(DIST, match[1]), 'utf8'));
+    for (const script of scripts) assert.ok(!script.includes('review-badge'), `${file}: 確認用のJS`);
+  }
 });
 
 test('productionのビルドには確認用の表示・一覧が一切含まれない', { skip: skip || !isProduction }, () => {
@@ -195,7 +254,11 @@ test('プレビュー画面は空の器で、未公開情報・トークン・�
     assert.ok(!text.includes('架空データ'), `${file}: fixture`);
     assert.ok(!text.includes('fixture-token'), `${file}: fixture token`);
     assert.ok(!/#token=[A-Za-z0-9+/=%.]{8,}/.test(text), `${file}: token`);
-    assert.ok(!/Authorization['"]?\s*:/.test(text), `${file}: Authorization header`);
+    // Authorization を送るのはお問い合わせの送信（Supabaseの公開用anonキー）だけです。それ以外の認証情報は含めません
+    if (/Authorization['"]?\s*:/.test(text)) assert.match(path.basename(file), /^ContactForm\.[\w-]+\.js$/, `${file}: Authorization header`);
+    for (const [, payload] of text.matchAll(/eyJ[\w-]+\.(eyJ[\w-]+)\.[\w-]+/g)) {
+      assert.equal(JSON.parse(Buffer.from(payload, 'base64url').toString()).role, 'anon', `${file}: anon以外のキー`);
+    }
     assert.ok(!text.includes('VITE_WP_PREVIEW'), `${file}: old preview env`);
   }
 });

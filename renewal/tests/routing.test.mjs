@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { planMoves } from '../integrations/pack-output.mjs';
 import { resolvePublicPath } from '../scripts/serve-dist.mjs';
@@ -69,4 +70,21 @@ test('公開URLから配信ファイルを決める（.htaccess と同じ対応�
   assert.equal(resolvePublicPath('/_astro/a.js'), '_astro/a.js');
   assert.equal(resolvePublicPath('/../etc/passwd'), null);
   assert.equal(resolvePublicPath('/%E0%A4%A'), null);
+});
+
+test('確認サイト用 .htaccess は一覧・イベントのルールを本番用の準備と同じ内容で持ち、トップへのフォールバックを持たない', () => {
+  const rules = (text) =>
+    text
+      .split('\n')
+      .map((line) => line.trim().replace(/^#\s*(?=Rewrite)/, ''))
+      .filter((line) => /^Rewrite(Rule|Cond)\s/.test(line));
+  const read = (name) => readFileSync(new URL(`../deploy/${name}`, import.meta.url), 'utf8');
+  const review = read('htaccess-review.conf');
+  const reviewRules = rules(review);
+  // htaccess-lists.conf の末尾（/oyako-brands/ の切り替え。コメントアウト中）も、確認サイトでは有効にします
+  for (const rule of rules(read('htaccess-lists.conf'))) assert.ok(reviewRules.includes(rule), rule);
+  assert.ok(!reviewRules.some((rule) => /\sindex\.html(\s|$)/.test(rule)), 'SPAへのフォールバックがある');
+  assert.match(review, /# BEGIN OJL REVIEW\n[\s\S]+# END OJL REVIEW\n$/);
+  assert.match(review, /^ErrorDocument 404 \/404\.html$/m);
+  assert.match(review, /^\s*Header always set X-Robots-Tag "noindex, nofollow"$/m);
 });

@@ -15,7 +15,7 @@
 
 詳細は各項目のリンク先にあります。すべてにチェックが付くまで公開しません。
 
-- [ ] [P1](#p1) 現行（React）のまま残すページの配信方法を決めて実装する（一部解決。イベント一覧・詳細はAstro版に移行済み。残りは公開を妨げる）
+- [ ] [P1](#p1) 現行（React）のまま残すページの配信方法を決めて実装する（一部解決。イベント一覧・詳細、問い合わせ・法務ページはAstro版に移行済み。残りは公開を妨げる）
 - [ ] [P2](#p2) 本番 `.htaccess` の新しい内容を確定する（一覧の配信ルールだけ準備済み。ほかは未対応）
 - [ ] [P3](#p3) デプロイスクリプトの管理ディレクトリを新しい出力に合わせる（未対応）
 - [ ] [P4](#p4) 本番ワークフローのビルド・検査・公開後確認をAstro版に切り替える（未対応）
@@ -24,7 +24,7 @@
 - [ ] [P7](#p7) 本番に出す仮の文言と未確定の表記を確定する（未確認）
 - [ ] [P8](#p8) 切り替え前のバックアップと切り戻しの手順を用意し、リハーサルする（未対応）
 - [ ] [P9](#p9) CMS側のプレビュー変更を準備する（準備済み。CMSには未適用）
-- [ ] [P10](#p10) 確認サイトで受け入れテストを行う（未対応。確認サイト自体が未構築）
+- [ ] [P10](#p10) 確認サイトで受け入れテストを行う（未対応。確認サイトの成果物と配置手順は準備済み。サブドメインの反映待ちで未配置）
 - [ ] [P11](#p11) 現行サイトの保守修正を最後まで取り込む（継続中）
 - [ ] [P12](#p12) イベントの開催状態が、ビルド後の時間経過で古くならないようにする（一部対応。定期ビルドは未決定）
 - [ ] [P13](#p13) `/oyako-brands/` をAstro版に切り替える（Astro版は実装済み。本番は別管理の準備中ページのまま）
@@ -52,7 +52,8 @@
 
 1. **ローカル確認**（実施中）
    - `npm run build` → `npm test` → `npm run serve:dist` → `node scripts/verify-browser.mjs` の順に実行します（手順は [renewal/README.md](../../renewal/README.md)）。
-2. **確認サイトでの関係者レビュー**（構築・アップロードは別途指示）
+2. **確認サイトでの関係者レビュー**（成果物と手順は準備済み。アップロードは別途指示）
+   - URLは `https://renewal-review.oyakonojikanlabo.jp/` です。配置の手順は [確認サイトへの配置](#確認サイトへの配置) にあります。
    - 本番とは出力先と転送先を分けます。たとえば別のサブドメイン、または別ディレクトリです。
    - アクセス制限（Basic認証など）、noindex、robots.txtの全拒否を設けます。ビルドは `npm run build:review` です。noindexと全拒否は、ビルド側ですでに対応しています。
    - アップロードは本番の `deploy-production.mjs` とは別の手順にします。本番用のsecretsは使いません。
@@ -60,28 +61,125 @@
 4. **公開手順のリハーサル**：確認サイトで、公開日と同じ手順を最初から最後まで通します（[P8](#p8)）。
 5. **公開**：指定日時に自動で切り替えるか、当日に手動で切り替えるかは、公開日が決まってから判断します（[公開当日](#2-公開当日に実施する作業)）。
 
+## 確認サイトへの配置
+
+確認サイト `https://renewal-review.oyakonojikanlabo.jp/` に、関係者が公開時に近い見た目と導線で確認できる状態のリニューアル版を置く手順です。同じサブドメインで、のちに公開手順のリハーサル（[P8](#p8)）も行います。
+
+- 状態：準備済み（2026-11-18）。サブドメインはXserverで作成済みで、反映待ちです。アップロード、Basic認証の設定、Xserver上での確認はまだ行っていません。
+- 本番の `.htaccess`・`scripts/deploy-production.mjs`・本番のsecretsは使いません。WordPressのプレビュー先（`PREVIEW_FRONTEND_URL`）も変えません。
+
+### 確認サイトのビルドの内容
+
+`npm run build:review`（`RENEWAL_ENV=review`）の成果物です。
+
+- 全ページnoindex、`robots.txt` は全拒否、GTMは出力しません（`tests/dist.test.mjs` で検査）。
+- リンクの「未実装」などの印、右下の「確認用一覧」への入口、404画面の確認用の説明は出しません。確認用一覧 `/review/` は生成するため、作業者はURLを直接開いて使います。ローカル（`RENEWAL_ENV` 未指定）では、これまでどおりすべて表示します（`src/config/env.ts` の `SHOW_REVIEW_MARKS`）。
+- トップの号数と「仮」の表示は、確認環境だけの表示として残ります（[P7](#p7)）。
+- canonical・`og:url`・`og:image` は公開予定URL（`https://oyakonojikanlabo.jp/…`）のままです。画面内のリンクは相対パスのため、確認サイトの中で移動します。本文中の `https://oyakonojikanlabo.jp/…` と `cms.oyakonojikanlabo.jp/<slug>/` のリンクも、ビルド時に相対パスへ付け替えます（`src/lib/content/links.ts`）。
+
+### 配置するもの
+
+| 配置するもの                                                | 配置先（サブドメインのドキュメントルート）                                            |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `renewal/dist/` の中身すべて（`dist` フォルダ自体ではない） | ドキュメントルート直下                                                                |
+| `renewal/deploy/htaccess-review.conf`                       | ドキュメントルート直下の `.htaccess`（下の手順4で、パネルが書いた認証の行と合わせる） |
+
+ドキュメントルートは、サーバーパネルの「サブドメイン設定」で確認します。Xserverの初期設定では `/home/<サーバーID>/oyakonojikanlabo.jp/public_html/renewal-review/` のように、本番の `public_html` の中に作られます（推測。パネルで確認すること）。その場合でも、本番のデプロイは `public_html` 直下の未知のディレクトリを削除しないため（`scripts/deploy-production.mjs`）、確認サイトのファイルは本番の自動公開で消えません。本番の `public_html` 直下のファイルと、本番の `.htaccess` には触れません。
+
+### 手順
+
+1. 最新のデータでビルドと検査をします。
+   ```bash
+   cd renewal
+   npm ci
+   npm run build:review
+   npm test
+   npm run serve:dist                 # 別の端末で npx astro dev も起動して
+   node scripts/verify-browser.mjs    # 「ビルド結果（review）」の項目を含めて全件OKを確認
+   ```
+2. サーバーパネルの「サブドメイン設定」で、`renewal-review.oyakonojikanlabo.jp` のドキュメントルートを確認します。「SSL設定」で、このサブドメインに無料独自SSLが設定されているかも確認します（未確認）。
+3. **ファイルを置く前に**、サーバーパネルの「アクセス制限」で、確認サイトのフォルダにユーザーとパスワードを登録し、アクセス制限をONにします。認証情報はリポジトリやチャットに書かず、関係者には別の方法で伝えます。
+   - 認証なしで拒否されることを確かめます：`curl -sI https://renewal-review.oyakonojikanlabo.jp/` が `401` と `WWW-Authenticate: Basic` を返すこと。ドキュメントルートが本番の `public_html` の中にある場合は、`curl -sI https://oyakonojikanlabo.jp/renewal-review/` も `401` になること。
+4. ドキュメントルートの `.htaccess`（パネルが認証の行を書き込んだもの）をダウンロードし、手元に控えます。その下に `htaccess-review.conf` の内容をそのまま追記します。パネルが書いた行（`AuthUserFile`・`AuthType`・`require valid-user` など）は消しません。合わせたファイルはリポジトリに入れません。
+5. `renewal/dist/` の中身をドキュメントルートへアップロードし、手順4の `.htaccess` を置きます。
+6. もう一度、認証なしで `401` になることを確かめます（`.htaccess` の置き換えで認証の行が消えていないかの確認）。そのうえで、認証付きで下の「配置後の確認」を行います。
+
+### 配置後の確認
+
+`curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' -u <ユーザー> https://renewal-review.oyakonojikanlabo.jp<パス>` で確認します。ローカルのApache（macOS標準の httpd 2.4）では、2026-11-18にこの表のとおりになることを確認済みです。
+
+| パス                                                                                 | 期待する結果                                                                |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `/`・`/concept`・`/about`・`/pico`・`/contact`・`/privacy-policy`・`/notationbased`  | 200                                                                         |
+| `/<記事slug>`（日本語slugを含む）・`/series/toyotakazuhiko`                          | 200（記事が404になる場合は、下の「Xserver上でしか確認できないこと」を参照） |
+| `/archive`・`/archive/page/2`・`/tag/<slug>`・`/search?q=絵本`・`/features`          | 200                                                                         |
+| `/event`・`/event?category=…`・`/event/<slug>`                                       | 200                                                                         |
+| `/oyako-brands/`                                                                     | 200（Astro版。h1「親子の時間研究所について」）                              |
+| `/oyako-brands`・`/oyako-brands/index.html`                                          | 301 → `/oyako-brands/`                                                      |
+| `/tags/<slug>`                                                                       | 301 → `/tag/<slug>`                                                         |
+| `/review`                                                                            | 301 → `/review/`（`/review/` は200）                                        |
+| `/_astro/*.css`・`/_astro/*.js`・`/_astro/*.webp`                                    | 200、`Cache-Control: public, max-age=31536000, immutable`                   |
+| `/robots.txt`                                                                        | 200、`Disallow: /`                                                          |
+| すべての応答                                                                         | `X-Robots-Tag: noindex, nofollow`                                           |
+| `/no-such-page`・`/a/b/c`・`/archive/page/999`・`/event/<存在しないslug>`・`/series` | 404（Astro版の「ページが見つかりません」）                                  |
+| 下の「確認サイトで再現しないURL」                                                    | 404（トップは表示しない）                                                   |
+
+ブラウザーでは、トップからヘッダー・フッター・記事カード・検索結果・イベントのリンクをたどり、アドレスバーが `renewal-review.oyakonojikanlabo.jp` のままであることと、CSS・画像が読み込まれることを確かめます。ShopifyとLINE、外部の予約フォームへのリンクは実際のサービスへ移動します。購入・予約・問い合わせの確定操作はしません。
+
+### Xserver上でしか確認できないこと
+
+ローカルでは、`serve-dist.mjs` とローカルのApacheで確かめました。次の点はXserver上で確認します。
+
+- `%{DOCUMENT_ROOT}` がサブドメインのドキュメントルートを指すこと。一覧・連載・記事のルールはこの値でファイルの有無を調べます。違う場合は、`/<記事slug>`・`/series/<slug>`・`/archive/page/2` などが404になります。
+- パネルで設定したBasic認証が、`.htaccess` の追記後も全URL（`/_astro/`・`/robots.txt`・404を含む）で効くこと。
+- `Header`（`Cache-Control`・`X-Robots-Tag`）が、Xserverの前段のキャッシュを通っても付くこと。
+- サブドメインのHTTPS。
+
+### 確認サイトで再現しないURL
+
+今回の成果物はAstro版だけです。次のURLは確認サイトでは404になります。トップへ転送して表示したことにはしません。`/contact`・`/privacy-policy`・`/notationbased` はAstro版に移行したため（2026-11-27）、確認サイトでも表示できます（`post-pages` のルール）。確認サイトのお問い合わせフォームは、送信すると本番と同じ宛先へ実際に届くため、関係者に送信しないよう伝えます（[お問い合わせの送信先](#お問い合わせの送信先)）。
+
+| URL                                                                                                                                                                      | 画面内のリンク元                                                                          | 確認サイトでの挙動 | 再現に必要なこと                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------- |
+| `/contact-pico`・`/culture-school`                                                                                                                                       | `/pico`、記事本文                                                                         | 404                | [P1](#p1) の方式（案AならReact版の成果物と入口HTMLを同梱し、ルールを追加）      |
+| `/event/<slug>/reserve`                                                                                                                                                  | イベント詳細（予約先URLの登録がないイベントで受付中のときだけ。2026-11-18時点は該当なし） | 404                | 同上                                                                            |
+| `/school-detail/<id>`・`/admin/reservations`・`/contact-us`・`/privacy`・`/company-profile`・`/mypage`・`/signup`・`/login`・WordPress固定ページ（`/monzukuri-bu` など） | 画面内のリンクなし（`/contact-us` は記事本文に1件）                                       | 404                | 同上                                                                            |
+| 削除・変更前の記事の旧URL（本文中に約25件。例：`/24-kinds-of-socks-which-i-want-to-wear-every-day/`）、`/dino-pedia/…`                                                   | 記事本文                                                                                  | 404                | URLライフサイクルAPIの認証（[P5](#p5)）。本番でこれらが301・410になるかは未確認 |
+| `/lp/…`（`/lp/sunsunkidsvillage/` など）                                                                                                                                 | `/oyako-brands/`、記事本文、イベント詳細                                                  | 404                | 別管理のため確認サイトには置かない                                              |
+
+- キャンペーン枠（CMSの `campaigns.json`）のリンクは `https://oyakonojikanlabo.jp/lp/ehon-socks-award/` の絶対URLで、本番のLPへ移動します。LPは別管理のため、意図した移動先として扱います。
+- 本文の一部の画像は `https://oyakonojikanlabo.jp/wp-content/uploads/…` から読み込みます（現行と同じ。移動ではありません）。
+- `/preview/` は配置されますが、CMSのプレビュー先は変えないため、確認サイトでは記事のプレビューは使いません。
+
+### 再ビルドして置き直すとき
+
+1. 手順1のビルドと検査をやり直します。
+2. 内部配信用のディレクトリ（`_astro`・`post-pages`・`series-pages`・`list-pages`・`tag-pages`・`event-pages`・`review`・`preview`）は、FTPソフトの同期（ミラーリング）機能などで、手元にないファイルをサーバーからも消します。非公開になった記事・イベントのページを残さないためです。
+3. ルート直下のファイル（`index.html`・`404.html`・`robots.txt`・`sitemap.xml` など）は上書きします。`.htaccess` と、パネルが作った認証関係のファイルは消しません。`htaccess-review.conf` を変えたときだけ、手順4と同じ方法で `.htaccess` を作り直します。
+4. 認証なしの `401` と、「配置後の確認」をもう一度行います。
+
 ## 配信構成
 
 ### 公開後の各URLの配信元
 
 ビルド後の配置は `renewal/integrations/pack-output.mjs` が作ります。ローカルでは `renewal/scripts/serve-dist.mjs`（:4322）で同じ対応を確認できます。どちらも本番の `.htaccess` そのものではありません。URLと配置の一覧は [renewal/README.md の「URLと出力の対応」](../../renewal/README.md#urlと出力の対応) を参照してください。
 
-| 公開URL                                                                                                                                                                                                                                 | 公開後の配信元                                                                                 | 本番での配信ルール                                                                                                        | 状態                                               |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `/`                                                                                                                                                                                                                                     | Astro `index.html`                                                                             | 既存（ファイルをそのまま配信）                                                                                            | ルール変更不要                                     |
-| `/<slug>`（記事）・`/concept`・`/about`・`/pico`                                                                                                                                                                                        | Astro `post-pages/<slug>.html`                                                                 | 既存の post-pages ルール。Reactの単一階層ルートより前にあるため、`/about`・`/pico` もAstro版になる                        | ルール変更不要                                     |
-| `/series/<slug>`                                                                                                                                                                                                                        | Astro `series-pages/<slug>.html`                                                               | 既存の連載ルール。`/series` は現行と同じく404                                                                             | ルール変更不要                                     |
-| `/archive`・`/archive/page/<n>`・`/tag/<slug>`（`/page/<n>`）・`/search`・`/features`・`/features/page/<n>`・`/tags/<slug>`（301）                                                                                                      | Astro `list-pages/`・`tag-pages/`                                                              | [renewal/deploy/htaccess-lists.conf](../../renewal/deploy/htaccess-lists.conf)                                            | 準備済み                                           |
-| `/event`・`/event/<slug>`（`?category=`・`?sort=` を含む）                                                                                                                                                                              | Astro `list-pages/event.html`・`event-pages/<slug>.html`                                       | [renewal/deploy/htaccess-lists.conf](../../renewal/deploy/htaccess-lists.conf)。公開中でないslugは404                     | 準備済み                                           |
-| `/preview/`                                                                                                                                                                                                                             | Astro `preview/index.html`                                                                     | ディレクトリとして配信される。no-store・noindex のヘッダーが必要                                                          | 未対応（[P2](#p2)）                                |
-| `/_astro/*`                                                                                                                                                                                                                             | ハッシュ付きのCSS・JS・画像                                                                    | 長期キャッシュの対象への追加が必要                                                                                        | 未対応（[P2](#p2)）                                |
-| `/sitemap.xml`・`/robots.txt`                                                                                                                                                                                                           | Astro（ルート）                                                                                | 既存                                                                                                                      | ルール変更不要                                     |
-| 存在しないURL                                                                                                                                                                                                                           | Astro `404.html`                                                                               | 現行は `ErrorDocument 404 /index.html` のため、変えないと404の応答でトップページが表示される                              | 未対応（[P2](#p2)）                                |
-| `/event/<slug>/reserve`・`/contact`・`/contact-pico`・`/privacy-policy`・`/notationbased`・`/culture-school`・`/school-detail/<id>`・`/admin/reservations`・WordPress固定ページ（`/monzukuri-bu` ほか、`src/routes/staticWpRoutes.ts`） | 現行React                                                                                      | 現行はSPAの `index.html` へ渡している。公開後の `index.html` はAstro版になる                                              | 未対応（[P1](#p1)）                                |
-| `/company-profile`→`/about`、`/privacy`→`/privacy-policy`、`/contact-us`→`/contact`、`/mypage`・`/signup`・`/login`→`/`                                                                                                                 | 現行Reactの画面内の転送                                                                        | Reactを残すなら現行どおり。残さないならサーバー側の301が必要                                                              | 未対応（[P1](#p1)）                                |
-| `/lp/`                                                                                                                                                                                                                                  | 別管理（サーバー上のファイル）                                                                 | 既存の除外ルールと rsync の保護                                                                                           | 現行どおり維持                                     |
-| `/oyako-brands/`                                                                                                                                                                                                                        | 公開までは別管理（サーバー上の準備中ページ）。切り替え後はAstro `post-pages/oyako-brands.html` | 別管理の除外の直前に、Astro版へ渡すルールを追加（[htaccess-lists.conf](../../renewal/deploy/htaccess-lists.conf) の末尾） | Astro版は実装済み・配信は未切り替え（[P13](#p13)） |
-| 削除・非公開にした記事などの301・410                                                                                                                                                                                                    | CMSのURLライフサイクルAPI                                                                      | `scripts/postbuild.mjs` が `.htaccess` の `OJL URL LIFECYCLE` ブロックに挿入                                              | 現行どおり（[P5](#p5)）                            |
+| 公開URL                                                                                                                                                                                | 公開後の配信元                                                                                 | 本番での配信ルール                                                                                                        | 状態                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `/`                                                                                                                                                                                    | Astro `index.html`                                                                             | 既存（ファイルをそのまま配信）                                                                                            | ルール変更不要                                     |
+| `/<slug>`（記事）・`/concept`・`/about`・`/pico`・`/contact`・`/privacy-policy`・`/notationbased`                                                                                      | Astro `post-pages/<slug>.html`                                                                 | 既存の post-pages ルール。Reactの単一階層ルートより前にあるため、`/about`・`/pico`・問い合わせ・法務ページもAstro版になる | ルール変更不要                                     |
+| `/series/<slug>`                                                                                                                                                                       | Astro `series-pages/<slug>.html`                                                               | 既存の連載ルール。`/series` は現行と同じく404                                                                             | ルール変更不要                                     |
+| `/archive`・`/archive/page/<n>`・`/tag/<slug>`（`/page/<n>`）・`/search`・`/features`・`/features/page/<n>`・`/tags/<slug>`（301）                                                     | Astro `list-pages/`・`tag-pages/`                                                              | [renewal/deploy/htaccess-lists.conf](../../renewal/deploy/htaccess-lists.conf)                                            | 準備済み                                           |
+| `/event`・`/event/<slug>`（`?category=`・`?sort=` を含む）                                                                                                                             | Astro `list-pages/event.html`・`event-pages/<slug>.html`                                       | [renewal/deploy/htaccess-lists.conf](../../renewal/deploy/htaccess-lists.conf)。公開中でないslugは404                     | 準備済み                                           |
+| `/preview/`                                                                                                                                                                            | Astro `preview/index.html`                                                                     | ディレクトリとして配信される。no-store・noindex のヘッダーが必要                                                          | 未対応（[P2](#p2)）                                |
+| `/_astro/*`                                                                                                                                                                            | ハッシュ付きのCSS・JS・画像                                                                    | 長期キャッシュの対象への追加が必要                                                                                        | 未対応（[P2](#p2)）                                |
+| `/sitemap.xml`・`/robots.txt`                                                                                                                                                          | Astro（ルート）                                                                                | 既存                                                                                                                      | ルール変更不要                                     |
+| 存在しないURL                                                                                                                                                                          | Astro `404.html`                                                                               | 現行は `ErrorDocument 404 /index.html` のため、変えないと404の応答でトップページが表示される                              | 未対応（[P2](#p2)）                                |
+| `/event/<slug>/reserve`・`/contact-pico`・`/culture-school`・`/school-detail/<id>`・`/admin/reservations`・WordPress固定ページ（`/monzukuri-bu` ほか、`src/routes/staticWpRoutes.ts`） | 現行React                                                                                      | 現行はSPAの `index.html` へ渡している。公開後の `index.html` はAstro版になる                                              | 未対応（[P1](#p1)）                                |
+| `/company-profile`→`/about`、`/privacy`→`/privacy-policy`、`/contact-us`→`/contact`、`/mypage`・`/signup`・`/login`→`/`                                                                | 現行Reactの画面内の転送                                                                        | Reactを残すなら現行どおり。残さないならサーバー側の301が必要                                                              | 未対応（[P1](#p1)）                                |
+| `/lp/`                                                                                                                                                                                 | 別管理（サーバー上のファイル）                                                                 | 既存の除外ルールと rsync の保護                                                                                           | 現行どおり維持                                     |
+| `/oyako-brands/`                                                                                                                                                                       | 公開までは別管理（サーバー上の準備中ページ）。切り替え後はAstro `post-pages/oyako-brands.html` | 別管理の除外の直前に、Astro版へ渡すルールを追加（[htaccess-lists.conf](../../renewal/deploy/htaccess-lists.conf) の末尾） | Astro版は実装済み・配信は未切り替え（[P13](#p13)） |
+| 削除・非公開にした記事などの301・410                                                                                                                                                   | CMSのURLライフサイクルAPI                                                                      | `scripts/postbuild.mjs` が `.htaccess` の `OJL URL LIFECYCLE` ブロックに挿入                                              | 現行どおり（[P5](#p5)）                            |
 
 ### 公開後の `.htaccess` の適用順序（案）
 
@@ -97,6 +195,22 @@
 8. 現行Reactのまま残すページ（[P1](#p1) の方式で決める）
 9. 残りの単一階層URLは404
 
+### お問い合わせの送信先
+
+`/contact` のフォーム（`renewal/src/components/react/ContactForm.tsx`、処理は `renewal/src/lib/contact/submit.ts`）は、現行React版と同じ送信先・同じ送信データです。新しい送信の仕組みは作っていません。
+
+- 送信の順序：画像があれば Supabase Storage（バケット `contact-attachments`、パス `contact-attachments/<日付>/<requestId>/<n>_<ファイル名>`）へアップロードし、公開URLを付けて Supabase Function `send-mail` を1回だけ呼びます。`send-mail` が管理者への通知メール・自動返信メール（Resend）と `contact_messages` への保存を行います。
+- ブラウザーに含めるもの：SupabaseのプロジェクトURLと公開用のanonキーだけです（現行の `src/lib/supabaseClient.ts` と同じ値。`renewal/src/config/site.ts`）。service_roleキー・Resendのキー・宛先は `send-mail` の環境変数にあり、成果物には含めません（`renewal/tests/dist.test.mjs` でanon以外のキーがないことを検査）。
+- 現行の `@supabase/supabase-js` は使わず、同じ要求を `fetch` で送ります（依存を増やさないため）。要求の形式は `renewal/tests/contactSubmit.test.ts` で検査しています。
+- 計測：現行の `contact_submit` イベントは、Astro版ではGTMの `dataLayer` に `{ event: 'contact_submit', inquiry_type }` として送ります。GA4へ届けるには、GTMにこのイベントのタグを追加する必要があります（未設定・未確認）。
+- スパム対策：現行にもCAPTCHA・トークンなどはありません。Astro版でも追加していません。
+
+| 環境                   | 条件                                                                                                                                                                                                    | 状態                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| ローカル（4321・4322） | 送信すると本番の宛先へ実際に届きます。確認は `scripts/verify-browser.mjs`（応答を模擬）で行い、実送信はしません                                                                                         | 模擬応答で確認済み（2026-11-27）          |
+| 確認サイト             | `send-mail` のCORSは、リポジトリのコードでは `Access-Control-Allow-Origin: *`。Storageは既定で全オリジンを許可。デプロイ済みの `send-mail` が同じコードか、確認サイトのドメインから通信できるかは未確認 | 未確認                                    |
+| 本番                   | 現行と同じ送信先。Storageのアップロード権限（バケットのRLS）・`send-mail` の環境変数（`ADMIN_TO` など）は現行のまま                                                                                     | 現行で運用中。Astro版からの実送信は未確認 |
+
 ## 1. 公開前に解決する事項
 
 ### P1
@@ -104,14 +218,16 @@
 現行（React）のまま残すページの配信方法を決めて実装する
 
 - 状態：一部解決（公開を妨げる）
+  - 解決した範囲（2026-11-27）：問い合わせ `/contact`、プライバシーポリシー `/privacy-policy`、特定商取引法に基づく表記 `/notationbased` をAstro版に移しました（`post-pages/<名前>.html`。既存の post-pages のルールで、Reactのルートより先に配信されます）。法務文書は現行と同じWordPressの固定ページからビルド時に取得し、フォームは現行と同じ送信先です（[お問い合わせの送信先](#お問い合わせの送信先)）。ローカルでの表示と、模擬応答での送信の確認までが済んでいます。確認サイト・本番での配信と実送信は未確認です。
   - 解決した範囲（2026-11-17）：イベント一覧 `/event` とイベント詳細 `/event/<slug>` をAstro版に移しました。`/pico` もAstro版に移しました（`post-pages/pico.html`。既存の post-pages のルールで、Reactのルートより先に配信されます）。ヘッダー・モバイルナビ・トップのイベント欄・`/concept` の「イベントを見る」からの移動先は、Astro版のページになります。
-  - 残る範囲：イベント予約 `/event/<slug>/reserve` は現行Reactのままです。Astro版の詳細ページは、予約先URL（`reservationOverrideUrl`）の登録がないイベントで受付中のときだけ、このページへリンクします（React版と同じ条件）。2026-11-17時点の受付中のイベントは、すべて予約先URL（Googleフォーム）が登録されているため、このリンクは表示されていません。問い合わせ・法務ページ・スクール（`/culture-school`・`/school-detail/<id>`）・PICOへのお問い合わせ（`/contact-pico`）など、配信表の「現行React」の行も残っています。Astro版の `/pico` は、このうち `/culture-school` と `/contact-pico` へリンクしています。
+  - 残る範囲：イベント予約 `/event/<slug>/reserve` は現行Reactのままです。Astro版の詳細ページは、予約先URL（`reservationOverrideUrl`）の登録がないイベントで受付中のときだけ、このページへリンクします（React版と同じ条件）。2026-11-17時点の受付中のイベントは、すべて予約先URL（Googleフォーム）が登録されているため、このリンクは表示されていません。スクール（`/culture-school`・`/school-detail/<id>`）・PICOへのお問い合わせ（`/contact-pico`）、旧URLの転送（`/privacy`→`/privacy-policy`、`/contact-us`→`/contact`）など、配信表の「現行React」の行も残っています。Astro版の `/pico` は、このうち `/culture-school` と `/contact-pico` へリンクしています。
 - 何をするか：残る範囲について、次のどちらかを決めて実装します。
   - 案A：React版も引き続きビルドし、Astro版と同じ成果物に入れる。Reactの入口HTMLは `index.html` 以外の名前に変え、`.htaccess` のReact向けルートと最後のフォールバックをその入口HTMLへ向けます。Reactの `assets/`・`fonts/`・`icons/`・`images/` は管理ディレクトリに残します。
   - 案B：対象のページをすべてAstro版に移してから公開する。
 - 対象：配信表の「現行React」の行、`.htaccess` のReact向けルート（`RewriteRule ^(?:about|...)/?$ index.html`）、`src/App.tsx`
 - 理由：公開後はルートの `index.html` がAstro版のトップになります。現行の `.htaccess` のままでは、イベント予約・問い合わせ・法務ページなどを開くとトップページが表示されます。これらのページへは、フッターの法務・お問い合わせ、`/about` のお問い合わせフォーム、イベント詳細の「予約する」（予約先URLがないとき）、`/pico` の各リンクから移動します。
-- 確認方法：確認サイトで配信表のReactの各URLを開き、該当する画面が表示されることを確認します。イベント予約と問い合わせはテスト送信まで行います。転送するURLは転送先とステータスを確認します。
+- 確認方法：確認サイトで配信表のReactの各URLを開き、該当する画面が表示されることを確認します。イベント予約と問い合わせはテスト送信まで行います。問い合わせはAstro版のため、下の「公開前の実送信確認」で確認します。
+- 公開前の実送信確認（問い合わせ。未実施）：関係者と日時を決めてから、確認サイトまたは本番で1回だけテスト送信します。種別は通常の宛先になるもの（「その他ご相談」など）を選び、画像を1枚添付します。管理者への通知メール・自動返信・`contact_messages` の行・画像の公開URLを確認し、テストの行と画像は運用者が削除します。PICO宛て（種別「PICO豊中について」）を確かめる場合は、PICOの担当者に事前に伝えます。転送するURLは転送先とステータスを確認します。
 - 補足：案Aでは、ReactのページだけがAstro版とは異なるデザインになります。その状態で公開してよいかの判断も必要です。
 
 ### P2
@@ -215,6 +331,12 @@ Shopify関連記事の同期を、Astro版の記事HTMLに対応させるか、�
   - `shop.oyakonojikanlabo.jp` は、サイト上で「親子の時間研究所STORE」と名乗っています。Astro版のナビゲーション「絵本と暮らしの道具」（`SHOP_URL`）も同じURLです。「絵本のような暮らし」をECサービスとする位置づけ（「サイトとブランドの位置づけ」）との関係を確認します（今回は変更していません）。
   - `/event` の紹介文「原画展やトーク、ワークショップなど、絵本にまつわるイベントをご案内します。」（`renewal/src/pages/event/index.astro`）。原本の文案は読み聞かせなど実際の掲載にない内容を含むため、掲載中のイベントの種類に合わせて書きました。
   - 号数（`PROVISIONAL.issueLabel`）は確認環境だけに表示し、本番には出しません。
+  - 法務文書（WordPressの固定ページ。Astro版は原稿をそのまま表示し、文言は変えていません）。2026-11-27に気づいた次の点を、運営者に確認します。
+    - 表示する日付：現行と同じく公開日（両ページとも2018年10月7日）を表示しています。最終更新日（プライバシーポリシー2025-12-16、特商法2026-07-30）とは異なります。
+    - プライバシーポリシー：「ライブスタッフ」と「弊社スタッフ」の表記の違い、第7条「多額の費用を有する場合」（「要する」の誤りの可能性）、条番号の数字の全角・半角の混在、第5条と第6条・第8条と第9条が原稿のHTMLで同じ区切り（section）に入っていること（表示には影響しません）。
+    - プライバシーポリシーの担当部署は「親子の時間研究所」です（運営主体の表記は「サイトとブランドの位置づけ」と合わせて確認）。
+    - 特商法：支払方法は「クレジットカード決済・銀行振り込み・キャリア決済」ですが、領収書の説明に「コンビニでのお支払い」があります。「3日営業日以内」の表記。事業者の連絡先にメールアドレスがなく、「担当：松倉」と個人名が載っています。
+    - 特商法の対象：この表記がオンラインストア（`shop.oyakonojikanlabo.jp`）のものか、このサイトのものかの関係。
 - 理由：現在はデザイン案を暫定の内容として使っているためです。
 - 確認方法：本番ビルド（`RENEWAL_ENV=production`）で該当箇所を確認します。確認用の表示（確認用一覧、リンクの印、「仮」の表示、`data-provisional`）が本番ビルドに出ないことは、`renewal/tests/dist.test.mjs` で検査しています。
 
@@ -244,7 +366,7 @@ CMS側のプレビュー変更を準備する
 
 確認サイトで受け入れテストを行う
 
-- 状態：未対応（確認サイト自体が未構築）
+- 状態：未対応（確認サイトの成果物と配置手順は準備済み。[確認サイトへの配置](#確認サイトへの配置)）
 
 - [ ] PC・タブレット（1024px前後）・スマートフォンで、トップ・記事・連載・一覧・`/concept`・`/about` の表示とナビの開閉を確認する
 - [ ] 代表記事を確認する：通常記事、Shopify商品カード、customCss、アコーディオン・手順、FAQ、キャンペーン・コピーボタン、連載ナビ、iframe
@@ -254,7 +376,7 @@ CMS側のプレビュー変更を準備する
   - 期限切れのリンク、別の記事IDへの書き換えが拒否されること
 - [ ] 404の表示、存在しないURLと存在しないページ番号が404になること
 - [ ] 既存URLの確認：sitemap.xmlと既知の固定URL（[P1](#p1) のReactのページを含む）、301・410が、意図したステータスを返すこと
-- [ ] 現行Reactのまま残すページで、問い合わせとイベント予約をテスト送信する（[P1](#p1)）
+- [ ] 現行Reactのまま残すページでイベント予約をテスト送信する。Astro版の問い合わせは [P1](#p1) の「公開前の実送信確認」の手順でテスト送信する
 
 ### P11
 
@@ -270,6 +392,7 @@ CMS側のプレビュー変更を準備する
   - 移植元として内容を引き継いでいるもの：`src/components/Post/WordPressContent.tsx`（本文の拡張処理・キャンペーン枠）
   - 配信設定：`.htaccess`、`deploy/rsync-excludes.txt`、`scripts/deploy-production.mjs`、`scripts/postbuild.mjs`
   - 現行のReactのまま残すページ（[P1](#p1)）
+  - 問い合わせの仕様（`src/components/ContactForm/ContactForm.tsx`・`supabase/functions/send-mail`）。Astro版は `renewal/src/lib/contact/submit.ts` に移植しており、種別の一致は `renewal/tests/contactSubmit.test.ts`、FAQの文言の一致は `renewal/tests/dist.test.mjs` で検査します
 - 取り込みのたびに `renewal` のビルド、テスト、ブラウザー確認を再実行します。
 - 確認方法：公開直前に、最後の取り込みから公開日までの差分が残っていないことを確認します。
 

@@ -234,6 +234,12 @@
     padding: 28px var(--gutter) 0;
     text-align: center;
   }
+  /* 中のロゴがブロック要素のため、そのままでは行の全幅がリンクになります。クリックできる範囲をロゴの幅に合わせます */
+  .site-header__brand {
+    display: block;
+    width: fit-content;
+    margin-inline: auto;
+  }
   .site-header__logo {
     height: 30px;
   }

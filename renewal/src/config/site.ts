@@ -25,6 +25,14 @@ export const OPERATOR_NAME = '株式会社ライブエンタープライズ';
 export const COMPANY_PROFILE_URL = 'https://liveenterprise.jp/company-profile';
 /** お問い合わせ（現行のフォーム。特商法・プライバシーポリシーの案内先と同じ） */
 export const CONTACT_PATH = '/contact';
+export const PRIVACY_POLICY_PATH = '/privacy-policy';
+/**
+ * お問い合わせの送信先（現行の src/lib/supabaseClient.ts と同じプロジェクト・公開用のanonキー）。
+ * anonキーはブラウザーに渡す前提の値で、保存先はSupabase側のRLS・Functionで保護されています。service_roleキーは置きません。
+ */
+export const SUPABASE_URL = 'https://glwdbzwocxbezhzcegkt.supabase.co';
+export const SUPABASE_ANON_KEY =
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdsd2RiendvY3hiZXpoemNlZ2t0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTMwMDcyMzEsImV4cCI6MjA2ODU4MzIzMX0.oqcfplfI84FWoPvXAM51q4wYjAZJtP0Ct4NuBJIdl30';
 /** トップの商品欄に出すShopifyのコレクション。ハンドルは固定で、タイトル・説明文・商品・並び順はShopifyで変更します */
 export const GOODS_COLLECTION = 'media-top-pickup';
 /**
@@ -71,7 +79,7 @@ export const MAIN_NAV: NavItem[] = [
 export const FOOTER_NAV: NavItem[] = [
   { label: '運営者情報', href: '/about' },
   { label: '親子の時間研究所について', href: LABO_PATH },
-  { label: 'プライバシーポリシー', href: '/privacy-policy' },
+  { label: 'プライバシーポリシー', href: PRIVACY_POLICY_PATH },
   { label: '特定商取引法に基づく表記', href: '/notationbased' },
   { label: 'お問い合わせ', href: CONTACT_PATH },
 ];
