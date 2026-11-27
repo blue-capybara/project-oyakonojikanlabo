@@ -55,8 +55,6 @@ export const TOP_KEYWORD_TAGS = [
 export const PROVISIONAL = {
   brandName: '絵本のような暮らし',
   tagline: '暮らしを、物語に',
-  /** 号数のデータ元は未定。新しいCMS項目は作らず仮の表記にしています。 */
-  issueLabel: 'vol.129 — 文月 2026',
 } as const;
 
 export interface NavItem {

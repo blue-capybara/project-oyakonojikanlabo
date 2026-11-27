@@ -45,6 +45,12 @@
 .hero__issue {
   font: 400 12px/1.6 var(--font-latin);
   letter-spacing: 0.18em;
+  /* 文字はブラウザーで入れます。入る前・JavaScriptが動かないときも1行分の高さを取り、タイトルの位置を変えません */
+  min-height: 1.6em;
+  visibility: hidden;
+}
+.hero__issue.is-ready {
+  visibility: visible;
 }
 .hero__title {
   margin: 12px 0 0;

@@ -74,7 +74,7 @@ src/
 ├── config/           site.ts（URL・ナビ・暫定採用の表記）、env.ts（ビルド環境。サーバー側専用）
 ├── data/             provisional.ts（データ元が未確定の仮データ）
 ├── lib/wp/           data.ts（ビルド時のWordPress取得。連載の整合チェックは既存スクリプトを再利用）
-├── lib/content/      本文処理（CSSの隔離、CMSリンクの付け替え、連載目次の差し込み、日付など）
+├── lib/content/      本文処理（CSSの隔離、CMSリンクの付け替え、連載目次の差し込み、日付など）。sekki.ts はトップの季節表示の二十四節気の表
 ├── lib/preview/      署名付きプレビューAPIの呼び出しと応答の変換
 ├── components/react/ 公開版とプレビュー版で共有する表示部品（ArticleView・SeriesView・SeriesToc・PreviewApp）
 ├── components/       Astroの共通部品（ヘッダー・フッター・カード・LINE CTA）
@@ -83,6 +83,10 @@ src/
 ```
 
 既存コードから再利用しているもの：`scripts/generate-post-cache.mjs`（連載の正規化・予約slug）、`src/lib/seriesToc.mjs`、`src/lib/eventSchedule.ts`、`src/utils/utm.ts`。現行側でこれらを修正したときは、リニューアル版にも影響します。
+
+## トップの季節表示
+
+ヒーロー左下の「小雪のころ — 2026.11」は、閲覧時の日本時間でブラウザーが表示します（`src/lib/content/sekki.ts`、`src/client/season.ts`）。節入り日は国立天文台 暦計算室の暦要項（`https://eco.mtk.nao.ac.jp/koyomi/yoko/<年>/rekiyou<年の下2桁>2.html`）から収録しています。対応年は2025〜2027年です。毎年、翌年の暦要項が公開されたら、`SEKKI_DAYS` にその年の24個の節入り日を足してください。表にない年は年月だけを表示します。
 
 ## 本文の表示
 

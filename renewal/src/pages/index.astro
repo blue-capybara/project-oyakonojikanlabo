@@ -1,11 +1,10 @@
 ---
 import '../styles/top.css';
 import ArticleCard from '../components/ArticleCard.astro';
-import { IS_PRODUCTION } from '../config/env';
 import { Image } from 'astro:assets';
 import laboPhoto from '../assets/top/labo-tsumiki.jpg';
 import picoPhoto from '../assets/top/pico-shop.jpg';
-import { FEATURES_PATH, GOODS_COLLECTION, LABO_PATH, LINE_URL, PICO_PATH, PROVISIONAL, PUBLISHER_NAME, TOP_KEYWORD_TAGS, postPath, tagPath } from '../config/site';
+import { FEATURES_PATH, GOODS_COLLECTION, LABO_PATH, LINE_URL, PICO_PATH, PUBLISHER_NAME, TOP_KEYWORD_TAGS, postPath, tagPath } from '../config/site';
 import { ABOUT_COPY } from '../data/provisional';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import EventRefresh from '../components/EventRefresh.astro';
@@ -31,7 +30,6 @@ const upcomingEvents = events.filter((event) => !isPastEvent(event)).sort(compar
 const pastEvents = events.filter(isPastEvent).slice(0, 3);
 // ヒーローは特集・連載の先頭（現行と同じく連載なら /series/<slug> へ）。特集がないときは最新の読み物。
 const hero = mainFeature ?? (essays[0] && { ...essays[0], href: postPath(essays[0].slug) });
-const showProvisional = !IS_PRODUCTION;
 const heroText = hero && heroCopy(hero);
 /**
  * トップ末尾の案内。PICOは「絵本のような暮らし」の実店舗、親子の時間研究所は並行する親子・キッズ向けの商品と活動で、
@@ -78,13 +76,8 @@ const badgeClass = { green: 'pill--green', pink: 'pill--pink', outline: 'pill--o
     {
       hero && (
         <div class="hero__copy">
-          {/* 号数はデータ元・運用が未確定のため、確認環境だけに表示します */}
-          {showProvisional && (
-            <div class="hero__issue">
-              {PROVISIONAL.issueLabel}
-              <span class="provisional">仮</span>
-            </div>
-          )}
+          {/* 季節表示（二十四節気と年月）。閲覧時の日付で決まるため、ビルド時には文字を入れずブラウザーで書き込みます */}
+          <div class="hero__issue" data-season></div>
           <p class="hero__title">
             <a href={hero.href}>{heroText?.heading}</a>
           </p>
@@ -354,4 +347,8 @@ const badgeClass = { green: 'pill--green', pink: 'pill--pink', outline: 'pill--o
     </section>
   </div>
   <EventRefresh events={upcomingEvents} />
+  <script>
+    import { initSeason } from '../client/season';
+    initSeason();
+  </script>
 </BaseLayout>
