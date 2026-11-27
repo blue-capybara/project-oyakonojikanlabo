@@ -3,12 +3,16 @@
  * 運営者情報（/about。現行と同じURL）。サイト名・運営会社・お問い合わせ先だけを簡潔に示します。
  * 所在地・代表者などの会社情報は複製せず、企業サイトの会社案内へ誘導します。
  * ブランドの考え方は /concept、親子の時間研究所の商品・活動は /oyako-brands/ です（並行する位置づけのため、上下関係は書きません）。
+ * 導入文と一覧のあいだに、確定原稿のメッセージを2つ載せます（src/data/aboutMessages.ts）。2つ目の長文は初期状態で閉じた details です。
  */
 import '../styles/info.css';
 import { COMPANY_PROFILE_URL, CONTACT_PATH, LABO_PATH, OPERATOR_NAME, PROVISIONAL, TITLE_SUFFIX } from '../config/site';
+import { ABOUT_MESSAGE, ABOUT_STORY, toParagraphLines } from '../data/aboutMessages';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 const lead = `「${PROVISIONAL.brandName}」の運営者と、お問い合わせ先をご案内します。`;
+const message = toParagraphLines(ABOUT_MESSAGE.body);
+const story = toParagraphLines(ABOUT_STORY.body);
 ---
 
 <BaseLayout title={`運営者情報${TITLE_SUFFIX}`} ogTitle="運営者情報" description={lead} canonicalPath="/about" currentPath="/about">
@@ -23,6 +27,21 @@ const lead = `「${PROVISIONAL.brandName}」の運営者と、お問い合わせ
       <h1>運営者情報</h1>
     </header>
     <p class="operator__lead">{lead}</p>
+    <section class="operator-message" aria-labelledby="about-message">
+      <h2 id="about-message" class="operator-message__title">{ABOUT_MESSAGE.title}</h2>
+      <div class="operator-message__body">
+        {message.map((lines) => <p>{lines.map((line, i) => <Fragment>{i > 0 && <br />}{line}</Fragment>)}</p>)}
+      </div>
+    </section>
+    <details class="operator-story">
+      <summary>
+        <h2 class="operator-message__title">{ABOUT_STORY.title}</h2>
+        <span class="operator-story__icon" aria-hidden="true"></span>
+      </summary>
+      <div class="operator-message__body">
+        {story.map((lines) => <p>{lines.map((line, i) => <Fragment>{i > 0 && <br />}{line}</Fragment>)}</p>)}
+      </div>
+    </details>
     <dl class="operator__list">
       <div>
         <dt>サイト名</dt>

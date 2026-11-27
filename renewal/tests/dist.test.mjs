@@ -116,6 +116,30 @@ test('固定ページ（この場所について・運営者情報）に固有�
   }
 });
 
+test('運営者情報：確定原稿のメッセージを欠落なく載せ、2つ目は閉じた details にし、運営者の一覧とリンクを保つ', { skip }, async () => {
+  const { ABOUT_MESSAGE, ABOUT_STORY } = await import('../src/data/aboutMessages.ts');
+  const html = read('post-pages/about.html');
+  const text = (s) => s.replace(/<[^>]+>/g, '').replace(/\s+/g, '');
+  const [, intro, section, details, after] = html.match(/(<p class="operator__lead"[\s\S]*?)(<section class="operator-message"[\s\S]*?<\/section>)\s*(<details class="operator-story"[\s\S]*?<\/details>)([\s\S]*)/);
+  assert.match(intro, /運営者と、お問い合わせ先をご案内します。/);
+  assert.match(section, new RegExp(`<h2[^>]*>${ABOUT_MESSAGE.title}</h2>`));
+  assert.equal(text(section), text(ABOUT_MESSAGE.title + ABOUT_MESSAGE.body));
+  assert.match(details, /^<details class="operator-story"[^>]*>/);
+  assert.doesNotMatch(details.match(/^<details[^>]*>/)[0], /\bopen\b/);
+  const [, summary, body] = details.match(/<summary[^>]*>([\s\S]*?)<\/summary>([\s\S]*)<\/details>/);
+  assert.match(summary, /<h2[^>]*>「親子の時間研究所」から「絵本のような暮らし」へ。<\/h2>/);
+  assert.match(summary, /<span class="operator-story__icon"[^>]*aria-hidden="true"[^>]*><\/span>/);
+  assert.equal(text(summary), text(ABOUT_STORY.title));
+  assert.equal(text(body), text(ABOUT_STORY.body));
+  const list = [...after.matchAll(/<dt[^>]*>([^<]+)<\/dt>/g)].map((m) => m[1]);
+  assert.deepEqual(list, ['サイト名', '運営会社', '会社案内', 'お問い合わせ']);
+  assert.match(after, /<dd[^>]*>株式会社ライブエンタープライズ<\/dd>/);
+  assert.match(after, /href="https:\/\/liveenterprise\.jp\/company-profile"/);
+  assert.match(after, /href="\/contact"/);
+  assert.match(after, /<a href="\/concept"[^>]*>ブランドコンセプトページへ<\/a>/);
+  assert.match(after, /href="\/oyako-brands\/"/);
+});
+
 test('プライバシーポリシー・特商法・お問い合わせを現行と同じURLの固定ページとして出力する', { skip }, () => {
   const sitemap = read('sitemap.xml');
   for (const [file, h1] of [
