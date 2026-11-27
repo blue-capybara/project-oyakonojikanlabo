@@ -465,15 +465,11 @@
   margin: 0;
   font: 400 16px/1.9 var(--font-sans);
 }
-.operator__note {
-  display: block;
-  margin-top: 2px;
-  font-size: 14px;
-  line-height: 1.8;
-  color: var(--color-ink-sub);
-}
 .operator__more {
   margin-top: 32px;
+}
+.operator__more + .operator__more {
+  margin-top: 8px;
 }
 @media (min-width: 768px) {
   .operator__header {
