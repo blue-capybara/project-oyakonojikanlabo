@@ -118,7 +118,8 @@
 | `/oyako-brands`・`/oyako-brands/index.html`                                          | 301 → `/oyako-brands/`                                                      |
 | `/tags/<slug>`                                                                       | 301 → `/tag/<slug>`                                                         |
 | `/review`                                                                            | 301 → `/review/`（`/review/` は200）                                        |
-| `/_astro/*.css`・`/_astro/*.js`・`/_astro/*.webp`                                    | 200、`Cache-Control: public, max-age=31536000, immutable`                   |
+| `/`・`/archive`・記事・`/series/<slug>`・`/event`・`/review/` などのHTML             | `Cache-Control: private, max-age=60, must-revalidate`（トップを含む）       |
+| `/_astro/*.css`・`/_astro/*.js`・`/_astro/*.webp`                                    | 200、`Cache-Control: private, max-age=31536000, immutable`                  |
 | `/robots.txt`                                                                        | 200、`Disallow: /`                                                          |
 | すべての応答                                                                         | `X-Robots-Tag: noindex, nofollow`                                           |
 | `/no-such-page`・`/a/b/c`・`/archive/page/999`・`/event/<存在しないslug>`・`/series` | 404（Astro版の「ページが見つかりません」）                                  |
@@ -187,13 +188,30 @@
 
 1. `/lp/`・`/oyako-brands/` の除外（[P13](#p13) で切り替えるときは、`/oyako-brands/` をAstro版へ渡すルールをこの除外の直前に置く）
 2. `410.html` の通常配信、URLライフサイクルの301・410（記事やページより前に置き、既存の転送と410を上書きしない）
-3. キャッシュ用の環境変数（現行の記事・連載用に加え、`_astro/` の長期キャッシュと `/preview/` の no-store・noindex を追加）
+3. キャッシュ用の環境変数（現行の記事・連載用に加え、`_astro/` の長期キャッシュと `/preview/` の no-store・noindex を追加。トップ用の印は5の `htaccess-lists.conf` の先頭にある）
 4. 連載（`series-pages`）
 5. 一覧とイベント（`htaccess-lists.conf` の内容。`/archive`・`/search`・`/features` は記事のslugにしない名前のため、post-pages より前に置く。`/event/<slug>/reserve` はこのルールに一致しないため、8へ進む）
 6. 記事・固定ページ（`post-pages`。`/concept`・`/about`・`/pico` を含む）
 7. 既存のファイル・ディレクトリをそのまま配信（`index.html`、`_astro/`、`preview/` など）
 8. 現行Reactのまま残すページ（[P1](#p1) の方式で決める）
 9. 残りの単一階層URLは404
+
+### HTMLのキャッシュ（Cache-Control）
+
+HTMLにはトップを含めて `max-age=60, must-revalidate` を付けます。ヘッダーがないと、ブラウザーが独自の判断で古いHTMLを使い続けることがあります。2026-11-27には、確認サイトでトップの「読み物」だけが古いまま表示されました。再読み込みすると最新になりました。
+
+| 環境       | HTML（トップを含む）                   | `/_astro/` のハッシュ付きファイル                  | 設定ファイル                                                                                                                     | 状態                           |
+| ---------- | -------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| 確認サイト | `private, max-age=60, must-revalidate` | `private, max-age=31536000, immutable`             | [renewal/deploy/htaccess-review.conf](../../renewal/deploy/htaccess-review.conf)                                                 | 準備済み。サーバー未反映       |
+| 本番       | `public, max-age=60, must-revalidate`  | `public, max-age=31536000, immutable`（[P2](#p2)） | リポジトリ直下の `.htaccess` と、公開時に追加する [renewal/deploy/htaccess-lists.conf](../../renewal/deploy/htaccess-lists.conf) | トップ分は準備済み。本番未反映 |
+
+- 確認サイトはBasic認証の内側にあるため、`private` にして、ブラウザー以外の共有キャッシュに保存させません。本番は公開ページのため `public` のままにします。
+- トップ（`/` と `index.html`）はどの書き換えルールにも一致せず、そのまま配信されます。そのため、記事・一覧と同じ印（`OJL_PRERENDERED_POST`）を付けるルールを別に置きます。本番では `htaccess-lists.conf` の先頭、確認サイトでは `htaccess-review.conf` の `mod_headers` のブロックにあります。`tests/routing.test.mjs` で、この行と確認サイトの `private` を検査しています。
+- 2026-11-27に、本番の応答ヘッダーを `curl -sI` で確認しました。記事（`/pandorobou-202611`）と連載（`/series/toyotakazuhiko`）には `public, max-age=60, must-revalidate` が付いています。トップ `/`、Reactの `/archive`・`/contact-pico`、404には付いていません。本番の `.htaccess` は変更していません。
+- ローカルのApache（macOS標準の httpd 2.4.67）で、2026-11-27に次のとおり確認しました。
+  - 確認サイト（`htaccess-review.conf`）：`/`・`/index.html`・`/archive`・`/about`・記事・連載・`/event`・`/review/` が `private, max-age=60, must-revalidate`、`/_astro/` が `private, max-age=31536000, immutable`、`/preview/` が `private, no-store, max-age=0`。
+  - 本番相当（直下の `.htaccess` の連載ブロックの直後に `htaccess-lists.conf` を挿入）：`/`・`/index.html`・`/archive`・`/about`・記事・連載・`/event`・`/contact-pico`（Reactへ渡す `index.html`）が `public, max-age=60, must-revalidate`。
+  - 本番相当では、`/_astro/`・`/preview/` にヘッダーが付きません。どちらも [P2](#p2) の未対応の項目です。404に `public, max-age=60` が付くのは、`ErrorDocument 404 /index.html` が `index.html` を返すためです。P2で `/404.html` に変えると付かなくなります。
 
 ### お問い合わせの送信先
 
@@ -237,6 +255,7 @@
 - 状態：一覧の配信ルールだけ準備済み。ほかは未対応
 - 何をするか：リポジトリ直下の `.htaccess`（本番の `OJL FRONTEND` ブロックの元）を、上の適用順序に沿って書き換えます。
   - 一覧の配信ルールを追加する（[renewal/deploy/htaccess-lists.conf](../../renewal/deploy/htaccess-lists.conf)。準備済み）
+  - トップを含むHTMLに `Cache-Control: public, max-age=60, must-revalidate` を付ける。トップ用のルールは `htaccess-lists.conf` の先頭にあり、一覧のルールと一緒に入ります（準備済み。[HTMLのキャッシュ](#htmlのキャッシュcache-control)）
   - `ErrorDocument 404` を `/404.html` に変える（未対応）
   - `_astro/` のハッシュ付きファイルを長期キャッシュの対象にする。Astroのファイル名は `名前.ハッシュ.拡張子` の形で、現行の `assets/…-ハッシュ` の条件には一致しません（未対応）
   - `/preview/` に `Cache-Control: no-store` と `X-Robots-Tag: noindex` を付ける（未対応）
@@ -480,7 +499,7 @@ WordPressのプレビュー先の切り替え
 - 状態：未対応
 - 何をするか：配信表の各URLを本番で開きます。対象はトップ、記事、連載、一覧（2ページ目と存在しないページ番号を含む）、イベント一覧・詳細（存在しないslugを含む）、`/concept`、`/about`、`/pico`、`/preview/`、`/lp/`、`/oyako-brands/`（`/oyako-brands` と `/oyako-brands/index.html` の301、`/oyako-brand/` を含む）、Reactのまま残すページ、転送、410、404です。
 - 理由：配信ルールの誤りは、本番の配置でしか確かめられない部分があるためです。
-- 確認方法：200・301・404・410が配信表どおりであること。`/lp/` と `/oyako-brands/` が切り替え前と同じ内容であること。
+- 確認方法：200・301・404・410が配信表どおりであること。`/lp/` と `/oyako-brands/` が切り替え前と同じ内容であること。`curl -sI https://oyakonojikanlabo.jp/` などで、トップ・記事・一覧のHTMLに `Cache-Control: public, max-age=60, must-revalidate` が付いていること（[HTMLのキャッシュ](#htmlのキャッシュcache-control)）。
 
 ### A2
 

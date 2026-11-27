@@ -87,4 +87,9 @@ test('確認サイト用 .htaccess は一覧・イベントのルールを本番
   assert.match(review, /# BEGIN OJL REVIEW\n[\s\S]+# END OJL REVIEW\n$/);
   assert.match(review, /^ErrorDocument 404 \/404\.html$/m);
   assert.match(review, /^\s*Header always set X-Robots-Tag "noindex, nofollow"$/m);
+  // トップも下層ページと同じ Cache-Control になること（付かないとブラウザーが古いトップを使い続ける）。本番用は上の一致検査で確認サイトにも入る
+  assert.ok(rules(read('htaccess-lists.conf')).includes('RewriteRule ^(?:index\\.html)?$ - [E=OJL_PRERENDERED_POST:1]'));
+  // 確認サイトはBasic認証の内側のため private、本番（リポジトリ直下の .htaccess）は public
+  const cacheControls = [...review.matchAll(/Header always set Cache-Control "([^"]+)"/g)].map((match) => match[1]);
+  assert.ok(cacheControls.length > 0 && cacheControls.every((value) => value.startsWith('private,')), cacheControls.join(' / '));
 });
