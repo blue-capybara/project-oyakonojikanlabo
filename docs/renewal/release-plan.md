@@ -333,7 +333,7 @@ Shopify関連記事の同期を、Astro版の記事HTMLに対応させるか、�
 - 何をするか：次の内容を正式な文言として使ってよいか確認します。
   - トップの「この場所について」（`renewal/src/data/provisional.ts` の `ABOUT_COPY`）。デザインの原稿をそのまま使っており、本番にも表示されます。
   - トップ末尾の「PICO」「親子の時間研究所」「えほんやさんMOE」の3項目（`renewal/src/pages/index.astro` の `guides`）。PICOの文言は2026-11-17の依頼文、研究所の文言は2026-11-27の依頼文のとおりです。写真はCMSの公開記事から選びました。
-    - えほんやさんMOE：2026-11-27に追加しました。写真と説明は `/oyako-brands/` で使っていたものを短くして再利用し、公式サイト（`https://ehonyasan-moe.oyakonojikanlabo.jp/`）へ直接リンクしています。写真（書店の売場4か所を並べた画像）を、トップで使ってよいかを確認します。
+    - えほんやさんMOE：2026-11-27に追加しました。説明は `/oyako-brands/` で使っていたものを短くして再利用し、公式サイト（`https://ehonyasan-moe.oyakonojikanlabo.jp/`）へ直接リンクしています。写真は公式サイトの背景が透過した売場の画像（`wp-content/uploads/2020/11/img3.png`）から、左の3か所を16:9で切り出しました（`renewal/src/assets/top/moe-shop.png`）。トップで使ってよいかを確認します。
     - PICO：店内の写真（`renewal/src/assets/top/pico-shop.jpg`）。2022年の記事「えほんサロンPICO」が大阪にオープン の写真で、当時の店名・内装です。現在の店内と合っているかを確認します。
     - 親子の時間研究所：「絵本のつみき」で遊ぶ親子の写真（`renewal/src/assets/top/labo-tsumiki.jpg`、記事「絵本のつみき」で遊ぼう！）。子どもが写っているため、トップで使ってよいかと、絵本のつみきを研究所の商品として紹介してよいかを確認します。
   - ブランド名とタグライン（`renewal/src/config/site.ts` の `PROVISIONAL.brandName`・`tagline`。「暫定採用（B版）」）

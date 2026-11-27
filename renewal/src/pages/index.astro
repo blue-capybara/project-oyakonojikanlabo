@@ -3,7 +3,7 @@ import '../styles/top.css';
 import ArticleCard from '../components/ArticleCard.astro';
 import { Image } from 'astro:assets';
 import laboPhoto from '../assets/top/labo-tsumiki.jpg';
-import moePhoto from '../assets/labo/ehonyasan-moe.jpg';
+import moePhoto from '../assets/top/moe-shop.png';
 import picoPhoto from '../assets/top/pico-shop.jpg';
 import { FEATURES_PATH, GOODS_COLLECTION, LABO_PATH, LINE_URL, PICO_PATH, PUBLISHER_NAME, TOP_KEYWORD_TAGS, postPath, tagPath } from '../config/site';
 import { ABOUT_COPY } from '../data/provisional';
@@ -37,7 +37,7 @@ const heroText = hero && heroCopy(hero);
  * 親子の時間研究所は並行する親子向けの商品ブランド、えほんやさんMOEは「絵本のような暮らし」側の書店での売場で、公式サイトへ直接案内します。
  * 傘下関係を示す説明は書きません（release-plan.md「サイトとブランドの位置づけ」）。
  * 写真：PICOは店内（CMS「えほんサロンPICO」が大阪にオープン 2022年の記事）、研究所は「絵本のつみき」で遊ぶ親子（CMS「絵本のつみき」で遊ぼう！の記事）、
- * MOEは /oyako-brands/ で使っていた売場の写真です。
+ * MOEは公式サイトの背景が透過した売場の写真（wp-content/uploads/2020/11/img3.png）から、左の3か所を16:9で切り出したものです。
  */
 const guides = [
   {
@@ -70,9 +70,8 @@ const guides = [
     href: 'https://ehonyasan-moe.oyakonojikanlabo.jp/',
     external: true,
     image: moePhoto,
-    // 4枚を横に並べた写真のため、16:9の枠では中央の売場が入ります
-    position: '50% 60%',
-    alt: '書店の中に設けられた、絵本キャラクターのグッズが並ぶ売場',
+    position: '50% 50%',
+    alt: '書店の中に設けられた、絵本キャラクターのグッズが並ぶ売場の写真3枚',
   },
 ];
 const badgeClass = { green: 'pill--green', pink: 'pill--pink', outline: 'pill--outline', yellow: 'pill--yellow' };
@@ -337,7 +336,7 @@ const badgeClass = { green: 'pill--green', pink: 'pill--pink', outline: 'pill--o
                   src={guide.image}
                   alt={guide.alt}
                   widths={[400, 720]}
-                  sizes="(min-width: 480px) 240px, 160px"
+                  sizes="(min-width: 768px) 280px, (min-width: 480px) 240px, 160px"
                   loading="lazy"
                   style={`object-position:${guide.position}`}
                 />

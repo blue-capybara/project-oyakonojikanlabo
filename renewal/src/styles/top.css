@@ -664,7 +664,7 @@
   list-style: none;
 }
 /* 小さめの写真と文章を並べる案内（ベージュの上に直接置き、枠や影は付けません）。
-   狭い画面（480px未満）は写真→文章の縦並び、480〜999pxは1列で写真を左・文章を右、1000px以上は3列で各項目を縦並びにします */
+   3項目を縦に並べ、狭い画面（480px未満）は各項目を写真→文章の縦並び、それ以上は写真を左・文章を右にします */
 .guide-card,
 .guide-card:hover {
   color: var(--color-ink);
@@ -730,29 +730,26 @@
     width: 100%;
   }
 }
+/* PCでは写真を少し大きくし、文章は写真の高さに合わせて縦中央に置きます。一覧の幅は文章が長くなりすぎない範囲に収めます */
 @media (min-width: 768px) {
   .guides {
     padding-block: 64px 72px;
   }
   .guide-cards {
-    margin-top: 32px;
-  }
-  .guide-card {
-    gap: 24px;
-  }
-}
-/* 3項目を横に並べても文章の幅が保てる画面だけ3列にします。写真は大きくしすぎないよう幅220pxまでにします */
-@media (min-width: 1000px) {
-  .guide-cards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: 880px;
+    margin-top: 40px;
     gap: 40px;
   }
   .guide-card {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 36px;
+    align-items: center;
   }
-  .guide-card__image {
-    max-width: 220px;
+  .guide-card__title {
+    font-size: 20px;
+  }
+  .guide-card__text {
+    font-size: 15px;
   }
 }
 
