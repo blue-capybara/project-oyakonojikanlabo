@@ -5,8 +5,7 @@
  * PICO（「絵本のような暮らし」の実店舗）はここには並べません。
  *
  * 説明文の出典：CMSの固定ページ「親子の時間研究所とは」、各商品・活動の記事、各公式サイト、親子の時間研究所STOREのコレクション。
- * 写真の出典：CMSの公開記事（触れる図鑑・絵本のつみき・サンサンキッズヴィレッジ・えほんやさんMOE・ママサポーター）、
- * おそらの絵本の公式サイト。
+ * 写真の出典：CMSの公開記事（触れる図鑑・サンサンキッズヴィレッジ・えほんやさんMOE・ママサポーター）。
  *
  * 公開中の /oyako-brands/ はサーバー上の別管理のページです。このページは post-pages/oyako-brands.html に出力し、
  * 公開時に配信ルールを切り替えます（release-plan.md）。
@@ -16,8 +15,6 @@ import { Image } from 'astro:assets';
 import { LABO_PATH, TITLE_SUFFIX, absoluteUrl } from '../config/site';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import zukan from '../assets/labo/sawareru-zukan.jpg';
-import osora from '../assets/labo/osora-no-ehon.webp';
-import tsumiki from '../assets/labo/ehon-tsumiki.jpg';
 import sunsun from '../assets/labo/sunsun-kids-village.jpg';
 import moe from '../assets/labo/ehonyasan-moe.jpg';
 import supporter from '../assets/labo/mama-supporter.jpg';
@@ -55,34 +52,6 @@ const products: Item[] = [
     alt: '「クリスタル育成研究所」のキットで、結晶づくりに取り組む子ども',
     color: 'var(--color-blue-deep)',
     links: [{ label: '親子の時間研究所STOREで見る', href: `${STORE}sawareruzukan`, external: true }],
-  },
-  {
-    id: 'osora-no-ehon',
-    latin: 'OSORA NO EHON',
-    kind: '寝室の絵本シアター',
-    name: 'おそらの絵本',
-    catch: 'スマホを使って、おうちの寝室が絵本シアターに。',
-    text: '暗くした寝室で絵本を映して、読み聞かせを楽しめます。おやすみ前の親子の時間のための絵本です。',
-    image: osora,
-    alt: '2人の子どもと大人が寄り添って、絵本を読んでいる',
-    fit: 'contain',
-    color: 'var(--color-purple)',
-    links: [
-      { label: '公式サイトを見る', href: 'https://osora-no-ehon.oyakonojikanlabo.jp/', external: true },
-      { label: '親子の時間研究所STOREで見る', href: `${STORE}osoranoehon`, external: true },
-    ],
-  },
-  {
-    id: 'ehon-no-tsumiki',
-    latin: 'EHON NO TSUMIKI',
-    kind: 'つみき',
-    name: '絵本のつみき',
-    catch: '絵本のキャラクターが、つみきになった。',
-    text: '「はらぺこあおむし」「11ぴきのねこ」「ノンタン」など、絵本の世界を天然木のつみきにしたシリーズです。積んだり、お話をなぞったりして遊べます。',
-    image: tsumiki,
-    alt: '家や塔、虹、車の形をした色とりどりの木のつみき',
-    color: 'var(--color-green-deep)',
-    links: [{ label: '親子の時間研究所STOREで見る', href: `${STORE}buildingblocks`, external: true }],
   },
   {
     id: 'sunsun-kids-village',
@@ -140,7 +109,7 @@ const lead = '親子で楽しむものづくりから、書店での絵本グッ
   ogTitle="親子の時間研究所について"
   description={lead}
   canonicalPath={LABO_PATH}
-  image={absoluteUrl(tsumiki.src)}
+  image={absoluteUrl(zukan.src)}
   currentPath={LABO_PATH}
 >
   <div class="container place labo">
