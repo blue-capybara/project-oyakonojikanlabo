@@ -90,6 +90,15 @@ body {
   line-height: 1.8;
   -webkit-font-smoothing: antialiased;
   overflow-wrap: anywhere;
+  /* 内容の少ないページでもフッターを画面の下端に置く（mainが残りの高さを埋める） */
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+body > main {
+  flex: 1 0 auto;
 }
 
 a {
