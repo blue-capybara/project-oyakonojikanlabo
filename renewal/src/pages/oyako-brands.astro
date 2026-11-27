@@ -1,11 +1,11 @@
 ---
 /**
- * 親子の時間研究所について（/oyako-brands/。現行と同じURL）。親子の時間研究所の商品と、書店での展開・活動の紹介です。
+ * 親子の時間研究所について（/oyako-brands/。現行と同じURL）。親子向けの商品ブランドとしての、親子の時間研究所の商品と活動の紹介です。
  * 「絵本のような暮らし」とは並行する位置づけで、上下関係を示す説明は書きません（release-plan.md「サイトとブランドの位置づけ」）。
- * PICO（「絵本のような暮らし」の実店舗）はここには並べません。
+ * PICOと、えほんやさんMOE（どちらも「絵本のような暮らし」側の店舗ブランド。MOEはトップ末尾から公式サイトへ案内）はここには並べません。
  *
  * 説明文の出典：CMSの固定ページ「親子の時間研究所とは」、各商品・活動の記事、各公式サイト、親子の時間研究所STOREのコレクション。
- * 写真の出典：CMSの公開記事（触れる図鑑・サンサンキッズヴィレッジ・えほんやさんMOE・ママサポーター）。
+ * 写真の出典：CMSの公開記事（触れる図鑑・サンサンキッズヴィレッジ・ママサポーター）。
  *
  * 公開中の /oyako-brands/ はサーバー上の別管理のページです。このページは post-pages/oyako-brands.html に出力し、
  * 公開時に配信ルールを切り替えます（release-plan.md）。
@@ -16,7 +16,6 @@ import { LABO_PATH, TITLE_SUFFIX, absoluteUrl } from '../config/site';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import zukan from '../assets/labo/sawareru-zukan.jpg';
 import sunsun from '../assets/labo/sunsun-kids-village.jpg';
-import moe from '../assets/labo/ehonyasan-moe.jpg';
 import supporter from '../assets/labo/mama-supporter.jpg';
 
 const STORE = 'https://shop.oyakonojikanlabo.jp/collections/';
@@ -72,18 +71,6 @@ const products: Item[] = [
 
 const activities: Item[] = [
   {
-    id: 'ehonyasan-moe',
-    latin: 'EHONYASAN MOE',
-    kind: '書店での売場展開',
-    name: 'えほんやさんMOE',
-    catch: '書店の一角に、絵本グッズのコーナーを。',
-    text: '絵本キャラクターのグッズを書店へ届ける卸売りと、書店の中での売場づくりの取り組みです。全国の書店と一緒に、絵本グッズのコーナー「えほんやさんMOE」を展開しています。',
-    image: moe,
-    alt: '書店の中に設けられた、絵本キャラクターのグッズが並ぶ売場の写真4枚',
-    color: 'var(--color-link)',
-    links: [{ label: '公式サイトを見る', href: 'https://ehonyasan-moe.oyakonojikanlabo.jp/', external: true }],
-  },
-  {
     id: 'mama-supporter',
     latin: 'MAMA SUPPORTER',
     kind: '書店での売場づくりのサポート',
@@ -99,9 +86,11 @@ const activities: Item[] = [
 
 const groups = [
   { id: 'products', latin: 'PRODUCTS', title: '商品', items: products },
-  { id: 'activities', latin: 'BOOKSTORES & ACTIVITIES', title: '書店での展開・活動', items: activities },
+  { id: 'activities', latin: 'ACTIVITIES', title: '活動', items: activities },
 ];
-const lead = '親子で楽しむものづくりから、書店での絵本グッズの展開まで。親子の時間研究所の商品や活動をご紹介します。';
+// 先方指定の文言（2026-11-27）。改行は入れず、画面幅で折り返します
+const lead =
+  '「親子の時間研究所」は、親子に向けたモノづくりをご提案している、商品ブランドです。親子の体験をテーマに開発された「触れる図鑑」シリーズなど、オリジナル商品を企画開発しています。';
 ---
 
 <BaseLayout

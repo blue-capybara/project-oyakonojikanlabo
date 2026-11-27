@@ -3,6 +3,7 @@ import '../styles/top.css';
 import ArticleCard from '../components/ArticleCard.astro';
 import { Image } from 'astro:assets';
 import laboPhoto from '../assets/top/labo-tsumiki.jpg';
+import moePhoto from '../assets/labo/ehonyasan-moe.jpg';
 import picoPhoto from '../assets/top/pico-shop.jpg';
 import { FEATURES_PATH, GOODS_COLLECTION, LABO_PATH, LINE_URL, PICO_PATH, PUBLISHER_NAME, TOP_KEYWORD_TAGS, postPath, tagPath } from '../config/site';
 import { ABOUT_COPY } from '../data/provisional';
@@ -32,9 +33,11 @@ const pastEvents = events.filter(isPastEvent).slice(0, 3);
 const hero = mainFeature ?? (essays[0] && { ...essays[0], href: postPath(essays[0].slug) });
 const heroText = hero && heroCopy(hero);
 /**
- * トップ末尾の案内。PICOは「絵本のような暮らし」の実店舗、親子の時間研究所は並行する親子・キッズ向けの商品と活動で、
- * どちらも傘下のブランドとしては扱いません（release-plan.md「サイトとブランドの位置づけ」）。
- * 写真：PICOは店内（CMS「えほんサロンPICO」が大阪にオープン 2022年の記事）、研究所は「絵本のつみき」で遊ぶ親子（CMS「絵本のつみき」で遊ぼう！の記事）。
+ * トップ末尾の案内（PICO → 親子の時間研究所 → えほんやさんMOE の順）。PICOは「絵本のような暮らし」の実店舗、
+ * 親子の時間研究所は並行する親子向けの商品ブランド、えほんやさんMOEは「絵本のような暮らし」側の書店での売場で、公式サイトへ直接案内します。
+ * 傘下関係を示す説明は書きません（release-plan.md「サイトとブランドの位置づけ」）。
+ * 写真：PICOは店内（CMS「えほんサロンPICO」が大阪にオープン 2022年の記事）、研究所は「絵本のつみき」で遊ぶ親子（CMS「絵本のつみき」で遊ぼう！の記事）、
+ * MOEは /oyako-brands/ で使っていた売場の写真です。
  */
 const guides = [
   {
@@ -51,13 +54,25 @@ const guides = [
   {
     eyebrow: '親子の時間を育む',
     title: '親子の時間研究所',
-    text: ['親子で楽しむものづくりから、書店での絵本グッズの展開まで。', '親子の時間研究所の商品や活動をご紹介します。'],
+    text: ['親子で楽しむものづくりを。', '「触れる図鑑」シリーズなど、親子の時間研究所の商品や活動をご紹介します。'],
     more: '親子の時間研究所について',
     href: LABO_PATH,
     image: laboPhoto,
     // 16:9の枠で、子どもの顔と、絵本・つみき・大人の手が入る位置
     position: '50% 40%',
     alt: '開いた絵本の上で「絵本のつみき」を動かして遊ぶ子どもと、手を添える大人',
+  },
+  {
+    eyebrow: '書店で出会う',
+    title: 'えほんやさんMOE',
+    text: ['書店の一角に、絵本グッズのコーナーを。', '全国の書店と一緒に、絵本グッズの売場を展開しています。'],
+    more: '公式サイトを見る',
+    href: 'https://ehonyasan-moe.oyakonojikanlabo.jp/',
+    external: true,
+    image: moePhoto,
+    // 4枚を横に並べた写真のため、16:9の枠では中央の売場が入ります
+    position: '50% 60%',
+    alt: '書店の中に設けられた、絵本キャラクターのグッズが並ぶ売場',
   },
 ];
 const badgeClass = { green: 'pill--green', pink: 'pill--pink', outline: 'pill--outline', yellow: 'pill--yellow' };
@@ -316,7 +331,7 @@ const badgeClass = { green: 'pill--green', pink: 'pill--pink', outline: 'pill--o
         {
           guides.map((guide) => (
             <li>
-              <a class="guide-card" href={guide.href}>
+              <a class="guide-card" href={guide.href} target={guide.external ? '_blank' : undefined} rel={guide.external ? 'noopener noreferrer' : undefined}>
                 <Image
                   class="guide-card__image"
                   src={guide.image}
@@ -336,7 +351,8 @@ const badgeClass = { green: 'pill--green', pink: 'pill--pink', outline: 'pill--o
                   </span>
                   <span class="guide-card__more">
                     {guide.more}
-                    <span aria-hidden="true">　→</span>
+                    <span aria-hidden="true">{guide.external ? '　↗' : '　→'}</span>
+                    {guide.external && <span class="visually-hidden">（新しいタブで開きます）</span>}
                   </span>
                 </span>
               </a>

@@ -19,3 +19,24 @@ export const splitByHeading = (html: string): { leadHtml: string; sections: Lega
   }
   return { leadHtml: parts[0].trim(), sections };
 };
+
+/**
+ * プライバシーポリシー第9条「お問い合わせ窓口」の担当部署を、社内で承認済みの表記にします（2026-11-27 承認）。
+ * CMSの原稿は変更しないため、表示時に定義リストの「担当部署」の値だけを置き換えます。本文のほかの箇所は変えません。
+ * 原稿が変わって対象を見つけられないときは、旧表記のまま出さないようビルドを止めます。
+ * CMSの原稿を正式に更新したら、この関数と privacy-policy.astro の呼び出し、tests/legal.test.ts の該当テストを削除してください。
+ */
+const PRIVACY_DEPARTMENT = 'ライブエンタープライズ内 web事業部';
+const PRIVACY_DEPARTMENT_ROW = /(<dt>\s*担当部署\s*<\/dt>\s*<dd>)\s*([^<]*?)\s*(<\/dd>)/g;
+
+export const applyPrivacyDepartment = (html: string): string => {
+  const rows = [...html.matchAll(PRIVACY_DEPARTMENT_ROW)];
+  if (rows.length !== 1)
+    throw new Error(
+      `プライバシーポリシーの「担当部署」が${rows.length}か所あります（1か所の想定）。原稿を確認してください`,
+    );
+  if (rows[0][2] === PRIVACY_DEPARTMENT) return html;
+  if (rows[0][2] !== '親子の時間研究所')
+    throw new Error(`プライバシーポリシーの「担当部署」が想定外の値です：${rows[0][2]}`);
+  return html.replace(PRIVACY_DEPARTMENT_ROW, `$1${PRIVACY_DEPARTMENT}$3`);
+};

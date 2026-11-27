@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { splitByHeading } from '../src/lib/content/legal.ts';
+import { applyPrivacyDepartment, splitByHeading } from '../src/lib/content/legal.ts';
 
 test('見出し（h2）ごとに項目へ分け、余白ブロックを除き、文言は変えない', () => {
   const html = `
@@ -31,4 +31,26 @@ test('h2より前の本文は前文として残し、h2がなければ全体を�
     leadHtml: '<p>本文だけ</p>',
     sections: [],
   });
+});
+
+test('プライバシーポリシーは第9条の担当部署だけを承認済みの表記にし、原稿が想定と違えば止める', () => {
+  const row = (value: string) =>
+    `<dl>\n<dt>社名</dt>\n<dd>（株）ライブエンタープライズ</dd>\n<dt>担当部署</dt>\n<dd>${value}</dd>\n</dl>`;
+  const html = `<p>親子の時間研究所が運営する本ウェブサイト</p>\n${row('親子の時間研究所')}`;
+  const result = applyPrivacyDepartment(html);
+  assert.equal(
+    result,
+    html.replace('<dd>親子の時間研究所</dd>', '<dd>ライブエンタープライズ内 web事業部</dd>'),
+  );
+  assert.ok(
+    result.startsWith('<p>親子の時間研究所が運営する本ウェブサイト</p>'),
+    '本文のほかの箇所は変えない',
+  );
+  // CMSの原稿を正式に更新した後もそのまま通す
+  assert.equal(
+    applyPrivacyDepartment(row('ライブエンタープライズ内 web事業部')),
+    row('ライブエンタープライズ内 web事業部'),
+  );
+  assert.throws(() => applyPrivacyDepartment('<p>担当部署の行がない</p>'));
+  assert.throws(() => applyPrivacyDepartment(row('別の部署')));
 });

@@ -57,17 +57,22 @@ test('PICO・親子の時間研究所についてのページを固定ページ�
     assert.doesNotMatch(html, /image-slot|prototype\.js|coming-soon|差し替え|仮原稿|Presented by|生まれ変わ/, file);
     assert.ok(read('sitemap.xml').includes(`<loc>${canonical}</loc>`), `${file}: sitemap`);
   }
+  // えほんやさんMOEはトップから公式サイトへ案内し、研究所のページには載せません。ママサポーターは残します
+  const labo = read('post-pages/oyako-brands.html');
+  assert.ok(!labo.includes('id="ehonyasan-moe"') && !labo.includes('href="#ehonyasan-moe"'), 'MOEを載せない');
+  assert.ok(labo.includes('id="mama-supporter"'), 'ママサポーターは残す');
   // 別管理の保護対象と同じ名前のディレクトリは成果物に作りません（scripts/deploy-production.mjs が停止するため）
   assert.equal(existsSync(path.join(DIST, 'oyako-brands')), false);
 });
 
-test('トップ末尾はPICO→親子の時間研究所の2枚の案内で、「Presented by」の表記を出さない', { skip }, () => {
+test('トップ末尾はPICO→親子の時間研究所→えほんやさんMOEの3項目の案内で、「Presented by」の表記を出さない', { skip }, () => {
   const top = read('index.html');
   assert.match(top, /<h2 id="guides-heading"[^>]*>絵本とつながる場所と活動<\/h2>/);
   const cards = [...top.matchAll(/<a class="guide-card" href="([^"]+)"[\s\S]*?<h3 class="guide-card__title"[^>]*>([^<]+)<\/h3>/g)].map((m) => [m[2], m[1]]);
   assert.deepEqual(cards, [
     ['PICO', '/pico'],
     ['親子の時間研究所', '/oyako-brands/'],
+    ['えほんやさんMOE', 'https://ehonyasan-moe.oyakonojikanlabo.jp/'],
   ]);
   assert.match(top, /<a href="\/oyako-brands\/">親子の時間研究所について<\/a>/);
   for (const file of ['index.html', 'post-pages/concept.html', 'post-pages/about.html', 'list-pages/event.html']) {
@@ -131,6 +136,9 @@ test('プライバシーポリシー・特商法・お問い合わせを現行�
   // 法務文書はWordPressの原稿をそのまま表示し、特商法は見出しごとの項目一覧にします（余白ブロックは除く）
   const privacy = read('post-pages/privacy-policy.html');
   assert.ok(privacy.includes('第９条（お問い合わせ窓口）') && privacy.includes('href="/contact/"'));
+  // 承認済みの差分：第9条の担当部署だけを置き換える（lib/content/legal.ts の applyPrivacyDepartment）
+  assert.match(privacy, /<dt>担当部署<\/dt>\s*<dd>ライブエンタープライズ内 web事業部<\/dd>/);
+  assert.doesNotMatch(privacy, /<dd>親子の時間研究所<\/dd>/);
   const notation = read('post-pages/notationbased.html');
   assert.match(notation, /<dl class="legal-terms"[^>]*>[\s\S]*<dt[^>]*>販売価格について<\/dt>/);
   assert.ok(!notation.includes('wp-block-spacer') && notation.includes('href="/contact"'));
@@ -140,7 +148,15 @@ test('お問い合わせページの文言・項目は現行と同じで、送�
   const html = read('post-pages/contact.html');
   const current = readFileSync(path.resolve(DIST, '../../src/components/ContactForm/ContactForm.tsx'), 'utf8');
   const page = readFileSync(path.resolve(DIST, '../../src/pages/ContactPage.tsx'), 'utf8');
-  const texts = [...current.matchAll(/(?:question|answer):\s*'([^']+)'/g)].map((match) => match[1]);
+  // 承認済みの差分：サイト・オンラインショップの呼び名を「絵本のような暮らし」に変更（2026-11-27）。現行React版は変えていません
+  const renamed = [
+    ['オンラインショップ「親子の時間研究所」', 'オンラインショップ「絵本のような暮らし」'],
+    ['ご相談ください。親子の時間研究所では、', 'ご相談ください。「絵本のような暮らし」では、'],
+  ];
+  const texts = [...current.matchAll(/(?:question|answer):\s*'([^']+)'/g)].map((match) =>
+    renamed.reduce((text, [before, after]) => text.replace(before, after), match[1]),
+  );
+  for (const [before, after] of renamed) assert.ok(!html.includes(before) && html.includes(after), after);
   assert.equal(texts.length, 12);
   texts.push(page.match(/<p className="text-gray-600[^>]*>\s*([^<]+?)\s*<\/p>/)[1]);
   for (const text of texts) assert.ok(html.includes(text), text.slice(0, 20));
