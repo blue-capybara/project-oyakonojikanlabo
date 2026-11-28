@@ -557,7 +557,7 @@
  */
 .operator-story__labels {
   display: grid;
-  justify-items: end;
+  justify-items: start;
 }
 .operator-story__label {
   grid-area: 1 / 1;
@@ -587,16 +587,35 @@
 .operator-story[open] .operator-story__icon::after {
   display: none;
 }
-/* 余白は段落の外側の余白で取り、閉じるアニメーションの最後に余白だけが残って跳ねないようにします */
+/* 余白は段落・見出しの外側の余白で取り、閉じるアニメーションの最後に余白だけが残って跳ねないようにします */
 .operator-story .operator-message__body {
   margin-top: 0;
   overflow: hidden;
 }
-.operator-story .operator-message__body p:first-child {
+.operator-story .operator-message__body > :first-child {
   margin-top: 24px;
 }
-.operator-story .operator-message__body p:last-child {
+.operator-story .operator-message__body > :last-child {
   margin-bottom: 8px;
+}
+/* 長文は行間を少し詰め、段落の間（約0.75行）と話題の切り替わる小見出しの前（約2.5行）で余白に差をつけます */
+.operator-story .operator-message__body p {
+  line-height: 1.8;
+  text-wrap: pretty; /* 段落の最後に「た。」のような短い行を残しにくくします（未対応のブラウザでは通常の折り返し） */
+}
+.operator-story .operator-message__body p + p {
+  margin-top: 0.75em;
+}
+.operator-story__heading {
+  margin: 2.5em 0 0.5em;
+  font: 700 16px/1.7 var(--font-sans);
+  letter-spacing: 0.06em;
+}
+/* スマホでは原稿の改行を外して画面幅で折り返し、短い行が残らないようにします（PCは原稿の改行のまま） */
+@media (max-width: 767px) {
+  .operator-story .operator-message__body br {
+    display: none;
+  }
 }
 /*
  * 開閉のアニメーション（約200ms）。::details-content をグリッドにし、行の高さを 0fr ↔ 1fr で変えます（Chrome・Safari の両方で動く書き方）。
@@ -644,6 +663,9 @@
     justify-content: space-between;
     gap: 24px;
     padding: 20px 24px;
+  }
+  .operator-story__labels {
+    justify-items: end;
   }
   .operator__list > div {
     grid-template-columns: 160px minmax(0, 1fr);

@@ -9,13 +9,20 @@
 import { Image } from 'astro:assets';
 import '../styles/info.css';
 import { COMPANY_PROFILE_URL, CONTACT_PATH, LABO_PATH, OPERATOR_NAME, PROVISIONAL, TITLE_SUFFIX } from '../config/site';
-import { ABOUT_MESSAGE, ABOUT_STORY, toParagraphLines } from '../data/aboutMessages';
+import { ABOUT_MESSAGE, ABOUT_STORY, ABOUT_STORY_HEADINGS, toParagraphLines } from '../data/aboutMessages';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import photo from '../assets/about/room-socks-picture-book.jpg';
 
 const lead = `「${PROVISIONAL.brandName}」に込めた想いと、運営者についてご紹介します。`;
 const message = toParagraphLines(ABOUT_MESSAGE.body);
-const story = toParagraphLines(ABOUT_STORY.body);
+const story = toParagraphLines(ABOUT_STORY.body).map((lines) => ({
+  lines,
+  heading: ABOUT_STORY_HEADINGS.find((h) => h.before === lines[0])?.title,
+}));
+// 小見出しの位置（段落の1行目）が本文と合わなくなったら、黙って消えないようビルドを止めます
+for (const h of ABOUT_STORY_HEADINGS) {
+  if (!story.some((p) => p.heading === h.title)) throw new Error(`/about の小見出し「${h.title}」を置く段落が見つかりません`);
+}
 ---
 
 <BaseLayout title={`私たちについて${TITLE_SUFFIX}`} ogTitle="私たちについて" description={lead} canonicalPath="/about" currentPath="/about">
@@ -59,7 +66,14 @@ const story = toParagraphLines(ABOUT_STORY.body);
         </span>
       </summary>
       <div class="operator-message__body">
-        {story.map((lines) => <p>{lines.map((line, i) => <Fragment>{i > 0 && <br />}{line}</Fragment>)}</p>)}
+        {
+          story.map(({ lines, heading }) => (
+            <Fragment>
+              {heading && <h3 class="operator-story__heading">{heading}</h3>}
+              <p>{lines.map((line, i) => <Fragment>{i > 0 && <br />}{line}</Fragment>)}</p>
+            </Fragment>
+          ))
+        }
       </div>
     </details>
     <h2 class="operator-message__title operator__list-title">運営者情報</h2>

@@ -117,7 +117,7 @@ test('固定ページ（この場所について・運営者情報）に固有�
 });
 
 test('私たちについて：写真と確定原稿のメッセージを欠落なく載せ、2つ目は閉じた details にし、運営者の一覧とリンクを保つ', { skip }, async () => {
-  const { ABOUT_MESSAGE, ABOUT_STORY } = await import('../src/data/aboutMessages.ts');
+  const { ABOUT_MESSAGE, ABOUT_STORY, ABOUT_STORY_HEADINGS } = await import('../src/data/aboutMessages.ts');
   const html = read('post-pages/about.html');
   const text = (s) => s.replace(/<[^>]+>/g, '').replace(/\s+/g, '');
   assert.match(html, /<title>私たちについて｜親子の時間研究所<\/title>/);
@@ -142,7 +142,10 @@ test('私たちについて：写真と確定原稿のメッセージを欠落�
   assert.match(summary, /<span class="operator-story__label operator-story__label--open">閉じる<\/span>/);
   assert.doesNotMatch(summary, /<(a|button)\b/);
   assert.equal(text(summary), text(ABOUT_STORY.title + '続きを読む閉じる'));
-  assert.equal(text(body), text(ABOUT_STORY.body));
+  // 小見出し（h3）は本文データと別。指定の段落の直前にあり、小見出しを除いた本文は確定原稿と一致する
+  const headings = [...body.matchAll(/<h3[^>]*>([^<]+)<\/h3>\s*<p>([^<]+)/g)].map((m) => ({ title: m[1], before: m[2] }));
+  assert.deepEqual(headings, ABOUT_STORY_HEADINGS.map(({ title, before }) => ({ title, before })));
+  assert.equal(text(body.replace(/<h3[\s\S]*?<\/h3>/g, '')), text(ABOUT_STORY.body));
   assert.match(after, /<h2[^>]*>運営者情報<\/h2>\s*<dl class="operator__list">/);
   const list = [...after.matchAll(/<dt[^>]*>([^<]+)<\/dt>/g)].map((m) => m[1]);
   assert.deepEqual(list, ['サイト名', '運営会社', '会社案内', 'お問い合わせ']);
