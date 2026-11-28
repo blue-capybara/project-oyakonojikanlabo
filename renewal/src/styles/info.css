@@ -430,7 +430,20 @@
   text-underline-offset: 4px;
 }
 
-/* ===== 運営者情報（/about） ===== */
+/* ===== 私たちについて（/about） =====
+ * 写真・見出し・案内文は最大900px、メッセージ・運営者情報・末尾の案内は最大680pxで、どちらも同じ中心線に置きます（文章は左寄せ）。
+ * パンくずは共通コンテナの左端のままです。
+ */
+.operator__wide,
+.operator__column {
+  margin-inline: auto;
+}
+.operator__wide {
+  max-width: 900px;
+}
+.operator__column {
+  max-width: var(--article);
+}
 .operator__header {
   margin-top: 32px;
 }
@@ -441,13 +454,22 @@
 }
 .operator__lead,
 .operator__more {
-  max-width: var(--article);
   margin: 24px 0 0;
   font: 400 16px/1.9 var(--font-sans);
 }
+/* 元画像が16:9のため、切り抜かずに幅に合わせて縮小します */
+.operator__photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 32px;
+  border-radius: 4px;
+}
+.operator .operator__list-title {
+  margin-top: 64px;
+}
 .operator__list {
-  max-width: 760px;
-  margin: 32px 0 0;
+  margin: 20px 0 0;
   border-top: 1px solid var(--color-line);
 }
 .operator__list > div {
@@ -472,12 +494,9 @@
   margin-top: 8px;
 }
 
-/* メッセージ（1つ目は通常表示、2つ目は標準の details で開閉）。本文は左寄せ・最大680pxで、原稿の改行だけを残し、それ以外は自然に折り返します */
+/* メッセージ（1つ目は通常表示、2つ目は標準の details で開閉）。本文は左寄せで、原稿の改行だけを残し、それ以外は自然に折り返します */
 .operator-message {
-  max-width: var(--article);
-  margin-top: 40px;
-  padding-top: 40px;
-  border-top: 1px solid var(--color-line);
+  margin-top: 48px;
 }
 .operator-message__title {
   margin: 0;
@@ -494,45 +513,73 @@
 .operator-message__body p + p {
   margin-top: 0.9em;
 }
+
+/* 開閉する部分。summary 全体を淡い色の操作領域にし、リンクと見分けられるよう下線は付けません */
 .operator-story {
-  max-width: var(--article);
-  margin-top: 40px;
-  border-top: 1px solid var(--color-line);
-  border-bottom: 1px solid var(--color-line);
+  margin-top: 48px;
 }
 .operator-story summary {
   display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 20px 4px 20px 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 18px 20px;
+  border-radius: 8px;
+  background: var(--color-cream);
   cursor: pointer;
   list-style: none;
+  transition: background-color 0.15s;
+}
+/* 見出しは句の切れ目で、行の長さをそろえて折り返します（未対応のブラウザでは通常の折り返し） */
+.operator-story summary .operator-message__title {
+  min-width: 0;
+  text-wrap: balance;
+  word-break: auto-phrase;
 }
 .operator-story summary::-webkit-details-marker {
   display: none;
 }
-.operator-story summary:hover .operator-message__title {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+.operator-story summary:hover {
+  background: color-mix(in srgb, var(--color-cream) 80%, var(--color-yellow));
 }
-.operator-story .operator-message__title {
-  flex: 1 1 auto;
-  min-width: 0;
+.operator-story__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 14px/1.6 var(--font-sans);
+  letter-spacing: 0.08em;
+  color: var(--color-link);
+  white-space: nowrap;
+}
+/*
+ * 「続きを読む」「閉じる」は open 属性に合わせて片方だけを見せます（visibility: hidden のため読み上げにも片方だけが入ります）。
+ * 2つを同じ位置に重ねて幅を長いほうにそろえ、開閉で見出しの折り返しが変わらないようにします。
+ */
+.operator-story__labels {
+  display: grid;
+  justify-items: end;
+}
+.operator-story__label {
+  grid-area: 1 / 1;
+}
+.operator-story[open] .operator-story__label--closed,
+.operator-story:not([open]) .operator-story__label--open {
+  visibility: hidden;
 }
 /* 開閉の印（＋／−）は線で描き、読み上げには含めません */
 .operator-story__icon {
   position: relative;
   flex: none;
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
 }
 .operator-story__icon::before,
 .operator-story__icon::after {
   content: '';
   position: absolute;
-  inset: 6px 0 auto;
+  inset: 5px 0 auto;
   height: 2px;
-  background: var(--color-link);
+  background: currentColor;
 }
 .operator-story__icon::after {
   transform: rotate(90deg);
@@ -540,12 +587,34 @@
 .operator-story[open] .operator-story__icon::after {
   display: none;
 }
+/* 余白は段落の外側の余白で取り、閉じるアニメーションの最後に余白だけが残って跳ねないようにします */
 .operator-story .operator-message__body {
-  margin-top: 4px;
-  padding-bottom: 32px;
+  margin-top: 0;
+  overflow: hidden;
 }
-.operator-story + .operator__list {
-  margin-top: 48px;
+.operator-story .operator-message__body p:first-child {
+  margin-top: 24px;
+}
+.operator-story .operator-message__body p:last-child {
+  margin-bottom: 8px;
+}
+/*
+ * 開閉のアニメーション（約200ms）。::details-content をグリッドにし、行の高さを 0fr ↔ 1fr で変えます（Chrome・Safari の両方で動く書き方）。
+ * ::details-content に未対応のブラウザ・動きを減らす設定・JavaScript無効では、通常の details として即時に開閉します。
+ * 1fr は中身の高さに追従するため、開いた後に固定の高さは残りません。
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .operator-story::details-content {
+    display: grid;
+    grid-template-rows: 0fr;
+    overflow: clip;
+    transition:
+      grid-template-rows 0.2s ease,
+      content-visibility 0.2s allow-discrete;
+  }
+  .operator-story[open]::details-content {
+    grid-template-rows: 1fr;
+  }
 }
 @media (min-width: 768px) {
   .operator-message__title {
@@ -561,6 +630,20 @@
   .operator__more,
   .operator__list dd {
     font-size: 17px;
+  }
+  .operator__photo {
+    margin-top: 40px;
+  }
+  .operator-message,
+  .operator-story {
+    margin-top: 56px;
+  }
+  .operator-story summary {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 20px 24px;
   }
   .operator__list > div {
     grid-template-columns: 160px minmax(0, 1fr);

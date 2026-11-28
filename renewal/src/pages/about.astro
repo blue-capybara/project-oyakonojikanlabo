@@ -1,32 +1,46 @@
 ---
 /**
- * 運営者情報（/about。現行と同じURL）。サイト名・運営会社・お問い合わせ先だけを簡潔に示します。
- * 所在地・代表者などの会社情報は複製せず、企業サイトの会社案内へ誘導します。
+ * 私たちについて（/about。現行と同じURL）。ブランドに込めた想い（確定原稿のメッセージ2つ）と、運営者情報を載せます。
+ * 運営者情報はサイト名・運営会社・お問い合わせ先だけを簡潔に示し、所在地・代表者などの会社情報は複製せず、企業サイトの会社案内へ誘導します。
  * ブランドの考え方は /concept、親子の時間研究所の商品・活動は /oyako-brands/ です（並行する位置づけのため、上下関係は書きません）。
- * 導入文と一覧のあいだに、確定原稿のメッセージを2つ載せます（src/data/aboutMessages.ts）。2つ目の長文は初期状態で閉じた details です。
+ * メッセージの原稿は src/data/aboutMessages.ts です。2つ目の長文は初期状態で閉じた details で、開閉の動きはCSSだけで付けています（info.css）。
+ * 写真はCMSの記事「ふわもこあったかで気持ちいい！冷え対策にかわいいルームソックス【絵本のくつした】」のアイキャッチです。
  */
+import { Image } from 'astro:assets';
 import '../styles/info.css';
 import { COMPANY_PROFILE_URL, CONTACT_PATH, LABO_PATH, OPERATOR_NAME, PROVISIONAL, TITLE_SUFFIX } from '../config/site';
 import { ABOUT_MESSAGE, ABOUT_STORY, toParagraphLines } from '../data/aboutMessages';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import photo from '../assets/about/room-socks-picture-book.jpg';
 
-const lead = `「${PROVISIONAL.brandName}」の運営者と、お問い合わせ先をご案内します。`;
+const lead = `「${PROVISIONAL.brandName}」に込めた想いと、運営者についてご紹介します。`;
 const message = toParagraphLines(ABOUT_MESSAGE.body);
 const story = toParagraphLines(ABOUT_STORY.body);
 ---
 
-<BaseLayout title={`運営者情報${TITLE_SUFFIX}`} ogTitle="運営者情報" description={lead} canonicalPath="/about" currentPath="/about">
+<BaseLayout title={`私たちについて${TITLE_SUFFIX}`} ogTitle="私たちについて" description={lead} canonicalPath="/about" currentPath="/about">
   <div class="container operator">
     <nav class="breadcrumb" aria-label="パンくず">
       <a href="/">トップ</a>
       <span aria-hidden="true">›</span>
-      <span aria-current="page">運営者情報</span>
+      <span aria-current="page">私たちについて</span>
     </nav>
+    <div class="operator__wide">
     <header class="operator__header">
       <div class="eyebrow" lang="en">ABOUT US</div>
-      <h1>運営者情報</h1>
+      <h1>私たちについて</h1>
     </header>
     <p class="operator__lead">{lead}</p>
+    <Image
+      class="operator__photo"
+      src={photo}
+      widths={[600, 900, 1200]}
+      sizes="(min-width: 1000px) 900px, 100vw"
+      alt="星柄のブランケットのそばで、はらぺこあおむし柄のくつしたを履いた足もと。床に絵本『はらぺこあおむし』、木のトレーに白いカップ"
+      loading="eager"
+    />
+    </div>
+    <div class="operator__column">
     <section class="operator-message" aria-labelledby="about-message">
       <h2 id="about-message" class="operator-message__title">{ABOUT_MESSAGE.title}</h2>
       <div class="operator-message__body">
@@ -36,12 +50,19 @@ const story = toParagraphLines(ABOUT_STORY.body);
     <details class="operator-story">
       <summary>
         <h2 class="operator-message__title">{ABOUT_STORY.title}</h2>
-        <span class="operator-story__icon" aria-hidden="true"></span>
+        <span class="operator-story__toggle">
+          <span class="operator-story__labels">
+            <span class="operator-story__label operator-story__label--closed">続きを読む</span>
+            <span class="operator-story__label operator-story__label--open">閉じる</span>
+          </span>
+          <span class="operator-story__icon" aria-hidden="true"></span>
+        </span>
       </summary>
       <div class="operator-message__body">
         {story.map((lines) => <p>{lines.map((line, i) => <Fragment>{i > 0 && <br />}{line}</Fragment>)}</p>)}
       </div>
     </details>
+    <h2 class="operator-message__title operator__list-title">運営者情報</h2>
     <dl class="operator__list">
       <div>
         <dt>サイト名</dt>
@@ -64,5 +85,6 @@ const story = toParagraphLines(ABOUT_STORY.body);
     </dl>
     <p class="operator__more"><a href="/concept">ブランドコンセプトページへ</a></p>
     <p class="operator__more">親子の時間研究所の商品や活動は「<a href={LABO_PATH}>親子の時間研究所について</a>」をご覧ください。</p>
+    </div>
   </div>
 </BaseLayout>

@@ -105,7 +105,7 @@ test('イベント一覧・詳細を現行と同じURLで出力し、原本の�
 test('固定ページ（この場所について・運営者情報）に固有のh1・canonicalがあり、記事としては扱わない', { skip }, () => {
   for (const [file, h1] of [
     ['concept.html', 'この場所について'],
-    ['about.html', '運営者情報'],
+    ['about.html', '私たちについて'],
   ]) {
     const html = read(`post-pages/${file}`);
     const canonical = `https://oyakonojikanlabo.jp/${file.replace(/\.html$/, '')}`;
@@ -116,12 +116,21 @@ test('固定ページ（この場所について・運営者情報）に固有�
   }
 });
 
-test('運営者情報：確定原稿のメッセージを欠落なく載せ、2つ目は閉じた details にし、運営者の一覧とリンクを保つ', { skip }, async () => {
+test('私たちについて：写真と確定原稿のメッセージを欠落なく載せ、2つ目は閉じた details にし、運営者の一覧とリンクを保つ', { skip }, async () => {
   const { ABOUT_MESSAGE, ABOUT_STORY } = await import('../src/data/aboutMessages.ts');
   const html = read('post-pages/about.html');
   const text = (s) => s.replace(/<[^>]+>/g, '').replace(/\s+/g, '');
+  assert.match(html, /<title>私たちについて｜親子の時間研究所<\/title>/);
+  assert.match(html, /<meta property="og:title" content="私たちについて">/);
+  const lead = '「絵本のような暮らし」に込めた想いと、運営者についてご紹介します。';
+  assert.ok(html.includes(`<meta name="description" content="${lead}">`), 'description');
+  assert.ok(html.includes(`<meta property="og:description" content="${lead}">`), 'og:description');
+  assert.ok(html.includes('<link rel="canonical" href="https://oyakonojikanlabo.jp/about">'));
+  assert.match(html, /<span aria-current="page">私たちについて<\/span>/);
   const [, intro, section, details, after] = html.match(/(<p class="operator__lead"[\s\S]*?)(<section class="operator-message"[\s\S]*?<\/section>)\s*(<details class="operator-story"[\s\S]*?<\/details>)([\s\S]*)/);
-  assert.match(intro, /運営者と、お問い合わせ先をご案内します。/);
+  assert.ok(intro.includes(lead), 'lead');
+  assert.match(intro, /<img[^>]*class="operator__photo"[^>]*>/);
+  assert.match(intro.match(/<img[^>]*>/)[0], /alt="[^"]+"[\s\S]*width="\d+"[\s\S]*height="\d+"|width="\d+"[\s\S]*height="\d+"[\s\S]*alt="[^"]+"/);
   assert.match(section, new RegExp(`<h2[^>]*>${ABOUT_MESSAGE.title}</h2>`));
   assert.equal(text(section), text(ABOUT_MESSAGE.title + ABOUT_MESSAGE.body));
   assert.match(details, /^<details class="operator-story"[^>]*>/);
@@ -129,8 +138,12 @@ test('運営者情報：確定原稿のメッセージを欠落なく載せ、2�
   const [, summary, body] = details.match(/<summary[^>]*>([\s\S]*?)<\/summary>([\s\S]*)<\/details>/);
   assert.match(summary, /<h2[^>]*>「親子の時間研究所」から「絵本のような暮らし」へ。<\/h2>/);
   assert.match(summary, /<span class="operator-story__icon"[^>]*aria-hidden="true"[^>]*><\/span>/);
-  assert.equal(text(summary), text(ABOUT_STORY.title));
+  assert.match(summary, /<span class="operator-story__label operator-story__label--closed">続きを読む<\/span>/);
+  assert.match(summary, /<span class="operator-story__label operator-story__label--open">閉じる<\/span>/);
+  assert.doesNotMatch(summary, /<(a|button)\b/);
+  assert.equal(text(summary), text(ABOUT_STORY.title + '続きを読む閉じる'));
   assert.equal(text(body), text(ABOUT_STORY.body));
+  assert.match(after, /<h2[^>]*>運営者情報<\/h2>\s*<dl class="operator__list">/);
   const list = [...after.matchAll(/<dt[^>]*>([^<]+)<\/dt>/g)].map((m) => m[1]);
   assert.deepEqual(list, ['サイト名', '運営会社', '会社案内', 'お問い合わせ']);
   assert.match(after, /<dd[^>]*>株式会社ライブエンタープライズ<\/dd>/);
