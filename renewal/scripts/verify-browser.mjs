@@ -14,6 +14,7 @@ import { mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { applyPrivacyDepartment } from '../src/lib/content/legal.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(path.resolve(here, '../../package.json'));
@@ -41,6 +42,9 @@ const PAGES = {
   series: '/series/toyotakazuhiko',
   iframe: '/let-s-play-in-ehon-no-tsumikiplay-osukusume-2',
   linkbox: '/le-petit-prince-202607',
+  slider: '/cover-story-ehon-no-charm',
+  lightbox: '/new-ehon-no-kutsushita-202506',
+  wpEmbed: '/new-ehon-no-kutsushita-202509-1',
   events: '/event',
   eventDetail: '/event/koichirokashima',
   privacy: '/privacy-policy',
@@ -138,6 +142,8 @@ const verifySupportPages = async (browser) => {
     // 法務文書：現行と同じWordPressの原稿と、本文のテキスト・リンクが一致する
     for (const uri of [PAGES.privacy, PAGES.notation]) {
       const wp = await fetchWpPage(uri);
+      // プライバシーポリシーは第9条の担当部署だけを承認済みの表記にして表示するため、同じ変換をした原稿と照合します
+      if (uri === PAGES.privacy) wp.content = applyPrivacyDepartment(wp.content);
       await page.goto(`${base}${uri}`, { waitUntil: 'networkidle' });
       const shown = await page.evaluate(() => {
         const blocks = [...document.querySelectorAll('.doc > .legal, .doc > .legal-terms')];
@@ -145,6 +151,10 @@ const verifySupportPages = async (browser) => {
       });
       const wpLinks = [...wp.content.matchAll(/href="([^"]+)"/g)].map((match) => match[1].replace(/^https:\/\/oyakonojikanlabo\.jp/, ''));
       record(`${label} ${uri}：見出し・本文が原稿と一致（欠落なし）`, shown.h1 === wp.title && shown.text.replace(/\s+/g, '') === plainText(wp.content), `${plainText(wp.content).length}文字`);
+      if (uri === PAGES.privacy) {
+        const department = await page.evaluate(() => [...document.querySelectorAll('.doc dt')].find((dt) => dt.textContent.trim() === '担当部署')?.nextElementSibling?.textContent.trim());
+        record(`${label} ${uri}：担当部署が承認済みの表記`, department === 'ライブエンタープライズ内 web事業部', department);
+      }
       record(`${label} ${uri}：本文のリンクが原稿と一致`, JSON.stringify(shown.links) === JSON.stringify(wpLinks), shown.links.join(' '));
       for (const href of shown.links.filter((href) => href.startsWith('/'))) {
         const status = (await page.request.get(`${base}${href}`)).status();
@@ -555,7 +565,9 @@ const main = async () => {
     const before = await accordion.evaluate((element) => element.hasAttribute('open'));
     await accordion.locator('summary').click();
     const after = await accordion.evaluate((element) => element.hasAttribute('open'));
-    record('アコーディオンが開閉できる', before !== after, `${before} → ${after}`);
+    // open属性だけでなく、本文が実際に見えることを確認します（ArkheのCSSは .is-opened が無いと本文を高さ0で隠すため）
+    const bodyVisible = await accordion.locator('.ark-block-accordion__body').isVisible();
+    record('アコーディオンが開閉できる', before !== after && bodyVisible, `${before} → ${after}・本文${bodyVisible ? '表示' : '非表示'}`);
 
     // 5. キャンペーン枠（記事自身のscriptが描画する [data-okjl-campaign-root]）
     await page.goto(`${DIST}${PAGES.shopify}`, { waitUntil: 'networkidle' });
@@ -584,6 +596,41 @@ const main = async () => {
     } else {
       record('リンクボックス：対象要素あり', false);
     }
+    // 隠しリンク（aria-hidden）がTabで止まらず、箱が1つのリンクとしてフォーカス・Enterで移動できる
+    for (const uri of [PAGES.accordion, PAGES.slider]) {
+      await page.goto(`${DIST}${uri}`, { waitUntil: 'networkidle' });
+      const keyboard = await page.evaluate(() => ({
+        hiddenFocusable: document.querySelectorAll('.wp-content a[href][aria-hidden="true"]:not([tabindex="-1"])').length,
+        boxes: [...document.querySelectorAll('.wp-content [data-arkb-linkbox]:has(> a[aria-hidden="true"])')].filter((box) => box.getAttribute('role') !== 'link' || box.tabIndex !== 0).length,
+      }));
+      record(`リンクボックス ${uri}：隠しリンクがTabで止まらず、箱にフォーカスできる`, keyboard.hiddenFocusable === 0 && keyboard.boxes === 0, JSON.stringify(keyboard));
+    }
+    const slide = page.locator('.wp-content .ark-block-slider__body[role="link"]').first();
+    await slide.focus();
+    const [slidePopup] = await Promise.all([context.waitForEvent('page'), page.keyboard.press('Enter')]);
+    await slidePopup.waitForURL(/^https:\/\/shop\./).catch(() => {});
+    record('スライダー：Enterで商品ページへ移動する', slidePopup.url().startsWith('https://shop.oyakonojikanlabo.jp/products/'), slidePopup.url());
+    await slidePopup.close();
+
+    // 6-2. 動かないWordPressの要素を除く：ライトボックスの拡大ボタン・記事埋め込みの非表示iframe（タイトルのリンクは残す）
+    const embedRequests = [];
+    const onRequest = (request) => {
+      if (/\/embed\/(?:[#?]|$)/.test(request.url()) && !/youtube|google/.test(request.url())) embedRequests.push(request.url());
+    };
+    await page.goto(`${DIST}${PAGES.lightbox}`, { waitUntil: 'networkidle' });
+    const lightbox = await page.evaluate(() => ({
+      lightboxElements: document.querySelectorAll('.wp-content .lightbox-trigger, .wp-content .wp-lightbox-container').length,
+      images: document.querySelectorAll('.wp-content .wp-block-gallery img').length,
+    }));
+    record('ライトボックス：拡大ボタンを除き、画像は残す', lightbox.lightboxElements === 0 && lightbox.images > 0, JSON.stringify(lightbox));
+    page.on('request', onRequest);
+    await page.goto(`${DIST}${PAGES.wpEmbed}`, { waitUntil: 'networkidle' });
+    page.off('request', onRequest);
+    const embed = await page.evaluate(() => ({
+      iframes: document.querySelectorAll('.wp-content iframe.wp-embedded-content').length,
+      links: document.querySelectorAll('.wp-content blockquote.wp-embedded-content a[href]').length,
+    }));
+    record('記事埋め込み：iframeを除き、タイトルのリンクは残す（埋め込みURLへの通信なし）', embed.iframes === 0 && embed.links > 0 && embedRequests.length === 0, `iframe${embed.iframes}・リンク${embed.links}・通信${embedRequests.length}`);
 
     // 7. プレビュー（開発サーバー・架空データ）
     const previewErrors = [];

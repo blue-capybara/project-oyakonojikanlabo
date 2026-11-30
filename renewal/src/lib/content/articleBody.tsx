@@ -6,6 +6,7 @@ import {
 import SeriesToc from '../../components/react/SeriesToc';
 import { rewriteInternalLinks } from './links';
 import type { ArticleModel } from './models';
+import { removeInertWpMarkup } from './wpCompat';
 
 /**
  * 本文HTMLに連載目次を差し込みます。WordPressの専用ブロック（配置枠）があればその位置に、
@@ -14,7 +15,7 @@ import type { ArticleModel } from './models';
 export const buildArticleBodyHtml = (
   article: Pick<ArticleModel, 'contentHtml' | 'seriesNavigation' | 'title'>,
 ) => {
-  const content = rewriteInternalLinks(article.contentHtml ?? '');
+  const content = removeInertWpMarkup(rewriteInternalLinks(article.contentHtml ?? ''));
   if (!article.seriesNavigation) return replaceSeriesNavigationSlots(content, '');
   const toc = renderToStaticMarkup(
     <SeriesToc navigation={article.seriesNavigation} currentTitle={article.title} />,

@@ -94,6 +94,9 @@ src/
 - 記事固有の `customCss` も `.wp-content` の中に限定し、ヘッダー・フッターへ漏れないようにします。
 - 本文中のscriptは、公開版では静的HTMLのままブラウザーが実行します。プレビュー版では `client/activateScripts.ts` が1回だけ実行します。JSON-LDは実行しません。
 - 現行の Shadow DOM・document Proxy は使いません。本文が通常のDOMにあるため、記事のscriptは `document.querySelector` で要素を見つけられます。
+- WordPress（Arkhe Blocks）のうちJSで動く部品は、プラグインのJSを読み込まず、標準のHTML・CSSで代替します。アコーディオンは標準の `details` で開閉し（`styles/article.css`）、スライダーは横スクロールの一覧にします（同）。リンクボックスは `client/enhance.ts` が箱全体を1つのリンクとして扱います。これらはArkheのクラス名・属性に依存する互換処理で、`article.css` では「WordPress互換」と注記しています。CMSを変えて該当する部品がなくなったら削除できます。
+- WordPressのJSが無いと動かない要素は、本文の変換時に取り除きます（`lib/content/wpCompat.ts`、記事本文のみ）。画像のライトボックスは拡大ボタンと拡大カーソルを除いて通常の画像にし、WordPress記事の埋め込みは非表示のiframeを除いて元記事のタイトルのリンクだけを残します。Arkheのタブは使用記事がないため未対応です。
+- 今後の検討事項：本文用のWordPress・プラグインのCSSは、開発サーバーの起動時とビルド時に毎回CMSから取得しています（バージョンは固定していません）。ビルドの再現性、プラグイン更新による意図しない表示の変化の防止、CMSの変更への対応、外部依存の削減のため、取得したCSSの固定化（リポジトリへの保存や取得元のバージョン固定）や、Astro独自のCSSへの段階的な置き換えを検討します。
 - 本文中のCMSドメインの記事リンク（`cms.oyakonojikanlabo.jp/<slug>/`）は、表示時に公開URLへ付け替えます。CMSのURLはログイン画面へ転送されるためです。WordPressの本文データは変更しません。
 
 ## プレビュー

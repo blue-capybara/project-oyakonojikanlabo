@@ -250,12 +250,128 @@
   }
 }
 
-/* Arkheのアコーディオン：開閉状態を記号で示します（旧実装の+/−表示をCSSで再現） */
-.wp-content .ark-block-accordion__title {
+/*
+ * 本文中の開閉（標準の details / summary）。開閉はブラウザーに任せます（JS不要・キーボード操作可）。
+ * CMSに依存しない見た目のため、Markdownなどで書いた素の details にも同じように効きます。
+ */
+.wp-content details {
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: var(--color-card);
+}
+.wp-content details > summary {
+  padding: 14px 18px;
+  background: var(--color-cream);
+  font: 700 15px/1.6 var(--font-sans);
+  letter-spacing: 0.04em;
   cursor: pointer;
+  transition: background-color 0.15s;
+}
+.wp-content details > summary:hover {
+  background: color-mix(in srgb, var(--color-cream) 80%, var(--color-yellow));
+}
+.wp-content details > summary:focus-visible {
+  outline: 2px solid var(--color-link);
+  outline-offset: -2px;
+}
+.wp-content details[open] > summary ~ * {
+  margin-block: 16px;
+  padding-inline: 18px;
+}
+
+/*
+ * WordPress互換：Arkheのアコーディオン。ArkheのCSSは同梱JS（Astro版では読み込まない）が付ける .is-opened で
+ * だけ本文を表示するため、[open] で本文を表示します（本文の余白は上の details の指定で付きます。
+ * Arkhe側の上下paddingは !important の0のため、余白はmarginです）。Arkheは独自の＋/−印を持つため、標準の三角印は消します。
+ */
+.wp-content .ark-block-accordion__title {
+  gap: 12px;
+  list-style: none;
 }
 .wp-content .ark-block-accordion__title::-webkit-details-marker {
   display: none;
+}
+.wp-content .ark-block-accordion__icon {
+  width: 12px;
+  height: 12px;
+  color: var(--color-link);
+}
+.wp-content
+  .ark-block-accordion__item[open]
+  > .ark-block-accordion__title
+  .ark-block-accordion__icon {
+  transform: rotate(180deg);
+}
+.wp-content
+  .ark-block-accordion__item[open]
+  > .ark-block-accordion__title
+  .ark-block-accordion__icon::after {
+  opacity: 0;
+}
+.wp-content .ark-block-accordion__item[open] > .ark-block-accordion__body {
+  height: auto;
+  overflow-x: auto;
+  opacity: 1;
+  visibility: visible;
+}
+/* 店舗一覧など、地方ごとに分かれた表の幅をそろえます */
+.wp-content .ark-block-accordion__body table {
+  width: 100%;
+}
+
+/*
+ * WordPress互換：Arkheのスライダー。Swiper（JS）は読み込まず、横スクロールの一覧として表示します。
+ * JSなしでは動かない前後ボタン・ページ送りの点は隠します（tabIndex付きのため、残すとキーボードで空振りします）。
+ */
+.wp-content .ark-block-slider .swiper-wrapper {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  scroll-snap-type: x mandatory;
+}
+.wp-content .ark-block-slider__slide {
+  flex: 0 0 min(42%, 240px);
+  height: auto;
+  scroll-snap-align: start;
+}
+.wp-content .ark-block-slider__media {
+  position: relative;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.wp-content .ark-block-slider__color,
+.wp-content .ark-block-slider__nav,
+.wp-content .ark-block-slider .swiper-pagination {
+  display: none;
+}
+/* 題名は画像の下に置き、クリック範囲（リンクボックス）だけを画像を含むスライド全体へ広げます */
+.wp-content .ark-block-slider__body {
+  position: static;
+  height: auto;
+  cursor: pointer;
+}
+.wp-content .ark-block-slider__body::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+/* キーボード操作時の枠もスライド全体に付けます（横スクロールの枠で切れないよう内側に描きます） */
+.wp-content .ark-block-slider__body:focus-visible {
+  outline: none;
+}
+.wp-content .ark-block-slider__body:focus-visible::before {
+  border-radius: 8px;
+  outline: 2px solid var(--color-gold);
+  outline-offset: -2px;
+}
+.wp-content .ark-block-slider__bodyInner {
+  padding: 8px 0 0;
+  font: 700 14px/1.6 var(--font-sans);
 }
 
 /* Shopify商品カード（WordPressがHTML化したもの）を新デザインの色に合わせます */

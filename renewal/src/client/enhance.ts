@@ -137,9 +137,27 @@ const activateLinkBox = (event: Event) => {
   return true;
 };
 
+/**
+ * Arkheは箱全体を1つのリンクとして扱い、内側の <a aria-hidden="true"> は重複を避けるための隠しリンクです。
+ * 隠しリンクがTabで止まる（読み上げは空）のを防ぐため、Tab順から外し、箱にリンクの役割とフォーカスを持たせます。
+ * 箱の名前は中のテキスト（題名など）になります。見出しテキスト付きの通常リンク（ブログカード）は変更しません。
+ */
+const normalizeLinkBoxes = (root: HTMLElement) =>
+  root
+    .querySelectorAll<HTMLAnchorElement>(
+      '[data-arkb-linkbox] a[data-arkb-link][aria-hidden="true"]',
+    )
+    .forEach((link) => {
+      const box = link.closest<HTMLElement>('[data-arkb-linkbox]')!;
+      link.tabIndex = -1;
+      if (!box.hasAttribute('role')) box.setAttribute('role', 'link');
+      if (!box.hasAttribute('tabindex')) box.tabIndex = 0;
+    });
+
 export const enhanceWpContent = (root: HTMLElement) => {
   if (root.dataset[ENHANCED] === 'true') return;
   root.dataset[ENHANCED] = 'true';
+  normalizeLinkBoxes(root);
   root.addEventListener('click', activateLinkBox);
   root.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' || event.key === ' ') activateLinkBox(event);
