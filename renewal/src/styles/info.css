@@ -610,6 +610,7 @@
   margin: 2.5em 0 0.5em;
   font: 700 16px/1.7 var(--font-sans);
   letter-spacing: 0.06em;
+  word-break: auto-phrase; /* 句の切れ目で折り返します（未対応のブラウザでは通常の折り返し） */
 }
 /* スマホでは原稿の改行を外して画面幅で折り返し、短い行が残らないようにします（PCは原稿の改行のまま） */
 @media (max-width: 767px) {

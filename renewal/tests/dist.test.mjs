@@ -176,9 +176,13 @@ test('プライバシーポリシー・特商法・お問い合わせを現行�
   // 法務文書はWordPressの原稿をそのまま表示し、特商法は見出しごとの項目一覧にします（余白ブロックは除く）
   const privacy = read('post-pages/privacy-policy.html');
   assert.ok(privacy.includes('第９条（お問い合わせ窓口）') && privacy.includes('href="/contact/"'));
-  // 承認済みの差分：第9条の担当部署だけを置き換える（lib/content/legal.ts の applyPrivacyDepartment）
+  // 承認済みの差分：第9条の担当部署を置き換える（lib/content/legal.ts の applyPrivacyPolicyCorrections）
   assert.match(privacy, /<dt>担当部署<\/dt>\s*<dd>ライブエンタープライズ内 web事業部<\/dd>/);
   assert.doesNotMatch(privacy, /<dd>親子の時間研究所<\/dd>/);
+  // 承認済みの差分：第2条第1項・第3条第3項の例示から「運転免許証番号」を削除（2026-11-30）
+  assert.ok(!privacy.includes('運転免許証番号'), '運転免許証番号');
+  assert.ok(privacy.includes('メールアドレス、銀行口座番号、クレジットカード番号などの個人情報をお尋ねすることがあります。'), '第2条第1項');
+  assert.ok(privacy.includes('電話番号、銀行口座番号、クレジットカード番号、配達証明付き郵便の到達結果などの情報を利用する目的'), '第3条第3項');
   const notation = read('post-pages/notationbased.html');
   assert.match(notation, /<dl class="legal-terms"[^>]*>[\s\S]*<dt[^>]*>販売価格について<\/dt>/);
   assert.ok(!notation.includes('wp-block-spacer') && notation.includes('href="/contact"'));

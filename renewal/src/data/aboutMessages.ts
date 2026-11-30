@@ -23,7 +23,7 @@ export const ABOUT_MESSAGE = {
 素顔の自分に戻り、心を遊ばせるためのライフスタイルです。
 日常に、物語のような彩りと余白を。
 
-さあ、あなただけの「暮らし」を始めませんか。`,
+さあ、あなただけの「絵本のような暮らし」をはじめませんか。`,
 };
 
 export const ABOUT_STORY = {
@@ -113,7 +113,10 @@ export const ABOUT_STORY = {
  * before は、見出しを置く段落の1行目です。差し替えは title を、取りやめはその行を消すだけで済みます。
  */
 export const ABOUT_STORY_HEADINGS: readonly { before: string; title: string }[] = [
-  { before: '「親子の時間研究所」からはじまりました。', title: 'ものづくりのはじまり' },
+  {
+    before: '「親子の時間研究所」からはじまりました。',
+    title: '親子をもっともっと面白くする、モノづくりのはじまり',
+  },
   { before: 'ちょっと余談のような話ですが—', title: '子どもにも、大人にも' },
   { before: 'そして、2022年。', title: '豊中にひらいた小さなお店' },
 ];

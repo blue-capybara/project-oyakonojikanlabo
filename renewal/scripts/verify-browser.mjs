@@ -14,7 +14,7 @@ import { mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { applyPrivacyDepartment } from '../src/lib/content/legal.ts';
+import { applyPrivacyPolicyCorrections } from '../src/lib/content/legal.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(path.resolve(here, '../../package.json'));
@@ -142,8 +142,8 @@ const verifySupportPages = async (browser) => {
     // 法務文書：現行と同じWordPressの原稿と、本文のテキスト・リンクが一致する
     for (const uri of [PAGES.privacy, PAGES.notation]) {
       const wp = await fetchWpPage(uri);
-      // プライバシーポリシーは第9条の担当部署だけを承認済みの表記にして表示するため、同じ変換をした原稿と照合します
-      if (uri === PAGES.privacy) wp.content = applyPrivacyDepartment(wp.content);
+      // プライバシーポリシーは第9条の担当部署と第2条・第3条の「運転免許証番号」の削除を反映して表示するため、同じ変換をした原稿と照合します
+      if (uri === PAGES.privacy) wp.content = applyPrivacyPolicyCorrections(wp.content);
       await page.goto(`${base}${uri}`, { waitUntil: 'networkidle' });
       const shown = await page.evaluate(() => {
         const blocks = [...document.querySelectorAll('.doc > .legal, .doc > .legal-terms')];
@@ -154,6 +154,8 @@ const verifySupportPages = async (browser) => {
       if (uri === PAGES.privacy) {
         const department = await page.evaluate(() => [...document.querySelectorAll('.doc dt')].find((dt) => dt.textContent.trim() === '担当部署')?.nextElementSibling?.textContent.trim());
         record(`${label} ${uri}：担当部署が承認済みの表記`, department === 'ライブエンタープライズ内 web事業部', department);
+        const items = await page.evaluate(() => [...document.querySelectorAll('.doc li')].map((li) => li.textContent.trim()).filter((text) => text.startsWith('弊社は、ユーザーが利用登録をする際に') || text.startsWith('ユーザーの本人確認を行うために')));
+        record(`${label} ${uri}：第2条第1項・第3条第3項から「運転免許証番号」を削除`, items.length === 2 && items.every((text) => !text.includes('運転免許証番号') && !text.includes('、、')) && !shown.text.includes('運転免許証番号'), items.join(' / '));
       }
       record(`${label} ${uri}：本文のリンクが原稿と一致`, JSON.stringify(shown.links) === JSON.stringify(wpLinks), shown.links.join(' '));
       for (const href of shown.links.filter((href) => href.startsWith('/'))) {
