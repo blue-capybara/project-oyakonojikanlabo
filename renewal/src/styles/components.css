@@ -164,35 +164,50 @@
   letter-spacing: 0.16em;
   color: var(--color-ink-sub);
 }
+/* 虫眼鏡（SiteHeader.astro のSVG）。大きさを変えても線の太さはハンバーガーの線と同じ1.5pxです */
 .search-icon {
-  width: 13px;
-  height: 13px;
-  border: 1.5px solid currentColor;
-  border-radius: 50%;
+  width: 14px;
+  height: 14px;
   flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.search-icon * {
+  vector-effect: non-scaling-stroke;
 }
 .site-header__search-label {
   display: none;
 }
 
-/* SPメニュー：ボタンで開閉（client/site.ts）。PCでは常に表示します。 */
+/* SPメニュー：ボタンで開閉（client/site.ts）。PCでは常に表示します。SPの見た目はこの節の末尾にまとめています */
 .site-menu-button {
-  display: inline-flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  width: 44px;
-  height: 44px;
   padding: 0;
   border: 0;
   background: none;
   cursor: pointer;
 }
-.site-menu-button span:not(.visually-hidden) {
-  display: block;
-  width: 20px;
-  height: 1.5px;
-  background: currentColor;
+.site-header__logo--solid,
+.site-nav__en,
+.site-nav__close {
+  display: none;
+}
+.site-nav__external,
+.site-nav__close svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.site-nav__external {
+  width: 9px;
+  height: 9px;
+  margin-left: 6px;
+  vertical-align: 0.05em;
 }
 .site-nav {
   display: none;
@@ -281,6 +296,11 @@
   .site-nav a[aria-current='page'] {
     border-bottom: 3px solid var(--color-yellow);
   }
+  /* メディア内の項目と役割が違うため、縦の罫線で区切ります */
+  .site-nav .site-nav__shop {
+    padding-left: clamp(20px, 3.6vw, 46px);
+    border-left: 1px solid var(--color-line-strong);
+  }
 }
 
 /* トップのヒーロー上に重ねるヘッダー */
@@ -310,6 +330,9 @@
   color: var(--color-paper);
 }
 @media (min-width: 900px) {
+  .site-header--overlay .site-nav .site-nav__shop {
+    border-left-color: rgba(253, 250, 242, 0.6);
+  }
   .site-header--overlay .site-header__bar {
     padding-top: 24px;
   }
@@ -339,6 +362,295 @@
   }
   .site-header--overlay .site-header__search {
     top: 64px;
+  }
+}
+
+/*
+ * ===== スマートフォン・タブレット（899px以下）のヘッダー =====
+ * - 下へ読み進めると上へ隠し、上へ少し戻すと出します（client/site.ts の is-hidden）。
+ *   下層ページは sticky で場所を取ったまま、トップはヒーローに重ねたまま（fixed）なので、出し入れで本文の位置は動きません。
+ * - トップのヒーロー上のヘッダーは、最上部を離れたあと（is-solid）とメニューを開いたときは、下層ページと同じ背景・ロゴにします。
+ * - メニューは画面全体に重ね、ヘッダーの帯（ロゴ・閉じるボタン）はその上に残します。
+ */
+@media (max-width: 899px) {
+  /*
+   * ヘッダーが出ているときに、ページ内リンクの移動先やTabで移動した本文の要素がヘッダーの下に隠れないようにします。
+   * html の scroll-padding だとヘッダー自身へのフォーカスでページ先頭へ戻ってしまうため、本文側の要素に付けます。
+   */
+  main :is([id], a, button, input, select, textarea, summary) {
+    scroll-margin-top: 76px;
+  }
+  /* メニューを開いている間は背景のページをスクロールさせません（位置は変えないため、閉じると元の位置のままです） */
+  html.is-menu-locked {
+    overflow: hidden;
+  }
+  .site-header {
+    position: sticky;
+    top: 0;
+    /* プレビューの帯（z-index: 30）より下、イベントの予約ボタンの帯（15）より上 */
+    z-index: 25;
+    transition:
+      translate 0.25s ease-out,
+      background-color 0.2s ease-out;
+  }
+  .site-header.is-hidden {
+    translate: 0 -100%;
+  }
+  .site-header--overlay {
+    position: fixed;
+  }
+  .site-header.is-menu-open {
+    background: var(--color-cream);
+    /* メニューは header を基準にせず画面全体に置くため、開いている間は位置の変化を伴わない切り替えだけにします */
+    translate: none;
+    transition-property: background-color;
+  }
+  /* メニューの中身をスクロールしても、ロゴと閉じるボタンの帯に重ならないようにします */
+  .site-header.is-menu-open .site-header__bar {
+    background: var(--color-cream);
+  }
+  .site-header__bar {
+    position: relative;
+    z-index: 1;
+    grid-template-columns: 48px 1fr 48px;
+    /* アイコンを48pxの枠の中央に置いても、見た目の位置が余白（--gutter）にそろうようにします */
+    padding: 10px max(6px, calc(var(--gutter) - 14px));
+  }
+
+  /* アイコン（三本線・虫眼鏡）。どちらも48px四方を押せる範囲にします */
+  .site-menu-button,
+  .site-header__search {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: 48px;
+    height: 48px;
+    min-height: 0;
+    color: var(--color-ink);
+  }
+  .site-header__search {
+    justify-self: end;
+  }
+  .search-icon {
+    width: 20px;
+    height: 20px;
+  }
+  .site-menu-button__lines {
+    position: relative;
+    display: block;
+    width: 20px;
+    /* 虫眼鏡と同じ高さにして、補助ラベルの位置をそろえます */
+    height: 20px;
+  }
+  .site-menu-button__lines span {
+    position: absolute;
+    top: 3.75px;
+    left: 0;
+    width: 100%;
+    height: 1.5px;
+    background: currentColor;
+    transition:
+      translate 0.22s ease-out,
+      rotate 0.22s ease-out,
+      opacity 0.15s ease-out;
+  }
+  .site-menu-button__lines span:nth-child(2) {
+    top: 9.25px;
+  }
+  .site-menu-button__lines span:nth-child(3) {
+    top: 14.75px;
+  }
+  .site-menu-button[aria-expanded='true'] .site-menu-button__lines span:nth-child(1) {
+    translate: 0 5.5px;
+    rotate: 45deg;
+  }
+  .site-menu-button[aria-expanded='true'] .site-menu-button__lines span:nth-child(2) {
+    opacity: 0;
+  }
+  .site-menu-button[aria-expanded='true'] .site-menu-button__lines span:nth-child(3) {
+    translate: 0 -5.5px;
+    rotate: -45deg;
+  }
+  .site-menu-button[aria-expanded='true'] .site-menu-button__label--closed,
+  .site-menu-button[aria-expanded='false'] .site-menu-button__label--open {
+    display: none;
+  }
+  /* アイコンの下の補助ラベル（「メニュー」「閉じる」「検索」）。48pxの枠に収まる大きさにします */
+  .site-header__icon-label {
+    display: block;
+    font: 500 11px/1 var(--font-sans);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  /* メニューを開いている間は、検索へのリンクを出さず、メニューだけを操作できるようにします */
+  .site-header.is-menu-open .site-header__search {
+    visibility: hidden;
+  }
+
+  /* 全画面メニュー。閉じている間は見えず、Tabでも移動しません（visibility: hidden） */
+  .site-nav {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    flex-direction: column;
+    padding: 84px max(var(--gutter), calc((100% - 520px) / 2))
+      calc(24px + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--color-cream);
+    border: 0;
+    box-shadow: none;
+    opacity: 0;
+    visibility: hidden;
+    translate: 0 -6px;
+    transition:
+      opacity 0.2s ease-out,
+      translate 0.2s ease-out,
+      visibility 0s linear 0.2s;
+  }
+  .site-header.is-menu-open .site-nav {
+    display: flex;
+    opacity: 1;
+    visibility: visible;
+    translate: none;
+    transition:
+      opacity 0.28s ease-out,
+      translate 0.28s ease-out,
+      visibility 0s;
+  }
+  .site-nav a {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 12px;
+    min-height: 64px;
+    padding: 10px 4px;
+    border-bottom: 1px solid var(--color-line-strong);
+    color: var(--color-ink);
+    font: 500 16px/1.5 var(--font-sans);
+    letter-spacing: 0.08em;
+  }
+  .site-nav a:hover {
+    color: var(--color-link);
+  }
+  .site-nav__en {
+    display: block;
+    grid-row: 1;
+    font: 700 10px/1.6 var(--font-sans);
+    letter-spacing: 0.24em;
+    /* 金色の雰囲気のまま濃くし、背景（クリーム・淡いピンク）とのコントラストを4.5以上にします */
+    color: color-mix(in srgb, var(--color-gold-deep) 45%, var(--color-ink));
+  }
+  .site-nav__label {
+    grid-row: 2;
+    justify-self: start;
+  }
+  .site-nav a[aria-current='page'] .site-nav__label {
+    box-shadow: inset 0 -3px var(--color-yellow);
+  }
+  /* 右端の控えめな矢印 */
+  .site-nav a::after {
+    content: '';
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    width: 7px;
+    height: 7px;
+    margin-right: 4px;
+    border-top: 1.5px solid var(--color-ink-mute);
+    border-right: 1.5px solid var(--color-ink-mute);
+    rotate: 45deg;
+  }
+
+  /* オンラインショップ：メディア内の項目と役割が違うことを、フッターと同じ淡いピンクの面で示します */
+  .site-nav .site-nav__shop {
+    margin: 24px 0 32px;
+    padding: 10px 16px;
+    border: 1px solid var(--color-line);
+    border-radius: 8px;
+    background: var(--color-pink-soft);
+  }
+  .site-nav .site-nav__shop::after {
+    content: none;
+  }
+  .site-nav__shop .site-nav__external {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    width: 11px;
+    height: 11px;
+    margin: 0 2px 0 0;
+    color: var(--color-ink-sub);
+  }
+  /* 下部の「閉じる」：画面に余裕があれば最下部、足りなければメニューのスクロールで届く位置に置きます */
+  .site-nav__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    align-self: center;
+    flex: none;
+    min-width: 160px;
+    min-height: 48px;
+    margin-top: auto;
+    padding: 0 24px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-ink-sub);
+    font: 500 14px/1 var(--font-sans);
+    letter-spacing: 0.08em;
+    cursor: pointer;
+  }
+  .site-nav__close:hover {
+    color: var(--color-ink);
+    border-color: var(--color-ink-mute);
+  }
+  .site-nav__close svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  /* トップ：最上部ではヒーローに重ね、離れたあと・メニューを開いたときは下層ページと同じ見た目にします */
+  .site-header--overlay .site-menu-button,
+  .site-header--overlay .site-header__search {
+    color: var(--color-paper);
+  }
+  .site-header--overlay:not(.is-solid, .is-menu-open) .site-header__icon-label {
+    text-shadow:
+      0 0 3px rgba(24, 24, 28, 0.6),
+      0 1px 8px rgba(24, 24, 28, 0.5);
+  }
+  .site-header--overlay:is(.is-solid, .is-menu-open) {
+    background: var(--color-paper);
+    border-bottom: 1px solid var(--color-line);
+    color: var(--color-ink);
+    text-shadow: none;
+  }
+  .site-header--overlay.is-menu-open {
+    background: var(--color-cream);
+  }
+  .site-header--overlay:is(.is-solid, .is-menu-open) :is(.site-menu-button, .site-header__search) {
+    color: var(--color-ink);
+  }
+  .site-header--overlay:is(.is-solid, .is-menu-open)
+    :is(.site-header__logo--house, .site-header__logo--text, .site-header__presented) {
+    display: none;
+  }
+  .site-header--overlay:is(.is-solid, .is-menu-open) .site-header__logo--solid {
+    display: block;
+  }
+}
+@media (max-width: 899px) and (prefers-reduced-motion: reduce) {
+  .site-header,
+  .site-nav,
+  .site-header.is-menu-open .site-nav,
+  .site-menu-button__lines span {
+    transition: none;
+  }
+  .site-nav {
+    translate: none;
   }
 }
 

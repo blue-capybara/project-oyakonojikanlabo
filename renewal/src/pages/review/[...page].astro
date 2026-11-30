@@ -4,7 +4,7 @@
  * 現在確認できるページと、トップ・ヘッダー・フッターのリンクの状態をまとめます。
  */
 import { IS_PRODUCTION, SHOW_REVIEW_MARKS, SITE_ENV } from '../../config/env';
-import { COMPANY_PROFILE_URL, CONTACT_PATH, FEATURES_PATH, FOOTER_NAV, GOODS_COLLECTION, LINE_URL, MAIN_NAV, SEARCH_PATH, SHOP_URL, TITLE_SUFFIX, postPath, seriesPath } from '../../config/site';
+import { COMPANY_PROFILE_URL, CONTACT_PATH, FEATURES_PATH, FOOTER_NAV, GOODS_COLLECTION, LINE_URL, MAIN_NAV, SEARCH_PATH, SHOP_NAV, SHOP_URL, TITLE_SUFFIX, postPath, seriesPath } from '../../config/site';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { formatDotDate } from '../../lib/content/text';
 import { ROUTE_RULES, STATUS_LABELS, classifyPath, type RouteStatus } from '../../lib/review/routes';
@@ -63,6 +63,7 @@ const row = (area: string, text: string, href: string, provisional = false): Lin
 const eventSample = events[0];
 const linkRows: LinkRow[] = [
   ...MAIN_NAV.map((item) => row('ヘッダー', item.label, item.href, item.provisional)),
+  row('ヘッダー', SHOP_NAV.label, SHOP_NAV.href),
   row('ヘッダー', '検索', SEARCH_PATH),
   row('ヘッダー', 'ロゴ', '/'),
   ...FOOTER_NAV.map((item) => row('フッター', item.label, item.href)),

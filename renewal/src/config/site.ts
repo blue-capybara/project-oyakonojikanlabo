@@ -62,17 +62,22 @@ export interface NavItem {
   href: string;
   /** 新規一覧などURL未確定のもの */
   provisional?: boolean;
-  external?: boolean;
+  /** スマートフォンの全画面メニューに添える英語表記（トップの見出しと同じ） */
+  en?: string;
 }
 
 export const MAIN_NAV: NavItem[] = [
-  { label: '特集・連載', href: FEATURES_PATH },
-  { label: '読み物', href: '/archive' },
-  { label: '絵本と暮らしの道具', href: SHOP_URL, external: true },
-  { label: 'イベント', href: '/event' },
+  { label: '特集・連載', href: FEATURES_PATH, en: 'FEATURE' },
+  { label: '読み物', href: '/archive', en: 'ESSAYS' },
+  // トップのGOODS欄（Shopifyのコレクション）へ。オンラインショップ自体へは SHOP_NAV で別に案内します
+  { label: '絵本と暮らしの道具', href: '/#goods', en: 'GOODS' },
+  { label: 'イベント', href: '/event', en: 'EVENT' },
   // ブランドの考え方は /concept、運営主体は /about（フッターの「運営者情報」）に分けています。
-  { label: 'この場所について', href: '/concept' },
+  { label: 'この場所について', href: '/concept', en: 'ABOUT' },
 ];
+
+/** メディア内のナビ（MAIN_NAV）とは役割の違う、オンラインショップへのリンク。ヘッダーで区別して表示します */
+export const SHOP_NAV: NavItem = { label: 'オンラインショップ', href: SHOP_URL, en: 'ONLINE SHOP' };
 
 export const FOOTER_NAV: NavItem[] = [
   { label: '運営者情報', href: '/about' },

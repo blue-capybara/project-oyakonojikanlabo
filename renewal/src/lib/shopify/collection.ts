@@ -85,7 +85,7 @@ const getJson = async <T>(url: string, attempt = 1): Promise<T> => {
 
 const cache = new Map<string, Promise<GoodsCollection | null>>();
 
-/** 取得に失敗したときは null を返し、ページ側でセクションを出しません（記事の公開を止めないため）。 */
+/** 取得に失敗したときは null を返し、ページ側では商品の代わりにオンラインショップへ案内します（記事の公開を止めないため）。 */
 export const getGoodsCollection = (handle: string, limit = 4) => {
   const key = `${handle}:${limit}`;
   if (!cache.has(key)) {
@@ -109,7 +109,7 @@ export const getGoodsCollection = (handle: string, limit = 4) => {
         const items = toGoodsItems(products, SHOP_URL);
         if (items.length === 0) {
           console.warn(
-            `[shopify] ${handle} に購入できる商品がないため、トップの商品欄を表示しません`,
+            `[shopify] ${handle} に購入できる商品がないため、トップの商品欄はオンラインショップへの案内だけにします`,
           );
           return null;
         }
@@ -132,7 +132,7 @@ export const getGoodsCollection = (handle: string, limit = 4) => {
         // 失敗は残さず、次の呼び出しで取り直します（開発サーバーで429などの一時的な失敗が残り続けないように）
         cache.delete(key);
         console.warn(
-          `[shopify] ${handle} を取得できなかったため、トップの商品欄を表示しません: ${error.message}`,
+          `[shopify] ${handle} を取得できなかったため、トップの商品欄はオンラインショップへの案内だけにします: ${error.message}`,
         );
         return null;
       }),

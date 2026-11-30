@@ -5,7 +5,7 @@ import { Image } from 'astro:assets';
 import laboPhoto from '../assets/top/labo-tsumiki.jpg';
 import moePhoto from '../assets/top/moe-shop.png';
 import picoPhoto from '../assets/top/pico-shop.jpg';
-import { FEATURES_PATH, GOODS_COLLECTION, LABO_PATH, LINE_URL, PICO_PATH, PUBLISHER_NAME, TOP_KEYWORD_TAGS, postPath, tagPath } from '../config/site';
+import { FEATURES_PATH, GOODS_COLLECTION, LABO_PATH, LINE_URL, PICO_PATH, PUBLISHER_NAME, SHOP_URL, TOP_KEYWORD_TAGS, postPath, tagPath } from '../config/site';
 import { ABOUT_COPY } from '../data/provisional';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import EventRefresh from '../components/EventRefresh.astro';
@@ -258,9 +258,11 @@ const badgeClass = { green: 'pill--green', pink: 'pill--pink', outline: 'pill--o
       )
     }
 
-    {
-      goods && (
-        <section class="top-section goods-band" aria-labelledby="goods-heading">
+    {/* ヘッダーの「絵本と暮らしの道具」（/#goods）の移動先のため、商品を取得できないときも欄は残し、オンラインショップへ案内します */}
+    <section id="goods" class="top-section goods-band" aria-labelledby="goods-heading">
+      {
+        goods ? (
+          <>
           {/* タイトル・説明文・画像・商品・並び順はShopifyのコレクション（GOODS_COLLECTION）で変更します */}
           <div class={`goods-intro${goods.image ? '' : ' goods-intro--text'}`}>
             {goods.image && (
@@ -310,9 +312,27 @@ const badgeClass = { green: 'pill--green', pink: 'pill--pink', outline: 'pill--o
               すべての商品を見る{goods.total !== null && `（${goods.total}点）`}　→
             </a>
           </p>
-        </section>
-      )
-    }
+          </>
+        ) : (
+          <>
+            <div class="goods-intro goods-intro--text">
+              <div class="goods-intro__text">
+                <div class="goods-intro__label">
+                  <span class="eyebrow eyebrow--gold">GOODS</span>
+                  <span>絵本と暮らしの道具</span>
+                </div>
+                <h2 id="goods-heading" class="goods-intro__title">絵本と暮らしの道具は、オンラインショップでご覧いただけます。</h2>
+              </div>
+            </div>
+            <p class="goods__more">
+              <a class="button-line" href={SHOP_URL}>
+                オンラインショップを見る　→<span class="visually-hidden">（外部サイト）</span>
+              </a>
+            </p>
+          </>
+        )
+      }
+    </section>
 
     <section class="top-section letter" aria-labelledby="letter-heading">
       <div class="eyebrow eyebrow--pink">LETTER</div>

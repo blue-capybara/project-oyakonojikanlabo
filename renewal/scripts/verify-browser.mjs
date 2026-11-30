@@ -502,25 +502,161 @@ const main = async () => {
       await ctx.close();
     }
 
-    // 0. ナビ：PCは常時表示、スマートフォンはボタンで開閉
+    // 0. ナビ：PCは常時表示。スマートフォンは全画面メニューと、スクロールの向きで出し入れするヘッダー（client/site.ts）
     {
-      const sp = await browser.newContext({ viewport: VIEWPORTS.sp });
+      const sp = await browser.newContext({ viewport: VIEWPORTS.sp, hasTouch: true });
       const page = await sp.newPage();
+      const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      const scrollStep = async (from, to, step) => {
+        for (let y = from; step > 0 ? y <= to : y >= to; y += step) {
+          await page.evaluate((top) => scrollTo(0, top), y);
+          await wait(100);
+        }
+      };
+      const state = () =>
+        page.evaluate(() => {
+          const header = document.querySelector('.site-header');
+          return {
+            y: Math.round(scrollY),
+            top: Math.round(header.getBoundingClientRect().top),
+            hidden: header.classList.contains('is-hidden'),
+            solid: header.classList.contains('is-solid'),
+            open: header.classList.contains('is-menu-open'),
+            locked: getComputedStyle(document.documentElement).overflow === 'hidden',
+            navVisible: getComputedStyle(document.querySelector('#site-nav')).visibility === 'visible',
+            mainInert: document.querySelector('main').inert,
+            mainTop: Math.round(document.querySelector('main').getBoundingClientRect().top + scrollY),
+            focus: document.activeElement.closest('#site-nav') ? 'nav' : document.activeElement.className,
+            expanded: document.querySelector('.site-menu-button').getAttribute('aria-expanded'),
+          };
+        });
       for (const url of [PAGES.top, PAGES.article]) {
         await page.goto(`${DIST}${url}`, { waitUntil: 'networkidle' });
-        const hidden = await page.locator('#site-nav').isHidden();
-        await page.locator('.site-menu-button').click();
-        const shown = await page.locator('#site-nav a').first().isVisible();
-        const expanded = await page.locator('.site-menu-button').getAttribute('aria-expanded');
-        record(`sp ${url}: メニューをボタンで開ける`, hidden && shown && expanded === 'true');
+        const initial = await state();
+        const icon = await page.evaluate(() => {
+          const svg = document.querySelector('.site-header__search svg');
+          const boxes = [...document.querySelectorAll('.site-menu-button, .site-header__search')].map((element) => element.getBoundingClientRect());
+          const labels = [...document.querySelectorAll('.site-header__bar .site-header__icon-label')].map((element) => element.checkVisibility() && element.innerText.trim());
+          return { magnifier: !!svg?.querySelector('circle') && !!svg?.querySelector('path'), tap: boxes.every((box) => box.width >= 44 && box.height >= 44), labels };
+        });
+        record(
+          `sp ${url}: 最上部でヘッダーを表示し、検索は虫眼鏡・押せる範囲は44px以上・補助ラベルを表示`,
+          !initial.hidden && initial.top === 0 && icon.magnifier && icon.tap && icon.labels.join() === 'メニュー,検索',
+          JSON.stringify(icon),
+        );
+        // 下へ24px以上で隠れ、上へは48px以上で出る（40pxの戻りでは出ない）。本文の位置は動かない
+        await scrollStep(0, 600, 40);
+        const down = await state();
+        await scrollStep(590, 560, -10);
+        const tiny = await state();
+        await scrollStep(550, 540, -10);
+        await wait(300);
+        const up = await state();
+        await scrollStep(500, 0, -100);
+        const back = await state();
+        record(
+          `sp ${url}: 下へ読み進めると隠れ、上へ戻すと出る（本文は動かない）`,
+          down.hidden && tiny.hidden && !up.hidden && up.top === 0 && up.solid && !back.hidden && !back.solid && down.mainTop === initial.mainTop && up.mainTop === initial.mainTop,
+          JSON.stringify({ down: down.hidden, tiny: tiny.hidden, up: [up.hidden, up.top], back: back.hidden }),
+        );
+        // 全画面メニュー：開くと背景を固定・inert にし、最初の項目へ。Escapeで閉じてボタンへ戻り、位置もそのまま
+        await scrollStep(300, 300, 1);
+        await page.evaluate(() => document.querySelector('.site-menu-button').click());
+        await wait(350);
+        const opened = await state();
+        const navBox = await page.locator('#site-nav').boundingBox();
+        const links = await page.locator('#site-nav a').evaluateAll((anchors) => anchors.map((anchor) => [anchor.querySelector('.site-nav__label').textContent, anchor.getAttribute('href'), anchor.target]));
+        record(
+          `sp ${url}: メニューは5項目の下にオンラインショップ（同じタブ）、ボタンの補助ラベルは「閉じる」`,
+          JSON.stringify(links) ===
+            JSON.stringify([['特集・連載', '/features', ''], ['読み物', '/archive', ''], ['絵本と暮らしの道具', '/#goods', ''], ['イベント', '/event', ''], ['この場所について', '/concept', ''], ['オンラインショップ', 'https://shop.oyakonojikanlabo.jp/', '']]) &&
+            (await page.locator('.site-menu-button .site-header__icon-label').innerText()).trim() === '閉じる',
+          JSON.stringify(links),
+        );
+        await page.mouse.wheel(0, 400);
+        await wait(200);
+        const wheel = await state();
+        await page.keyboard.press('Escape');
+        await wait(300);
+        const closed = await state();
+        record(
+          `sp ${url}: メニューを全画面で開き、背景の固定・操作の制限・フォーカスを扱う`,
+          opened.open && opened.navVisible && opened.locked && opened.mainInert && opened.expanded === 'true' && opened.focus === 'nav' && navBox.y === 0 && navBox.width === VIEWPORTS.sp.width && wheel.y === 300,
+          JSON.stringify({ focus: opened.focus, nav: navBox, wheel: wheel.y }),
+        );
+        record(
+          `sp ${url}: Escapeで閉じ、ボタンへフォーカスを戻し、スクロール位置を保つ`,
+          !closed.open && !closed.navVisible && !closed.locked && !closed.mainInert && closed.expanded === 'false' && closed.focus.includes('site-menu-button') && closed.y === 300,
+          JSON.stringify(closed),
+        );
+        // 下部の「閉じる」でも同じく閉じ、ボタンへフォーカスを戻す
+        await page.evaluate(() => document.querySelector('.site-menu-button').click());
+        await wait(350);
+        await page.locator('.site-nav__close').click();
+        await wait(300);
+        const closedBottom = await state();
+        record(
+          `sp ${url}: 下部の「閉じる」でも閉じ、ボタンへフォーカスを戻し、位置を保つ`,
+          !closedBottom.open && !closedBottom.locked && !closedBottom.mainInert && closedBottom.focus.includes('site-menu-button') && closedBottom.y === 300,
+          JSON.stringify(closedBottom),
+        );
+        // 閉じている間はメニューのリンクへTabで移動しない
+        const reached = [];
+        for (let index = 0; index < 4; index++) {
+          await page.keyboard.press('Tab');
+          reached.push(await page.evaluate(() => !!document.activeElement.closest('#site-nav')));
+        }
+        record(`sp ${url}: 閉じたメニューのリンクへTabで移動しない`, reached.every((inNav) => !inNav));
       }
+      // 「絵本と暮らしの道具」は、下層ページからもトップからも、トップのGOODS欄へ移動する（ヘッダーに隠れない）
+      for (const from of [PAGES.article, PAGES.top]) {
+        await page.goto(`${DIST}${from}`, { waitUntil: 'networkidle' });
+        await page.locator('.site-menu-button').click();
+        await wait(350);
+        await page.locator('#site-nav a[href="/#goods"]').click();
+        await page.waitForURL(`${DIST}/#goods`);
+        await page.waitForLoadState('networkidle');
+        await wait(600);
+        const goods = await page.evaluate(() => {
+          const section = document.getElementById('goods');
+          const header = document.querySelector('.site-header');
+          return { top: Math.round(section.getBoundingClientRect().top), headerBottom: header.classList.contains('is-hidden') ? 0 : Math.round(header.getBoundingClientRect().bottom), locked: getComputedStyle(document.documentElement).overflow === 'hidden' };
+        });
+        record(`sp ${from}: 「絵本と暮らしの道具」でトップのGOODS欄へ移動する`, goods.top >= goods.headerBottom - 1 && goods.top < 200 && !goods.locked, JSON.stringify(goods));
+      }
+      // メニューから移動した先・戻る・PC幅への変更で、開いたまま・固定のままにならない
+      await page.goto(`${DIST}${PAGES.article}`, { waitUntil: 'networkidle' });
+      await page.locator('.site-menu-button').click();
+      await wait(350);
+      await Promise.all([page.waitForURL(`${DIST}${PAGES.events}`), page.locator(`#site-nav a[href="${PAGES.events}"]`).click()]);
+      const arrived = await state();
+      await page.locator('.site-menu-button').click();
+      await wait(350);
+      await page.goBack({ waitUntil: 'networkidle' });
+      await wait(300);
+      const returned = await state();
+      record('sp: メニューから移動・開いたまま戻るで、メニューと固定が残らない', !arrived.open && !arrived.locked && !returned.open && !returned.locked && !returned.mainInert, JSON.stringify({ arrived, returned }));
+      await page.locator('.site-menu-button').click();
+      await wait(300);
+      await page.setViewportSize(VIEWPORTS.pc);
+      await wait(300);
+      const widened = await state();
+      record('sp→pc: 開いたままPC幅にすると、メニューと固定が解除される', !widened.open && !widened.locked && !widened.mainInert && (await page.locator('#site-nav a:visible').count()) === 6);
       await sp.close();
+      const reduced = await browser.newContext({ viewport: VIEWPORTS.sp, reducedMotion: 'reduce' });
+      const reducedPage = await reduced.newPage();
+      await reducedPage.goto(`${DIST}${PAGES.article}`, { waitUntil: 'networkidle' });
+      const durations = await reducedPage.evaluate(() => ['.site-header', '#site-nav', '.site-menu-button__lines span'].flatMap((selector) => getComputedStyle(document.querySelector(selector)).transitionDuration.split(',').map(parseFloat)));
+      record('sp: 動きを減らす設定では、ヘッダー・メニューのアニメーションなし', durations.every((duration) => duration === 0), durations.join(','));
+      await reduced.close();
       const pc = await browser.newContext({ viewport: VIEWPORTS.pc });
       const pcPage = await pc.newPage();
       for (const url of [PAGES.top, PAGES.article]) {
         await pcPage.goto(`${DIST}${url}`, { waitUntil: 'networkidle' });
         const count = await pcPage.locator('#site-nav a:visible').count();
-        record(`pc ${url}: ナビを常時表示`, count === 5, `${count}項目`);
+        const menuButton = await pcPage.locator('.site-menu-button').isVisible();
+        const closeButton = await pcPage.locator('.site-nav__close').isVisible();
+        record(`pc ${url}: ナビ（5項目＋オンラインショップ）を常時表示し、メニュー・閉じるボタンは出さない`, count === 6 && !menuButton && !closeButton, `${count}項目`);
       }
       await pc.close();
     }
