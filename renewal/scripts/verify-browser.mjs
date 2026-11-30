@@ -641,7 +641,7 @@ const main = async () => {
       await page.setViewportSize(VIEWPORTS.pc);
       await wait(300);
       const widened = await state();
-      record('sp→pc: 開いたままPC幅にすると、メニューと固定が解除される', !widened.open && !widened.locked && !widened.mainInert && (await page.locator('#site-nav a:visible').count()) === 6);
+      record('sp→pc: 開いたままPC幅にすると、メニューと固定が解除される', !widened.open && !widened.locked && !widened.mainInert && (await page.locator('#site-nav a:visible').count()) === 5);
       await sp.close();
       const reduced = await browser.newContext({ viewport: VIEWPORTS.sp, reducedMotion: 'reduce' });
       const reducedPage = await reduced.newPage();
@@ -656,7 +656,12 @@ const main = async () => {
         const count = await pcPage.locator('#site-nav a:visible').count();
         const menuButton = await pcPage.locator('.site-menu-button').isVisible();
         const closeButton = await pcPage.locator('.site-nav__close').isVisible();
-        record(`pc ${url}: ナビ（5項目＋オンラインショップ）を常時表示し、メニュー・閉じるボタンは出さない`, count === 6 && !menuButton && !closeButton, `${count}項目`);
+        const shop = await pcPage.locator('.site-header__shop').evaluate((link) => [link.checkVisibility(), link.getAttribute('href'), link.target]);
+        record(
+          `pc ${url}: ナビ（5項目）を常時表示し、オンラインショップは右上（同じタブ）、メニュー・閉じるボタンは出さない`,
+          count === 5 && shop.join() === 'true,https://shop.oyakonojikanlabo.jp/,' && !menuButton && !closeButton,
+          `${count}項目 ${shop.join()}`,
+        );
       }
       await pc.close();
     }

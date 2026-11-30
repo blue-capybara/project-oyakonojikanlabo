@@ -191,8 +191,13 @@
 }
 .site-header__logo--solid,
 .site-nav__en,
-.site-nav__close {
+.site-nav__close,
+.site-header__shop {
   display: none;
+}
+/* スマートフォンでは検索をそのままヘッダーの帯の右端の項目にします（PCでは右上にまとめて置きます） */
+.site-header__actions {
+  display: contents;
 }
 .site-nav__external,
 .site-nav__close svg {
@@ -263,10 +268,42 @@
     font-size: 8.5px;
     letter-spacing: 0.2em;
   }
-  .site-header__search {
+  /* 右上に「オンラインショップ｜検索」。ショップはメディア内のナビと分け、淡いピンクの小さなリンクにします */
+  .site-header__actions {
     position: absolute;
     right: var(--gutter);
     top: 21px;
+    display: flex;
+    align-items: center;
+  }
+  .site-header__shop {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    margin-right: 14px;
+    padding: 0 12px;
+    border: 1px solid var(--color-line);
+    border-radius: 4px;
+    background: var(--color-pink-soft);
+    color: var(--color-ink);
+    font: 500 11px/1 var(--font-sans);
+    letter-spacing: 0.12em;
+    text-shadow: none;
+  }
+  .site-header__shop:hover {
+    color: var(--color-ink);
+    background: var(--color-line);
+  }
+  .site-header__shop .site-nav__external {
+    margin-left: 6px;
+  }
+  .site-header__search::before {
+    content: '';
+    width: 1px;
+    height: 14px;
+    margin-right: 6px;
+    background: currentColor;
+    opacity: 0.35;
   }
   .site-header__search-label {
     display: inline;
@@ -296,10 +333,9 @@
   .site-nav a[aria-current='page'] {
     border-bottom: 3px solid var(--color-yellow);
   }
-  /* メディア内の項目と役割が違うため、縦の罫線で区切ります */
+  /* PCのオンラインショップは右上（.site-header__shop）に置くため、ナビには出しません */
   .site-nav .site-nav__shop {
-    padding-left: clamp(20px, 3.6vw, 46px);
-    border-left: 1px solid var(--color-line-strong);
+    display: none;
   }
 }
 
@@ -330,38 +366,61 @@
   color: var(--color-paper);
 }
 @media (min-width: 900px) {
-  .site-header--overlay .site-nav .site-nav__shop {
-    border-left-color: rgba(253, 250, 242, 0.6);
-  }
+  /* ロゴ・余白は写真を広く覆わないよう控えめにしています（2026-11-30 比較の結果、B案を採用） */
   .site-header--overlay .site-header__bar {
-    padding-top: 24px;
+    padding-top: 18px;
   }
   .site-header--overlay .site-header__logo--house {
-    height: 58px;
-    margin-top: 10px;
+    height: 52px;
+    margin-top: 8px;
   }
   .site-header--overlay .site-header__logo--text {
-    height: 24px;
-    margin-top: 12px;
+    height: 22px;
+    margin-top: 10px;
   }
   .site-header--overlay .site-header__presented {
     font: 400 11.5px/1.6 var(--font-sans);
     letter-spacing: 0.18em;
-    margin-top: 8px;
+    margin-top: 6px;
   }
   .site-header--overlay .site-nav {
+    gap: 0 clamp(18px, 3vw, 40px);
+    margin-top: 10px;
+    padding-block: 11px;
     background: transparent;
     border: 0;
-    margin-top: 14px;
   }
+  /* 写真の明るい部分でも読めるよう、文字を少し大きく・字間を詰め、ぼかしの広い影に輪郭の影を重ねます */
   .site-header--overlay .site-nav a {
     color: var(--color-paper);
-    font-size: 12.5px;
-    letter-spacing: 0.16em;
-    text-shadow: 0 1px 10px rgba(24, 24, 28, 0.5);
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    text-shadow:
+      0 0 3px rgba(24, 24, 28, 0.6),
+      0 1px 10px rgba(24, 24, 28, 0.5);
   }
-  .site-header--overlay .site-header__search {
-    top: 64px;
+  .site-header--overlay .site-header__actions {
+    top: 54px;
+  }
+  /*
+   * 写真の上のオンラインショップは、周りの白い文字になじむ白枠にし、操作するとき（hover・フォーカス）に下層ページと同じ淡いピンクを出します。
+   * 背景は文字色のブラウンを18%敷き、柄の多い写真でも文字が埋もれないようにします（2026-11-30 背景なしと比較して採用）。
+   */
+  .site-header--overlay .site-header__shop {
+    border-color: rgba(253, 250, 242, 0.85);
+    background: rgba(74, 63, 58, 0.18);
+    color: var(--color-paper);
+    text-shadow: 0 1px 6px rgba(24, 24, 28, 0.45);
+    transition:
+      background-color 0.18s ease-out,
+      border-color 0.18s ease-out,
+      color 0.18s ease-out;
+  }
+  .site-header--overlay .site-header__shop:is(:hover, :focus-visible) {
+    border-color: var(--color-line);
+    background: var(--color-pink-soft);
+    color: var(--color-ink);
+    text-shadow: none;
   }
 }
 

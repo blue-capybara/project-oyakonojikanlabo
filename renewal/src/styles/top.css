@@ -30,7 +30,9 @@
       rgba(48, 38, 30, 0) 88%
     ),
     linear-gradient(90deg, rgba(56, 44, 34, 0.3), rgba(56, 44, 34, 0) 45%),
-    linear-gradient(180deg, rgba(28, 28, 32, 0.18), rgba(28, 28, 32, 0) 380px);
+    linear-gradient(180deg, rgba(28, 28, 32, 0.18), rgba(28, 28, 32, 0) 380px),
+    /* 写真全体に文字色のブラウンをごく薄く重ね、白いロゴ・ナビを読みやすくします（写真の明るさ・色はほぼ保ちます。2026-11-30 B案を採用） */
+    linear-gradient(rgba(74, 63, 58, 0.15), rgba(74, 63, 58, 0.15));
 }
 .hero__copy {
   position: absolute;
