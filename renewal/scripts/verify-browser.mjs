@@ -616,7 +616,13 @@ const main = async () => {
         await page.locator('#site-nav a[href="/#goods"]').click();
         await page.waitForURL(`${DIST}/#goods`);
         await page.waitForLoadState('networkidle');
-        await wait(600);
+        // トップ内からは滑らかにスクロールするため、止まるまで待ってから位置を確かめます
+        for (let previous = -1, index = 0; index < 25; index++) {
+          const y = await page.evaluate(() => scrollY);
+          if (y === previous) break;
+          previous = y;
+          await wait(200);
+        }
         const goods = await page.evaluate(() => {
           const section = document.getElementById('goods');
           const header = document.querySelector('.site-header');

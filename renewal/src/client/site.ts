@@ -8,6 +8,18 @@ const COMPACT = matchMedia('(max-width: 899px)');
 const HIDE_AFTER = 24;
 // 読み返すための少しの上スクロールでは出さないよう、出すほうを大きくしています
 const SHOW_AFTER = 48;
+/** ナビからトップのセクション（/#goods など）へ移るとき、遷移先のトップで滑らかにスクロールする先（sessionStorage） */
+const SECTION_SCROLL_KEY = 'ojl-section-scroll';
+const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)');
+const readSession = (key: string) => {
+  try {
+    const value = sessionStorage.getItem(key);
+    sessionStorage.removeItem(key);
+    return value;
+  } catch {
+    return null;
+  }
+};
 
 /**
  * SPのヘッダー：全画面メニューの開閉と、スクロールの向きによる表示・非表示。
@@ -64,9 +76,33 @@ const initHeader = () => {
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && isOpen()) setOpen(false, true);
   });
-  // スクロールの固定を先に解くため、移動（ページ内リンクを含む）より前に閉じます
+  /*
+   * ナビからトップのセクションへのリンク（/#goods など。記事内の目次などは対象外）は、移動の過程が分かるよう滑らかにスクロールします。
+   * - トップ上では、通常のページ内リンクのまま html に scroll-behavior: smooth を一時的に付けます（URL・フォーカスの扱いはブラウザーのまま）。
+   * - 下層ページからは、トップを開いてセクションの少し手前から短く滑らかにスクロールします（URLは /#goods にそろえます）。
+   *   キーボードで選んだときと、動きを減らす設定のときは、通常のリンク（/#goods へ直接移動）のままにします。
+   * スクロールの固定を先に解くため、どのリンクでも移動より前にメニューを閉じます。
+   */
   nav.addEventListener('click', (event) => {
-    if ((event.target as Element).closest('a')) setOpen(false);
+    const link = (event.target as Element).closest('a');
+    if (!link) return;
+    setOpen(false);
+    const toSection =
+      link.origin === location.origin && link.pathname === '/' && link.hash.length > 1;
+    if (!toSection || REDUCED_MOTION.matches) return;
+    if (location.pathname === '/') {
+      document.documentElement.style.scrollBehavior = 'smooth';
+      startAutoScroll();
+      return;
+    }
+    if (event.detail === 0) return;
+    try {
+      sessionStorage.setItem(SECTION_SCROLL_KEY, link.hash);
+    } catch {
+      return;
+    }
+    event.preventDefault();
+    location.assign('/');
   });
   // 戻る・進む（ページのキャッシュからの復元を含む）や、PCの幅に変わったときに、開いたまま・隠れたままにしません
   const reset = () => {
@@ -81,25 +117,58 @@ const initHeader = () => {
   let anchorY = lastY;
   let direction = 0;
   let ticking = false;
+  // ナビからの自動スクロール中は、ヘッダーを出したまま出し入れしません。スクロールが止まるか、利用者が操作したら通常に戻します
+  let autoScrolling = false;
+  let autoTimer = 0;
+  let autoDone: ((interrupted: boolean) => void) | null = null;
+  const endAutoScroll = (interrupted: boolean) => {
+    if (!autoScrolling) return;
+    autoScrolling = false;
+    clearTimeout(autoTimer);
+    document.documentElement.style.scrollBehavior = '';
+    // 利用者が操作したら、進行中の滑らかなスクロールをその位置で止め、操作を優先します
+    if (interrupted) scrollTo({ top: scrollY, behavior: 'instant' });
+    direction = 0;
+    const done = autoDone;
+    autoDone = null;
+    done?.(interrupted);
+  };
+  const armAutoScrollEnd = () => {
+    clearTimeout(autoTimer);
+    autoTimer = window.setTimeout(() => endAutoScroll(false), 200);
+  };
+  function startAutoScroll(onDone?: (interrupted: boolean) => void) {
+    autoScrolling = true;
+    autoDone = onDone ?? null;
+    setHidden(false);
+    armAutoScrollEnd();
+  }
+  for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const) {
+    addEventListener(type, () => endAutoScroll(true), { passive: true });
+  }
   const update = () => {
     ticking = false;
     // iOS Safari の弾むスクロールで、範囲外の位置を逆向きの動きとして扱わないようにします
     const y = Math.max(0, Math.min(scrollY, document.documentElement.scrollHeight - innerHeight));
-    if (!COMPACT.matches || isOpen()) {
-      lastY = anchorY = y;
-      return;
-    }
-    const step = Math.sign(y - lastY);
-    if (step && step !== direction) {
-      direction = step;
-      anchorY = lastY;
-    }
-    lastY = y;
     const atTop = y <= header.offsetHeight;
-    if (atTop) setHidden(false);
-    else if (direction > 0 && y - anchorY >= HIDE_AFTER && !header.querySelector(':focus-visible'))
-      setHidden(true);
-    else if (direction < 0 && anchorY - y >= SHOW_AFTER) setHidden(false);
+    if (!COMPACT.matches || isOpen() || autoScrolling) {
+      lastY = anchorY = y;
+    } else {
+      const step = Math.sign(y - lastY);
+      if (step && step !== direction) {
+        direction = step;
+        anchorY = lastY;
+      }
+      lastY = y;
+      if (atTop) setHidden(false);
+      else if (
+        direction > 0 &&
+        y - anchorY >= HIDE_AFTER &&
+        !header.querySelector(':focus-visible')
+      )
+        setHidden(true);
+      else if (direction < 0 && anchorY - y >= SHOW_AFTER) setHidden(false);
+    }
     // トップのヒーロー上のヘッダーの見た目。隠れていく途中では切り替えず、次に出るときに下層ページと同じ見た目にします
     if (atTop) header.classList.remove('is-solid');
     else if (!hidden) header.classList.add('is-solid');
@@ -107,6 +176,7 @@ const initHeader = () => {
   addEventListener(
     'scroll',
     () => {
+      if (autoScrolling) armAutoScrollEnd();
       if (ticking) return;
       ticking = true;
       requestAnimationFrame(update);
@@ -115,6 +185,32 @@ const initHeader = () => {
   );
   header.addEventListener('focusin', () => setHidden(false));
   update();
+
+  /*
+   * 下層ページのナビから来たとき：セクションの少し手前（画面の高さの6割）へ移り、そこから短く滑らかにスクロールします（戻る・再読み込みでは繰り返しません）。
+   * トップの最上部からスクロールする方式は、到着まで長く感じられたため採用していません（2026-11-30 比較）。
+   */
+  const pending = readSession(SECTION_SCROLL_KEY);
+  const target =
+    pending && location.pathname === '/' && !location.hash
+      ? document.getElementById(pending.slice(1))
+      : null;
+  if (target) {
+    document.fonts.ready.then(() => {
+      scrollTo(0, Math.max(0, target.getBoundingClientRect().top + scrollY - innerHeight * 0.6));
+      const settle = (interrupted: boolean) => {
+        // 読み込み中にURLのハッシュを変えるとブラウザーが即座にその位置へ移動するため、URLはスクロールの後で /#goods にします
+        history.replaceState(history.state, '', pending);
+        if (interrupted) return;
+        // 画像の読み込みなどで位置がずれたときは、最後に位置を合わせます
+        const offset = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+        if (Math.abs(target.getBoundingClientRect().top - offset) > 4)
+          target.scrollIntoView({ block: 'start' });
+      };
+      startAutoScroll(settle);
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
 };
 
 export const initSite = () => {
