@@ -672,6 +672,119 @@ const main = async () => {
       await pc.close();
     }
 
+    // 0b. ヘッダーの計測（client/site.ts → GTMの dataLayer）。テスト用の dataLayer を注入し、実際のGA4・ショップへは通信しません
+    {
+      const SHOP = 'https://shop.oyakonojikanlabo.jp/';
+      const UNDEF = '(undefined)';
+      const googleRequests = [];
+      const newContext = async (options, inject) => {
+        const ctx = await browser.newContext(options);
+        ctx.on('request', (request) => /googletagmanager|google-analytics|analytics\.google/.test(request.url()) && googleRequests.push(request.url()));
+        const shopRequests = [];
+        await ctx.route(`${SHOP}**`, (route) => {
+          shopRequests.push(route.request().url());
+          return route.fulfill({ contentType: 'text/html', body: '<title>shop</title>' });
+        });
+        const events = [];
+        if (inject) {
+          // 遷移の直前に送られたものも集めるため、push をNode側へ中継します（undefined は区別できる文字列にします）
+          await ctx.exposeBinding('__recordDataLayer', (_, event) => events.push(event));
+          await ctx.addInitScript(() => {
+            window.dataLayer = [];
+            const push = window.dataLayer.push.bind(window.dataLayer);
+            window.dataLayer.push = (...items) => {
+              for (const item of items) window.__recordDataLayer(Object.fromEntries(Object.entries(item).map(([key, value]) => [key, value === undefined ? '(undefined)' : value])));
+              return push(...items);
+            };
+          });
+        }
+        return { ctx, events, shopRequests };
+      };
+      // 1回の操作でちょうど1件。使わないパラメータは undefined で上書きされている（前のイベントの値を持ち越さない）
+      const expectOne = (name, events, expected) => {
+        const sent = events.splice(0);
+        const full = { nav_item: UNDEF, link_url: UNDEF, close_method: UNDEF, ...expected };
+        const ok = sent.length === 1 && Object.keys(sent[0]).length === 5 && Object.entries(full).every(([key, value]) => sent[0][key] === value);
+        record(name, ok, JSON.stringify(sent));
+      };
+
+      const pc = await newContext({ viewport: VIEWPORTS.pc }, true);
+      const pcPage = await pc.ctx.newPage();
+      for (const [item, selector, url] of [
+        ['feature', '#site-nav a[data-nav-item="feature"]', `${DIST}/features`],
+        ['goods', '#site-nav a[data-nav-item="goods"]', `${DIST}/#goods`],
+        ['online_shop', '.site-header__shop', SHOP],
+        ['search', '.site-header__search', `${DIST}/search`],
+        ['logo', '.site-header__brand', `${DIST}/`],
+      ]) {
+        await pcPage.goto(`${DIST}${PAGES.article}`, { waitUntil: 'networkidle' });
+        pc.events.length = 0;
+        await pcPage.locator(selector).click();
+        await pcPage.waitForURL(url === SHOP ? `${SHOP}**` : url);
+        expectOne(`計測 pc ${item}：navigation_click（pc_header）を1回`, pc.events, { event: 'navigation_click', nav_item: item, nav_location: 'pc_header', link_url: url });
+      }
+      await pcPage.goto(`${DIST}${PAGES.article}`, { waitUntil: 'networkidle' });
+      pc.events.length = 0;
+      await pcPage.locator('#site-nav a[data-nav-item="event"]').focus();
+      await pcPage.keyboard.press('Enter');
+      await pcPage.waitForURL(`${DIST}${PAGES.events}`);
+      expectOne('計測 pc キーボード（Enter）で選んでも1回', pc.events, { event: 'navigation_click', nav_item: 'event', nav_location: 'pc_header', link_url: `${DIST}${PAGES.events}` });
+      await pc.ctx.close();
+
+      const sp = await newContext({ viewport: VIEWPORTS.sp, hasTouch: true }, true);
+      const page = await sp.ctx.newPage();
+      const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      const toggle = async (action) => {
+        await action();
+        await wait(350);
+      };
+      const menuButton = () => page.locator('.site-menu-button').click();
+      await page.goto(`${DIST}${PAGES.article}`, { waitUntil: 'networkidle' });
+      sp.events.length = 0;
+      await toggle(menuButton);
+      expectOne('計測 sp メニューを開く：menu_open（sp_header）', sp.events, { event: 'menu_open', nav_location: 'sp_header' });
+      for (const [method, close] of [
+        ['menu_button', menuButton],
+        ['close_button', () => page.locator('.site-nav__close').click()],
+        ['escape', () => page.keyboard.press('Escape')],
+      ]) {
+        if (method !== 'menu_button') await toggle(menuButton);
+        sp.events.length = 0;
+        await toggle(close);
+        expectOne(`計測 sp メニューを閉じる：menu_close（${method}）`, sp.events, { event: 'menu_close', nav_location: 'sp_menu', close_method: method });
+      }
+      // メニュー内のリンクで閉じるときは menu_close を送らない。ショップは保存済みのUTM・line_idを従来どおり付けて移動し、link_url はクエリを除く
+      await page.goto(`${DIST}${PAGES.article}?utm_source=line&utm_campaign=verify&line_id=04`, { waitUntil: 'networkidle' });
+      await toggle(menuButton);
+      sp.events.length = 0;
+      await page.locator('#site-nav a[data-nav-item="online_shop"]').click();
+      await page.waitForURL(`${SHOP}**`);
+      const shopUrl = new URL(sp.shopRequests.at(-1));
+      record('計測 sp ショップ：UTM・line_id は従来どおり遷移先に付く', shopUrl.searchParams.get('utm_source') === 'line' && shopUrl.searchParams.get('line_id') === '04', shopUrl.href);
+      expectOne('計測 sp ショップ：navigation_click（sp_menu）1回・link_url はクエリなし・menu_close なし', sp.events, { event: 'navigation_click', nav_item: 'online_shop', nav_location: 'sp_menu', link_url: SHOP });
+      await page.goto(`${DIST}${PAGES.article}`, { waitUntil: 'networkidle' });
+      sp.events.length = 0;
+      await page.locator('.site-header__search').click();
+      await page.waitForURL(`${DIST}/search`);
+      expectOne('計測 sp ヘッダーバーの検索：navigation_click（sp_header）', sp.events, { event: 'navigation_click', nav_item: 'search', nav_location: 'sp_header', link_url: `${DIST}/search` });
+      await sp.ctx.close();
+
+      // GTMのない環境（dataLayer なし）でも、メニューと移動はそのまま動く
+      const plain = await newContext({ viewport: VIEWPORTS.sp, hasTouch: true }, false);
+      const plainPage = await plain.ctx.newPage();
+      const errors = [];
+      plainPage.on('pageerror', (error) => errors.push(error.message));
+      await plainPage.goto(`${DIST}${PAGES.article}`, { waitUntil: 'networkidle' });
+      await plainPage.locator('.site-menu-button').click();
+      await plainPage.keyboard.press('Escape');
+      await plainPage.locator('.site-menu-button').click();
+      await plainPage.locator('#site-nav a[data-nav-item="event"]').click();
+      await plainPage.waitForURL(`${DIST}${PAGES.events}`);
+      record('計測 dataLayer なし：エラーなくメニューの開閉・移動ができる', errors.length === 0, errors.join(' / '));
+      await plain.ctx.close();
+      record('計測 ローカルのビルドから Google（GTM・GA4）への通信がない', googleRequests.length === 0, googleRequests.slice(0, 3).join(' '));
+    }
+
     const context = await browser.newContext({ viewport: VIEWPORTS.pc });
     const page = await context.newPage();
 

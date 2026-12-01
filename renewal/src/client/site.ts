@@ -11,6 +11,22 @@ const SHOW_AFTER = 48;
 /** ナビからトップのセクション（/#goods など）へ移るとき、遷移先のトップで滑らかにスクロールする先（sessionStorage） */
 const SECTION_SCROLL_KEY = 'ojl-section-scroll';
 const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)');
+/**
+ * ヘッダーの操作をGTM（本番のみ出力）の dataLayer へ送ります。GTMのない確認環境・ローカルでは何もしません。
+ * GTMは前のイベントの値を持ち越すため、使わないパラメータも毎回 undefined で上書きします。
+ */
+type NavEvent = 'navigation_click' | 'menu_open' | 'menu_close';
+const track = (
+  event: NavEvent,
+  params: { nav_location: string; nav_item?: string; link_url?: string; close_method?: string },
+) =>
+  window.dataLayer?.push({
+    event,
+    nav_item: undefined,
+    link_url: undefined,
+    close_method: undefined,
+    ...params,
+  });
 const readSession = (key: string) => {
   try {
     const value = sessionStorage.getItem(key);
@@ -70,11 +86,34 @@ const initHeader = () => {
     }
   };
 
-  button.addEventListener('click', () => setOpen(!isOpen(), true));
+  // 利用者が明示的に閉じたときだけ menu_close を送ります（リンクの選択・戻る・幅の変化で閉じるときは送りません）
+  const closeByUser = (closeMethod: string) => {
+    setOpen(false, true);
+    track('menu_close', { nav_location: 'sp_menu', close_method: closeMethod });
+  };
+  button.addEventListener('click', () => {
+    if (isOpen()) return closeByUser('menu_button');
+    setOpen(true, true);
+    track('menu_open', { nav_location: 'sp_header' });
+  });
   // メニュー下部の「閉じる」も、左上のボタンと同じく閉じてボタンへフォーカスを戻します
-  nav.querySelector('.site-nav__close')?.addEventListener('click', () => setOpen(false, true));
+  nav
+    .querySelector('.site-nav__close')
+    ?.addEventListener('click', () => closeByUser('close_button'));
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && isOpen()) setOpen(false, true);
+    if (event.key === 'Escape' && isOpen()) closeByUser('escape');
+  });
+  // ナビ・ロゴ・検索・ショップのクリック（Enterでの選択も click になります）。遷移は止めず、その場で送るだけです
+  header.addEventListener('click', (event) => {
+    const link = (event.target as Element).closest<HTMLAnchorElement>('a[data-nav-item]');
+    if (!link) return;
+    const inMenu = nav.contains(link);
+    track('navigation_click', {
+      nav_item: link.dataset.navItem,
+      nav_location: !COMPACT.matches ? 'pc_header' : inMenu ? 'sp_menu' : 'sp_header',
+      // クエリ（UTM処理が外部リンクに付ける utm_*・line_id など）は集計しやすいよう除きます
+      link_url: link.origin + link.pathname + link.hash,
+    });
   });
   /*
    * ナビからトップのセクションへのリンク（/#goods など。記事内の目次などは対象外）は、移動の過程が分かるよう滑らかにスクロールします。
