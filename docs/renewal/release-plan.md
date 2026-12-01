@@ -28,6 +28,7 @@
 - [ ] [P11](#p11) 現行サイトの保守修正を最後まで取り込む（継続中）
 - [ ] [P12](#p12) イベントの開催状態が、ビルド後の時間経過で古くならないようにする（一部対応。定期ビルドは未決定）
 - [ ] [P13](#p13) `/oyako-brands/` をAstro版に切り替える（Astro版は実装済み。本番は別管理の準備中ページのまま）
+- [ ] [P14](#p14) Astro版の計測イベントをGTMからGA4-Bへ送る設定を追加し、GA4-Aのページビューが続くことを確かめる（Astro版の `dataLayer` 送信は準備済み。GTM・GA4は未設定）
 
 ## 守ること
 
@@ -230,7 +231,7 @@ HTMLにはトップを含めて `max-age=60, must-revalidate` を付けます。
 - 送信の順序：画像があれば Supabase Storage（バケット `contact-attachments`、パス `contact-attachments/<日付>/<requestId>/<n>_<ファイル名>`）へアップロードし、公開URLを付けて Supabase Function `send-mail` を1回だけ呼びます。`send-mail` が管理者への通知メール・自動返信メール（Resend）と `contact_messages` への保存を行います。
 - ブラウザーに含めるもの：SupabaseのプロジェクトURLと公開用のanonキーだけです（現行の `src/lib/supabaseClient.ts` と同じ値。`renewal/src/config/site.ts`）。service_roleキー・Resendのキー・宛先は `send-mail` の環境変数にあり、成果物には含めません（`renewal/tests/dist.test.mjs` でanon以外のキーがないことを検査）。
 - 現行の `@supabase/supabase-js` は使わず、同じ要求を `fetch` で送ります（依存を増やさないため）。要求の形式は `renewal/tests/contactSubmit.test.ts` で検査しています。
-- 計測：現行の `contact_submit` イベントは、Astro版ではGTMの `dataLayer` に `{ event: 'contact_submit', inquiry_type }` として送ります。GA4へ届けるには、GTMにこのイベントのタグを追加する必要があります（未設定・未確認）。
+- 計測：現行の `contact_submit` イベントは、Astro版ではGTMの `dataLayer` に `{ event: 'contact_submit', inquiry_type }` として送ります。GA4へ届けるには、GTMにこのイベントのタグを追加する必要があります（未設定。[計測](#計測gtmga4shopify)・[P14](#p14)）。
 - スパム対策：現行にもCAPTCHA・トークンなどはありません。Astro版でも追加していません。
 
 | 環境                   | 条件                                                                                                                                                                                                    | 状態                                      |
@@ -238,6 +239,51 @@ HTMLにはトップを含めて `max-age=60, must-revalidate` を付けます。
 | ローカル（4321・4322） | 送信すると本番の宛先へ実際に届きます。確認は `scripts/verify-browser.mjs`（応答を模擬）で行い、実送信はしません                                                                                         | 模擬応答で確認済み（2026-11-27）          |
 | 確認サイト             | `send-mail` のCORSは、リポジトリのコードでは `Access-Control-Allow-Origin: *`。Storageは既定で全オリジンを許可。デプロイ済みの `send-mail` が同じコードか、確認サイトのドメインから通信できるかは未確認 | 未確認                                    |
 | 本番                   | 現行と同じ送信先。Storageのアップロード権限（バケットのRLS）・`send-mail` の環境変数（`ADMIN_TO` など）は現行のまま                                                                                     | 現行で運用中。Astro版からの実送信は未確認 |
+
+### 計測（GTM・GA4・Shopify）
+
+2026-12-01時点の構成と方針です。管理画面の設定は利用者が行い、このリポジトリからは変更しません。
+
+| 対象    | 役割                                                                                                                                                                                                                |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GTM     | コンテナ `GTM-WZ6QF8Z3`（TRINITY タグコンテナ）。Astro版は本番ビルド（`RENEWAL_ENV=production`）だけで出力し、確認サイト・ローカル・プレビュー・`/review/` には出力しません（`renewal/tests/dist.test.mjs` で検査） |
+| GA4-A   | `G-1X3MS606B9`。従来のメディア分析用。当面はページビューの送信を維持します（GTMのタグは変更していません）。タグ `oyakonojikanlabo.jp                                                                                | React | 本番`、トリガー `oyakonojikan-React`（ページビュー、Page Hostname が `oyakonojikanlabo.jp` を含む）。名前の「React」は当時のWordPressサイトと区別するためのもので、React固有の条件ではありません |
+| GA4-B   | `G-BEJ1X6H7WP`。今後のメディア・EC横断分析用。新しいナビゲーション計測の主な送信先です                                                                                                                              |
+| Shopify | Google & YouTube アプリがGA4-Bに接続。旧連携から自動移行されたカスタムピクセル「Google Analytics tag (migrated)」も同じIDへ送っていたため、2026-12-01に接続を解除しました（削除はしていません）                     |
+
+- 2026-12-01 16:14：GTMのバージョン12「親子の時間研究所｜GA4-B横断計測の整備」を公開しました。追加したのはGA4-BのGoogleタグ `oyakonojikanlabo.jp｜GA4-B｜横断計測` です（トリガー：初期化、Page Hostname が `oyakonojikanlabo.jp` と等しいときだけ。ユーザー提供データ・フォーム操作の自動検出はオフ。ブラウザの履歴変更によるページビューは現行React向けにオン）。GA4-Aのタグは変更していません。
+- 現行ReactのGA4-B直接送信が止まっていた経緯：React版は `VITE_GA4_B_ID` から gtag.js を読み込んでGA4-Bへ直接送る実装ですが、`.env.production` はgitの対象外で、GitHub Actionsの本番ビルドにはこの値が渡っていません。そのため本番の成果物では送信処理ごと空になっていました（2026-11-28時点の本番JSで確認）。GA4-BはGTMのタグで送る形に改めています。
+- 方針：Astro版の計測はGTMに集約します。gtag.js の直接読み込み、React版のGA4-B実装の移植、測定IDや計測用の環境変数の追加はしません。Astro版のコードは `window.dataLayer?.push()` でイベントを送るだけで、GTMがない環境では何もしません。
+- クロスドメイン計測：GA4-Bの「ドメインの設定」は、マッチタイプ「含む」・`oyakonojikanlabo.jp`。GTMプレビューとNetworkタブで、GA4-A・GA4-Bのページビューが各1回、他サイト用のタグが発火しないこと、メディアからShopifyへ移ってもGA4-BのクライアントID（cid）とセッションID（sid）が維持されること、既存のUTMが引き継がれることを確認しました（現行React、2026-12-01）。Shopify側は、Networkタブで `page_view`・`view_item`・`add_to_cart`（商品ID・価格・通貨・ページURL）が二重に送られないことを確認済みです。
+- UTMと `line_id`：既存の引き継ぎ処理（`src/utils/utm.ts`、Shopifyテーマのカート属性への保存）は変えません。`line_id` は個人を識別する値ではなく、LINEのカードタイプメッセージで何枚目のカードから来たかを表す値です（例：`line_id=01` は1枚目）。運用担当者が手動で付けます。計測のためにUTMや独自のクエリは付けません。
+
+Astro版のヘッダーから送るイベント（`renewal/src/client/site.ts`）：
+
+| イベント           | 送るとき                                                                                           | パラメータ                                                                           |
+| ------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `navigation_click` | ヘッダー・全画面メニューのリンクを選んだとき（キーボード、Ctrl／Command＋クリックを含む）          | `nav_item`、`nav_location`、`link_url`                                               |
+| `menu_open`        | スマートフォンのメニューボタンで全画面メニューを開いたとき                                         | `nav_location: 'sp_header'`                                                          |
+| `menu_close`       | 利用者が明示的に閉じたときだけ（メニュー内のリンク選択・戻る・画面幅の変化で閉じるときは送らない） | `nav_location: 'sp_menu'`、`close_method`（`menu_button`・`close_button`・`escape`） |
+| `contact_submit`   | お問い合わせの送信が完了したとき（既存）                                                           | `inquiry_type`                                                                       |
+
+- `nav_item`：`feature`（特集・連載）、`essays`（読み物）、`goods`（絵本と暮らしの道具）、`event`（イベント）、`about`（この場所について）、`online_shop`（オンラインショップ）、`search`（検索）、`logo`（ロゴ）。表示名ではなく、`renewal/src/config/site.ts` の `navId` とヘッダーの `data-nav-item` の固定値です。
+- `nav_location`：`pc_header`（PCのヘッダー全体）、`sp_header`（スマートフォンのヘッダーバーの検索・ロゴ）、`sp_menu`（全画面メニュー内）。
+- `link_url`：`origin + pathname + hash`。クエリ（UTM処理が外部リンクに付ける `utm_*`・`line_id` など）は除きます。
+- GTMは前のイベントの値を持ち越すため、ヘッダーのイベントでは使わないパラメータ（`nav_item`・`link_url`・`close_method`）も毎回 `undefined` で上書きします。
+- 確認：`renewal/scripts/verify-browser.mjs` が、テスト用の `dataLayer` を注入して送信内容・回数を確かめます（実際のGA4・Shopifyへは通信しません）。
+
+未検証の事項：
+
+- GTMのバージョン12公開後の、通常アクセスでの通信
+- Astro版の公開後の、メディアとShopifyの横断計測（cid・sidの維持）
+- Astro版での、ブラウザの履歴変更による余分なページビューの有無（GA4-BのGoogleタグで有効。トップ内の `/#goods` へのリンク、下層ページから来たときの `history.replaceState`（`/#goods`）、戻る・進むで、`page_view` が増えないこと）
+- GA4-Aのページビュー：トリガーは通常のページビューで、Astro版のページ読み込みでも発火する設定です（2026-12-01にGTMで確認）。Astro版の公開後に、実際に受信できているかは未確認です
+- GA4-Aのホスト名の条件は「含む」のため、`oyakonojikanlabo.jp` を含むサブドメインでも発火します。Astro版は本番ビルド以外にGTMを出力しませんが、本番ビルドをサブドメイン（確認サイトなど）で開くとGA4-Aへ送られます。現行Reactはホストを問わずGTMを出力するため、Reactの確認環境（`stg.oyakonojikanlabo.jp` など）を開いたときにGA4-Aへ送られていないかも未確認です
+- Shopifyの購入完了イベントと、サーバー側の計測
+- Shopifyから通信している用途不明の測定ID `G-13SR423KTV`（今回は対象外）
+- 旧カスタムピクセルの完全な削除（接続解除のみ）
+- 過去の重複計測（旧ピクセルとアプリの二重送信）によるデータへの影響
+- GA4-AとGA4-Bを将来1つにまとめるかは未決定です
 
 ## 1. 公開前に解決する事項
 
@@ -452,6 +498,28 @@ CMS側のプレビュー変更を準備する
 - 確認方法：`/oyako-brands/` がAstro版（h1「親子の時間研究所について」、canonical `https://oyakonojikanlabo.jp/oyako-brands/`）で200、`/oyako-brands` と `/oyako-brands/index.html` が `/oyako-brands/` へ301、`/oyako-brand/` が従来どおり表示されること。ローカルでは `serve-dist.mjs`（:4322）と開発サーバー（:4321）の `/oyako-brands/` でAstro版を確認できます。
 - 切り戻し：追加した3行を外すと、別管理の準備中ページに戻ります。
 
+### P14
+
+Astro版の計測イベントをGTMからGA4-Bへ送る
+
+- 状態：Astro版の `dataLayer` 送信は準備済み（[計測](#計測gtmga4shopify)）。GTM・GA4の設定は未対応です（利用者が管理画面で行います）。
+- 何をするか：
+  1. GTMのデータレイヤー変数（バージョン2）を5つ作ります：`nav_item`、`nav_location`、`link_url`、`close_method`、`inquiry_type`。
+  2. カスタムイベントのトリガーを2つ作ります。どちらも「一部のカスタムイベント」で Page Hostname が `oyakonojikanlabo.jp` と等しいときだけにします。
+     - ナビ：イベント名 `^(navigation_click|menu_open|menu_close)$`（正規表現）
+     - お問い合わせ：イベント名 `contact_submit`
+  3. GA4イベントのタグを2つ作ります。測定IDは `G-BEJ1X6H7WP`（GA4-B）です。
+     - ナビ：イベント名 `{{Event}}`、パラメータ `nav_item`・`nav_location`・`link_url`・`close_method` に各変数
+     - お問い合わせ：イベント名 `contact_submit`、パラメータ `inquiry_type`
+     - 値が `undefined` のパラメータはGA4へ送られない想定のため、ナビのタグは1つで済みます（`menu_open` で `nav_item` などが送られないことを手順5で確かめます）。
+  4. GA4-Bでイベントスコープのカスタムディメンションを登録します：`nav_item`、`nav_location`、`close_method`、`inquiry_type`。`link_url` は値の種類が多く、GA4の標準の「リンク URL」と名前が重なるため、標準ディメンションで見られるか確かめてから登録を判断します。
+  5. 確かめます（下の確認方法）。
+- 理由：Astro版は `dataLayer` に送るだけで、GA4へ届けるのはGTMのタグです。現在のGTMには、これらのイベントのタグがありません。
+- 確認方法：
+  - 公開前：Astro版はローカル・確認サイトではGTMを出力しないため、送信内容は `verify-browser.mjs` で確かめます。本番ビルドを `localhost` で開いても、GA4-A（ホスト名を含む）・GA4-B（ホスト名と等しい）のタグはホスト名の条件で発火しません。`oyakonojikanlabo.jp` を含むサブドメインで開くと、GA4-Aのページビューは送られます。
+  - 公開後：Tag Assistant（GTMのプレビュー）で本番を開き、各操作でナビのタグが1回だけ発火すること。Networkタブで `collect?v=2&tid=G-BEJ1X6H7WP` の `en=navigation_click`・`ep.nav_item`・`ep.nav_location`・`ep.link_url` を確認し、`menu_open` に `ep.nav_item` が付かないこと。GA4-BのDebugViewでイベントとパラメータを確認すること。あわせて、GA4-Aのページビューが届いていること、[計測](#計測gtmga4shopify) の「余分なページビュー」が起きていないことを確かめます。
+- 切り戻し：GTMで追加したタグを一時停止するか、前のバージョンを公開します。Astro版のコードは、GTMにタグがなければ何も送りません。
+
 ## 2. 公開当日に実施する作業
 
 ### D1
@@ -518,7 +586,7 @@ WordPressのプレビュー先の切り替え
 - 状態：未対応
 - 何をするか：本番のHTMLとファイルを確認します。
 - 理由：本番ビルドだけで有効になる設定（index、GTM）があるためです。
-- 確認方法：noindexが付いていないこと。`robots.txt` が現行の内容とSitemap行であること。`sitemap.xml` の件数、canonical、OGP。GTM（`GTM-WZ6QF8Z3`）が出力され、計測が届いていること。確認用の表示が出ていないこと。
+- 確認方法：noindexが付いていないこと。`robots.txt` が現行の内容とSitemap行であること。`sitemap.xml` の件数、canonical、OGP。GTM（`GTM-WZ6QF8Z3`）が出力され、計測が届いていること（GA4-Aのページビュー、GA4-Bのページビューとナビのイベント。[P14](#p14) の確認方法）。ブラウザの履歴変更で余分なページビューが出ないこと。メディアからShopifyへ移ってGA4-Bのcid・sidが維持されること。確認用の表示が出ていないこと。
 
 ### A3
 
@@ -551,4 +619,5 @@ WordPressからの自動公開
 | イベント詳細の固定予約ボタン             | スマートフォン（767px以下）の画面下部に固定し、「ほかのイベント」（なければフッター）に入ると下へ隠す。「ほかのイベント」のカードが帯に重なる問題は、カードを小さな横並びの一覧にして解消した（2026-11-17）。残る確認：iPhoneのホームバー付近（safe-area）の余白、実機でのスクロール中の隠れ方・戻り方、ブラウザーの「戻る」でのスクロール位置の復元（Chromiumでのみ確認済み）。確認サイトで実機を確認する（[P10](#p10)） | 未確認                       |
 | 親子の時間研究所の紹介ページ             | Astro版を実装済み（2026-11-17）。配信の切り替えは [P13](#p13)、原稿・写真の確認は [P7](#p7)                                                                                                                                                                                                                                                                                                                               | 実装済み（配信は未切り替え） |
 | PICOの紹介ページ                         | Astro版を実装済み（2026-11-17）。リンク先の `/culture-school`・`/contact-pico` は現行React（[P1](#p1)）。原稿・店舗情報の確認は [P7](#p7)                                                                                                                                                                                                                                                                                 | 実装済み                     |
+| GA4-AとGA4-Bの集約                       | 当面はGA4-Aへのページビューを維持し、新しい計測はGA4-Bへ送る。将来1つにまとめるかは未決定（[計測](#計測gtmga4shopify)）                                                                                                                                                                                                                                                                                                   | 未確認                       |
 | 公開状態の通知                           | dispatchやActionsの失敗を、WordPressの管理画面に表示する                                                                                                                                                                                                                                                                                                                                                                  | 未対応                       |
