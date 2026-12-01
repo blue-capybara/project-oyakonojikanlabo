@@ -128,7 +128,10 @@ const initHeader = () => {
     setOpen(false);
     const toSection =
       link.origin === location.origin && link.pathname === '/' && link.hash.length > 1;
-    if (!toSection || REDUCED_MOTION.matches) return;
+    // 修飾キー付き（新しいタブ・ウィンドウ、ダウンロードなど）や主ボタン以外のクリックは、ブラウザー標準のリンク操作に任せます
+    const modified =
+      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0;
+    if (!toSection || modified || REDUCED_MOTION.matches) return;
     if (location.pathname === '/') {
       document.documentElement.style.scrollBehavior = 'smooth';
       startAutoScroll();

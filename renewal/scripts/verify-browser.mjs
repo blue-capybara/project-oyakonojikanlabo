@@ -785,6 +785,30 @@ const main = async () => {
       record('計測 ローカルのビルドから Google（GTM・GA4）への通信がない', googleRequests.length === 0, googleRequests.slice(0, 3).join(' '));
     }
 
+    // 0c. 修飾キー付きのクリック（新しいタブ・ウィンドウ）は、GOODS欄への独自のスクロールにせずブラウザー標準に任せる
+    for (const [vp, viewport] of [['pc', VIEWPORTS.pc], ['sp', VIEWPORTS.sp]]) {
+      const ctx = await browser.newContext({ viewport, hasTouch: vp === 'sp' });
+      const page = await ctx.newPage();
+      for (const [from, modifier] of [[PAGES.article, 'ControlOrMeta'], [PAGES.article, 'Shift'], [PAGES.top, 'ControlOrMeta']]) {
+        await page.goto(`${DIST}${from}`, { waitUntil: 'networkidle' });
+        if (vp === 'sp') {
+          await page.locator('.site-menu-button').click();
+          await page.waitForTimeout(350);
+        }
+        const [opened] = await Promise.all([ctx.waitForEvent('page'), page.locator('#site-nav a[data-nav-item="goods"]').click({ modifiers: [modifier] })]);
+        await opened.waitForLoadState();
+        await page.waitForTimeout(600);
+        const original = await page.evaluate(() => ({ url: location.pathname + location.hash, y: Math.round(scrollY), behavior: document.documentElement.style.scrollBehavior }));
+        record(
+          `${vp} ${from} から「絵本と暮らしの道具」を ${modifier}＋クリック：新しいタブ・ウィンドウで /#goods を開き、元のページは動かない`,
+          opened.url() === `${DIST}/#goods` && original.url === from && original.y === 0 && original.behavior === '',
+          JSON.stringify({ opened: opened.url(), original }),
+        );
+        await opened.close();
+      }
+      await ctx.close();
+    }
+
     const context = await browser.newContext({ viewport: VIEWPORTS.pc });
     const page = await context.newPage();
 
