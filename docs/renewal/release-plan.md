@@ -22,9 +22,9 @@
 - [x] [P5](#p5) URLライフサイクルAPIの認証を通した本番ビルドと検査を完了する（2026-12-02、GitHub Actionsの `verify_only` で完了）
 - [ ] [P6](#p6) Shopify関連記事の同期を、Astro版の記事HTMLに対応させるか、無効のままにするかを決める（現在は無効。Astro版のHTMLには未対応）
 - [ ] [P7](#p7) 本番に出す仮の文言と未確定の表記を確定する（未確認）
-- [ ] [P8](#p8) 切り替え前のバックアップと切り戻しの手順を用意し、リハーサルする（手順案を作成（2026-12-02）。確認サイトでのリハーサルは未実施）
+- [ ] [P8](#p8) 切り替え前のバックアップと切り戻しの手順を用意し、リハーサルする（手順を確定し、確認サイトでリハーサル済み（2026-12-02）。Gitのタグ付けは未対応）
 - [ ] [P9](#p9) CMS側のプレビュー変更を準備する（準備済み。CMSには未適用）
-- [ ] [P10](#p10) 確認サイトで受け入れテストを行う（未対応。確認サイトの成果物と配置手順は準備済み。サブドメインの反映待ちで未配置）
+- [ ] [P10](#p10) 確認サイトで受け入れテストを行う（実環境での移行・切り戻しのリハーサルは完了（2026-12-02）。受け入れテストのチェックリストは未対応）
 - [ ] [P11](#p11) 現行サイトの保守修正を最後まで取り込む（継続中）
 - [ ] [P12](#p12) イベントの開催状態が、ビルド後の時間経過で古くならないようにする（一部対応。定期ビルドは未決定）
 - [ ] [P13](#p13) `/oyako-brands/` をAstro版に切り替える（Astro版は実装済み。本番は別管理の準備中ページのまま）
@@ -140,7 +140,7 @@
 
 ### Xserver上でしか確認できないこと
 
-ローカルでは、`serve-dist.mjs` とローカルのApacheで確かめました。次の点はXserver上で確認します。
+ローカルでは、`serve-dist.mjs` とローカルのApacheで確かめました。次の点はXserver上で確認します。2026-12-02の移行リハーサル（[P10](#p10)）で、本番用の `.htaccess` について、ドキュメントルート・認証の維持・前段を通ったヘッダー・HTTPSを確認しました。
 
 - `%{DOCUMENT_ROOT}` がサブドメインのドキュメントルートを指すこと。一覧・連載・記事のルールはこの値でファイルの有無を調べます。違う場合は、`/<記事slug>`・`/series/<slug>`・`/archive/page/2` などが404になります。
 - パネルで設定したBasic認証が、`.htaccess` の追記後も全URL（`/_astro/`・`/robots.txt`・404を含む）で効くこと。
@@ -528,29 +528,36 @@ Shopify関連記事の同期を、Astro版の記事HTMLに対応させるか、�
 
 切り替え前のバックアップと切り戻しの手順を用意し、リハーサルする
 
-- 状態：手順案を作成（2026-12-02。下記）。確認サイトでのリハーサルは未実施
-- 手順案（パスは `P=/home/ishioroshiya/oyakonojikanlabo.jp/public_html`、接続は `ssh IshioroshiyaX`）：
-  1. バックアップ（[D2](#d2)、切り替えの直前。自動公開を止めた後に行います）
-     - 対象：管理ディレクトリのうち既存の `assets`・`fonts`・`icons`・`images`・`post-pages`・`series-pages`、`post-cache`・`series-cache`、ルート直下のファイルすべて（`.htaccess`・`index.html`・`410.html`・`robots.txt`・`sitemap.xml`・`series-index.json` などを含む）。合計約62MBです。
-     - サーバー内：`cd $P && { find . -maxdepth 1 -type f -print0; printf '%s\0' assets fonts icons images post-pages series-pages post-cache series-cache; } | tar czf ../.ojl-release-backup-<日時>.tgz --null -T -`（ルート直下に空白を含むファイル名があるため、区切りをNULにします）。公開領域（`public_html`）の外に置きます（過去の作業の `.ojl-*` と同じ場所）。
-     - 手元：同じ対象を `rsync -a` で `/Volumes/M.2SSD1T/Backups/oyakonojikanlabo/release-<日時>/` に取得します。
-     - 確かめること：アーカイブの一覧（`tar tzf`）の件数と、サーバーのファイル数が一致すること。日時・保存先・件数を記録します。
-  2. 切り戻し（表示やステータスに重大な問題が出たとき）
-     1. GitHubの変数 `PRODUCTION_DEPLOY_ENABLED` を `false` にします。WordPressの更新で、Astro版が再び配置されるのを止めます。
-     2. バックアップを `public_html` の外に展開し、`post-pages`・`series-pages` を `rsync -a --delete` で戻します。Astro版だけにある7つの固定ページのHTMLを残すと、React版の `.htaccess` の記事ルールがそのHTMLを返すためです。
-     3. ルート直下のファイル（`.htaccess`・`index.html` を除く）を上書きで戻し、次に `.htaccess`、最後に `index.html` を戻します。
-     4. `preview/` を `public_html` の外へ移します。React版の `.htaccess` は既存のディレクトリをそのまま配信するため、残すと `/preview` がReact版ではなくAstro版のプレビューになります。そのほかのAstro版のファイル（`_astro`・`list-pages`・`tag-pages`・`event-pages`・`react-app.html`・`404.html`）は、React版から参照されないため残してかまいません。
-     5. [D4](#d4) でCMSのプレビュー先を切り替えていた場合は、元に戻します。
-     6. 確認：`/`・記事・`/series/<slug>`・`/culture-school`・`/preview`・410のURLが、切り替え前と同じステータス・表示に戻ること。
-     7. Git：mainのマージコミットをrevertしてpushします（`PRODUCTION_DEPLOY_ENABLED` が `false` のため配置されません）。`true` に戻し、mainで手動実行してReact版を最新のWordPressデータで再配置します。
-- 何をするか：次の4点を用意し、決めます。
-  - 切り替え直前に、本番サーバーの管理ディレクトリ・ルート直下のファイル・`.htaccess` を保存する手順を作ります。
-  - 戻す手順も作ります。保存したものをそのまま配置するだけで、再ビルドはしません。
-  - 戻している間の自動公開の扱いを決めます。たとえば `PRODUCTION_DEPLOY_ENABLED` を一時的に `false` にして、WordPressの更新でリニューアル後の成果物が再び配置されるのを防ぎます。
-  - リニューアルの基点とマージの前後にタグを付け、旧コードをGitに残します。
-- 理由：revertして再ビルドするだけでは、WordPressの内容が変わっていた場合に元の状態へ戻せません。また、公開後に増えるディレクトリ（`_astro`・`list-pages` など）は、旧コードのデプロイでは消えません。
-- 補足（2026-12-02）：Astro版の配置では `post-cache/`・`series-cache/` を消さないため、React版の再配置で切り戻した直後もReact版の記事JSONがそろっています。Astro版で増えたディレクトリと `react-app.html`・`404.html`・`410.html` は残りますが、React版の `.htaccess` からは参照されません。
-- 確認方法：確認サイトで保存・切り替え・切り戻しを一通り行い、切り戻し後に現行の表示とURLのステータスが戻ることを確認します。
+- 状態：手順を確定（2026-12-02、確認サイトで切り替えと切り戻しをリハーサル済み。結果は [P10](#p10)）。タグ付けは未対応
+- 記号：`P=/home/ishioroshiya/oyakonojikanlabo.jp/public_html`（本番）、`W=/home/ishioroshiya/oyakonojikanlabo.jp/.ojl-release-<日時>`（作業フォルダ。`public_html` の外に `mkdir -m 700` で作る）。接続は `ssh IshioroshiyaX`。サーバーでの操作は、最初に `[ "$(cd "$P" && pwd -P)" = /home/ishioroshiya/oyakonojikanlabo.jp/public_html ]` と `grep -qx oyakonojikanlabo.jp "$P/.ojl-deploy-root"` で配置先を確かめてから行います。
+
+1. バックアップ（[D2](#d2)。自動公開を止め、実行中・待機中の実行がないことを確かめた後）
+   - 対象：`assets`・`fonts`・`icons`・`images`・`post-pages`・`series-pages`・`post-cache`・`series-cache` と、ルート直下のファイルすべて（`.htaccess`・`index.html`・`410.html`・`robots.txt`・`sitemap.xml`・`series-index.json` などを含む）。約62MB。`lp`・`oyako-brands`・サブドメイン・独立したディレクトリは対象外です（配置でも切り戻しでも触れないため）。
+   - 保存：`cd "$P"` で次を実行します（ルート直下に空白を含むファイル名があるため、区切りはNUL）。
+     - `L() { find . -maxdepth 1 -type f -print0; printf '%s\0' assets fonts icons images post-pages series-pages post-cache series-cache; }`
+     - `L | tar czf "$W/backup.tgz" --null -T -`
+     - `L | xargs -0 -I{} find {} -type f -print0 | sort -z | xargs -0 md5sum > "$W/backup.md5"`
+   - 完全性の確認：`mkdir "$W/verify" && tar xzf "$W/backup.tgz" -C "$W/verify" && (cd "$W/verify" && md5sum -c --quiet "$W/backup.md5")` が何も出さずに終わること、`tar tzf "$W/backup.tgz" | grep -vc '/$'` と `wc -l < "$W/backup.md5"` が同じ件数であること。確認後に `$W/verify` を消します。
+   - 手元にも保存：`rsync -a IshioroshiyaX:oyakonojikanlabo.jp/.ojl-release-<日時>/ /Volumes/M.2SSD1T/Backups/oyakonojikanlabo/release-<日時>/`。日時・保存先・件数を記録します。
+   - 同じ機会に、誰でも読める旧 `.htaccess` のバックアップを公開領域の外へ移します：`mv "$P/(2025.12.16 19.53).htaccess" "$W/"`（上のバックアップにも含まれます）。
+2. 配置（[D3](#d3)）：ワークフローが「追加・更新 → ルート直下 → `.htaccess` → `index.html` → 管理ディレクトリ内の削除」の順で行います（[自動公開の仕組み](#自動公開の仕組み2026-12-02確定)）。リハーサルでは17秒で終わり、その間も認証は保たれました。
+3. 配置が途中で失敗したとき
+   - どの段階で止まっても、下の4（切り戻し）をそのまま実行すれば切り替え前に戻ります（手順は何度実行しても同じ結果になります）。1の段階でも `post-pages` は上書きが始まっているため、React版の `.htaccess` のままAstro版の記事HTMLが返る混在の状態になりえます。表示が切り替わっていなくても、確認せずに放置しません。
+   - 原因が一時的な通信の失敗で、ログで原因を特定できた場合に限り、切り戻さずにmainの手動実行で配置をやり直してもかまいません（同期は差分のため、やり直しで完了します）。
+4. 切り戻し（リハーサルではファイルの操作が1秒程度。`cd "$W" && mkdir rollback && tar xzf backup.tgz -C rollback && cd rollback` の後に実行）
+   1. 自動公開を止めます（`PRODUCTION_DEPLOY_ENABLED=false`、実行中・待機中の確認は [D3](#d3)）。
+   2. 記事・連載のHTMLを削除付きで戻します：`rsync -a --delete post-pages/ "$P/post-pages/"`、`rsync -a --delete series-pages/ "$P/series-pages/"`。Astro版だけの固定ページ（`about` など7件）を残すと、React版の `.htaccess` がそれを返すためです。
+   3. React版のアセット類を上書きで戻します（削除はしない）：`for d in assets fonts icons images; do rsync -a "$d/" "$P/$d/"; done`
+   4. ルート直下のファイル（`.htaccess`・`index.html` 以外）→ `.htaccess` → `index.html` の順に戻します。
+      - `find . -maxdepth 1 -type f ! -name .htaccess ! -name index.html -print0 | rsync -a --from0 --files-from=- . "$P/"`
+      - `cp -p .htaccess "$P/.htaccess.tmp" && mv "$P/.htaccess.tmp" "$P/.htaccess"`（`index.html` も同じ方法で置き換える）
+   5. Astro版だけのファイルを、削除せずに作業フォルダへ移します。先に `preview` を移します（必須）。残すと、React版の `/preview` がAstro版のプレビューを表示します（リハーサルで確認）。続けて、名前を明示して移します（ワイルドカードは使いません）：`mkdir "$W/astro-quarantine" && cd "$P" && for f in preview _astro event-pages list-pages tag-pages react-app.html 404.html favicon.webp logo-color.webp logo-house.webp logo-mono.webp logo-text.webp; do [ -e "$f" ] && mv -t "$W/astro-quarantine/" "$f"; done`。`lp`・`oyako-brands`・`post-cache`・`series-cache`・サブドメイン・独立したディレクトリは、この一覧にないため動きません。
+   6. 確認：`cd "$P" && md5sum -c --quiet "$W/backup.md5"` が何も出さずに終わること（リハーサルでは580ファイルが一致）。HTTPでは、`/`・記事・日本語の記事・`/series/<slug>`・`/culture-school`・`/preview`・`/about`（React版）・410の例・404の例が切り替え前と同じであること。
+   7. [D4](#d4) でCMSのプレビュー先を切り替えていた場合は、元に戻します。
+   8. React版の自動公開へ戻します：mainのマージコミットをrevertしてpushします（変数が `false` のため配置されません）。mainがReact版に戻ったことを確かめてから変数を `true` にし、すぐにmainで手動実行します（`dry_run`・`verify_only` なし）。React版のスクリプトが最新のWordPressデータで再配置し、`post-cache` なども同期します。
+
+- 未対応：リニューアルの基点とマージの前後にGitのタグを付け、旧コードを残すこと。
+- 理由：revertして再ビルドするだけでは、Astro版だけのファイル（特に `preview`）が残り、React版の表示が変わるためです。また、再ビルドを待たずに数秒で戻せるようにするためです。
 
 ### P9
 
@@ -565,19 +572,33 @@ CMS側のプレビュー変更を準備する
 
 確認サイトで受け入れテストを行う
 
-- 状態：未対応（確認サイトの成果物と配置手順は準備済み。[確認サイトへの配置](#確認サイトへの配置)）
-- 2026-12-02時点の確認サイト：ドキュメントルートは本番の `public_html/renewal-review.oyakonojikanlabo.jp/` で、2026-12-01に確認用ビルドが置かれています。認証なしでは `401` です（`.htaccess` にパネルの認証の行と `OJL REVIEW` ブロックがあります）。
+- 状態：実環境での移行リハーサルは完了（2026-12-02）。下のチェックリスト（受け入れテスト）は未対応
+- 確認サイト：ドキュメントルートは本番の `public_html/renewal-review.oyakonojikanlabo.jp/` です。認証なしでは `401` です（`.htaccess` にパネルの認証の行と `OJL REVIEW` ブロックがあります）。
 
-本番と同じ配信（実環境）の確かめ方（案。確認サイトへの書き込みを伴うため、実施前に承認を得ます）：
+実環境での移行リハーサル（2026-12-02。作業フォルダは `/home/ishioroshiya/oyakonojikanlabo.jp/.ojl-rehearsal-20261202T144553Z`）：
 
-1. 確認サイトの現状（`.htaccess` を含む）を `public_html` の外へ保存します。
-2. 確認サイトを「切り替え前の本番」と同じ状態にします。[P8](#p8) のバックアップ（React版のファイル）を置き、`.htaccess` は「パネルの認証の行」＋本番の `OJL FRONTEND` ブロックにします。デプロイ先のマーカー（`.ojl-deploy-root`）と空の `lp/` も置きます（`deploy-production.mjs` の事前確認に必要です）。
-3. `DEPLOY_PATH` を確認サイトのドキュメントルートにして `deploy-production.mjs` を `dry_run` で実行し、本番の `dry_run`（[P3](#p3)）と同じ計画になることを確かめます。そのあと本同期します。`.htaccess` はブロック外の行を残すため、認証の行は消えません。ただし、ブロックがない `.htaccess` に対しては `SetEnvIf` 以外を残さないため、必ず2の形にしてから実行します。各段階で、認証なしの `401` を確かめます。
-4. `smoke-release.mjs` を確認サイトに向けて実行し、Xserver上でしか確認できないこと（[一覧](#xserver上でしか確認できないこと)）を確かめます。前段のキャッシュを通った `Cache-Control`、`ErrorDocument` の404・410の本文、`%{DOCUMENT_ROOT}` での記事・一覧・連載の配信、URLライフサイクルの301・410、`react-app.html` のページです。Basic認証が必要なため、`smoke-release.mjs` に認証ヘッダーを渡す方法を足す必要があります（未対応）。
-5. [P8](#p8) の切り戻しを同じ確認サイトで行い、React版の表示とステータスに戻ることを確かめます。終わったら1の状態に戻します。
+1. 確認サイトの現状を保存しました（446ファイル。`tar`・一覧・`md5`。手元にも保存）。
+2. 確認サイトを切り替え前の本番と同じ状態にしました。本番のReact版のファイルを読み取りだけで写し、`.htaccess` は「パネルの認証の行」＋本番の `OJL FRONTEND` ブロックにしました。`deploy-production.mjs` の事前確認のためにマーカーを置き、保護対象の見本（`lp/`・`oyako-brands/`・独立したディレクトリの代わりの `independent-fixture/`）も置きました。HTTPの応答は本番と同じでした（SPAのルート、事前描画の記事、410、404）。
+3. [P8](#p8) のバックアップ手順を試しました：580ファイル・41MB・3秒、展開してmd5がすべて一致。
+4. 配置先を確認サイトに固定したラッパーから `deploy-production.mjs` を実行しました（手元のrsync。`ssh IshioroshiyaX` と同じ接続）。
+   - `dry_run`：新規210・内容更新206・時刻だけの更新169・削除0。本番の `dry_run`（[P3](#p3)）と同じでした。前後で確認サイトのファイルは変わりませんでした。
+   - 本同期：17秒で成功。`.htaccess` は認証の行がブロックの外に残り、`OJL FRONTEND` ブロックだけがAstro版に置き換わりました。
+5. Xserver上の応答（Basic認証付き。転送はたどらない）：
+   - `smoke-release.mjs` の23件がすべて期待どおり。トップ、ASCII・日本語の記事、連載、一覧、イベント、タグ一覧の2ページ目、`_astro`（`immutable`）、`/preview/`（`no-store`・`X-Robots-Tag: noindex, nofollow`）、`/culture-school`、`/privacy` の301、404・410の本文、実データのURLライフサイクル（変換した301・日本語の301・一覧の410・日本語の410・完全一致の410）を含みます。
+   - `%{DOCUMENT_ROOT}`：本番にはない `post-pages/about.html`・`tag-pages`・`event-pages` のページが200になりました。サブドメインのドキュメントルートを指しています。本番の `public_html` では、現行の `.htaccess` が同じ方法で記事を配信しているため、確認済みです。
+   - React版のルート（`/monzukuri-bu/arai`・`/school-detail/<id>`・`/admin/reservations`・`/event/<slug>/reserve`）は `react-app.html` で200。Reactのアセットは `immutable` で配信されました。`/mypage` は302、`/存在しない日本語ページ`・`/archive/page/999`・`/series` は404（Astro版の画面）でした。
+   - 保護対象の見本（`/lp/`・`/oyako-brands/`・`/independent-fixture/`）は、置いたファイルのまま配信されました。
+   - 前段の `nginx` を通っても `Cache-Control`・`X-Robots-Tag`・`Referrer-Policy` が付きました。本番でも認証なしで、Apacheの `Cache-Control` がそのまま返ることを確かめました（現行の記事ページ）。
+   - ドメインの違い：301・302の `Location` は確認サイトのホストになりました（本番へは移動しません）。canonicalは本番のURL（`https://oyakonojikanlabo.jp/<slug>`）のままで、本番でも同じ値になります。
+   - 計測：応答の確認はHTTPだけで行い、JavaScriptを実行していないため、GTM・GA4への送信はありません。ブラウザーで確認する場合は、GTM・GA4への通信を遮断します。
+6. [P8](#p8) の切り戻しを試しました。
+   - `.htaccess` と `index.html` を戻した時点では、`/preview` がAstro版のプレビューを表示しました。`preview` を移した後はReact版に戻りました。
+   - Astro版だけのファイルを移した後、ファイル一覧はReact版の状態と一致し、内容もバックアップとmd5で一致しました（580ファイル）。保護対象の見本は変わりませんでした。
+7. 確認サイトを作業前の状態に戻しました。446ファイルの内容がmd5で一致し、一覧（パス・種類・サイズ・権限）も一致しました。`.htaccess` の更新時刻だけは、`tar` が秒未満を保存しないため秒未満が異なります。
 
-- 注意：本番ビルドにはGTMが入っています。確認サイトで本番ビルドを表示すると、GA4にホスト名 `renewal-review.oyakonojikanlabo.jp` の計測が送られます。計測を許容するか、レポートでホスト名を除外するかを、実施前に決めます（未決定）。
-- 確認サイトのホスト名で配信するため、301の `Location` は確認サイトのURLになります。`smoke-release.mjs` は相対のURLとして比べるため、そのまま使えます。
+- 認証：作業中ずっと、認証なしの要求を続けました（896件。トップ、アセット、`/lp/`、`react-app.html`、存在しないURLなど）。すべて `401` でした。
+- 本番：作業の前後で、本番のルート直下・管理ディレクトリ・保護対象の一覧（パス・サイズ・更新時刻）のハッシュが一致しました。
+- 確認サイトとの違い：確認サイトの `.htaccess` の親として、本番の `public_html/.htaccess` も読まれます（`RewriteRule` は確認サイト側が優先されます）。本番の `public_html` の上には `.htaccess` がないため、本番では親の影響がありません。
 
 - [ ] PC・タブレット（1024px前後）・スマートフォンで、トップ・記事・連載・一覧・`/concept`・`/about` の表示とナビの開閉を確認する
 - [ ] 代表記事を確認する：通常記事、Shopify商品カード、customCss、アコーディオン・手順、FAQ、キャンペーン・コピーボタン、連載ナビ、iframe
@@ -671,10 +692,10 @@ Astro版の計測イベントをGTMからGA4-Bへ送る
 
 本番のバックアップ
 
-- 状態：手順案あり（[P8](#p8)）。リハーサルは未実施
-- 何をするか：[P8](#p8) の手順で、本番の管理ディレクトリ・`post-cache`・`series-cache`・ルート直下のファイル（`.htaccess` を含む）を保存し、保存先と日時を記録します。自動公開を止めた後（[D3](#d3) の2）に取ります。取った後に配置が起きて、内容がずれるのを防ぐためです。
-- 理由：問題が出たときに、再ビルドせずに戻すためです。
-- 確認方法：保存したファイルの一覧と容量を、本番サーバーの内容と照合します。
+- 状態：手順を確定（[P8](#p8) の1。確認サイトでリハーサル済み）
+- 何をするか：[P8](#p8) の1の手順で、`public_html` の外の作業フォルダに `backup.tgz` と `backup.md5` を作り、手元にも保存します。旧 `.htaccess` のバックアップファイル（`(2025.12.16 19.53).htaccess`）も、このとき作業フォルダへ移します。自動公開を止めて実行中・待機中の実行がないことを確かめた後（[D3](#d3) の2・3）に取ります。取った後に配置が起きて、内容がずれるのを防ぐためです。
+- 理由：問題が出たときに、再ビルドせずに数秒で戻すためです。
+- 確認方法：展開したファイルが `backup.md5` とすべて一致し、アーカイブの件数と `backup.md5` の行数が同じであること。保存先・日時・件数を記録します。
 
 ### D3
 
@@ -683,11 +704,18 @@ Astro版の計測イベントをGTMからGA4-Bへ送る
 - 状態：未対応
 - 何をするか（2026-12-02決定：マージ前に自動公開を止める）：
   1. 直前にブランチで `dry_run` を実行し、同期計画を [P3](#p3) の結果と比べます。
-  2. GitHubの変数 `PRODUCTION_DEPLOY_ENABLED` を `false` にします。mainへのpushとWordPressの通知（`repository_dispatch`）では、ジョブが実行されずにスキップされます。待ち行列には入らないため、停止中の更新はあとで自動配置されません。
-  3. [D2](#d2) のバックアップを取ります。
-  4. mainへマージします（配置は起きません）。mainを選んで `dry_run` を手動実行し、1と同じ同期計画であることを確かめます（`dry_run` は変数が `false` でも動きます）。
-  5. `PRODUCTION_DEPLOY_ENABLED` を `true` に戻し、すぐにmainを選んで手動実行します（`dry_run`・`verify_only` はなし）。実行時点のWordPressの全データからビルドするため、停止中の記事の更新もこの1回で反映されます。
-  6. 停止中のWordPressの更新が反映されたかは、停止の開始時刻以降に更新した記事を1件開いて確かめます。
+  2. GitHubの変数 `PRODUCTION_DEPLOY_ENABLED` を `false` にします。以後のmainへのpushとWordPressの通知（`repository_dispatch`）では、ジョブが実行されずにスキップされます。待ち行列には入らないため、停止中の更新はあとで自動配置されません。
+  3. 実行中・待機中の実行がないことを確かめます：`gh run list -R blue-capybara/project-oyakonojikanlabo -w production-deploy.yml -L 10 --json databaseId,status,event,createdAt --jq '.[] | select(.status != "completed")'` が何も出さないこと。変数を変える前に始まった実行や、`concurrency` で待っている実行は止まらないため、あれば終わるまで待ちます（WordPressの通知による実行なら `gh run cancel <id>` で取り消してもかまいません。その更新は5で反映されます）。
+  4. [D2](#d2) のバックアップを取ります。
+  5. mainへマージします（配置は起きません）。mainを選んで `dry_run` を手動実行し、1と同じ同期計画であることを確かめます（`dry_run` は変数が `false` でも動きます）。
+  6. `PRODUCTION_DEPLOY_ENABLED` を `true` に戻し、すぐにmainを選んで手動実行します（`dry_run`・`verify_only` はなし）。実行時点のWordPressの全データからビルドするため、停止中の記事の更新もこの1回で反映されます。
+  7. 停止中のWordPressの更新が反映されたかは、停止の開始時刻以降に更新した記事を1件開いて確かめます。
+  8. 公開後の手動確認（「公開結果を確認」のステップとは別に、ブラウザーまたは `curl` で行う）：
+     - 表示：トップ、記事（ASCII・日本語）、連載、`/archive`、`/event`、`/culture-school`（React版）、`/preview/` の応答ヘッダー（`no-store`・`noindex`）、404・410の画面、`/privacy` の301。
+     - 別管理と独立したディレクトリが変わっていないこと：`/lp/<既存のLP>/`、`/oyako-brands/`、`/zukan/` などの独立したディレクトリ、`shop`・`cms` などのサブドメインのトップ。
+     - `sitemap.xml`・`robots.txt` が本番用（`noindex` やすべて拒否になっていない）であること。
+     - 問題があれば [P8](#p8) の4で切り戻します。
+- 公開前の手動確認（1〜5の間）：`dry_run` の件数が [P3](#p3) と大きく違わないこと（違いは記事・イベントの増減で説明できること）、削除がないこと、`lp`・`oyako-brands`・`post-cache` が同期計画に出ないこと、バックアップの完全性の確認が終わっていること。
 - 自動公開を再開するとき（切り戻しなどで止めた場合を含む）：変数を `true` に戻したあと、必ずmainで手動実行を1回行います。変数を戻すだけでは、次のWordPressの更新まで配置されません。
 - 理由：本番の配置はこのワークフローだけで行うためです。
 - 確認方法：ワークフローの各ステップが成功し、「公開結果を確認」（[P4](#p4) で置き換えたもの）が通ること。
@@ -697,10 +725,15 @@ Astro版の計測イベントをGTMからGA4-Bへ送る
 
 WordPressのプレビュー先の切り替え
 
-- 状態：準備済み（手順は [cms-preview-changes.md の変更3](cms-preview-changes.md#3-プレビューurlを切り替える公開日に実施)）
-- 何をするか：`PREVIEW_FRONTEND_URL` を `https://oyakonojikanlabo.jp/preview/` にします。
+- 状態：手順を確定（2026-12-02。CMSは変更していません。手順の詳細は [cms-preview-changes.md の変更3](cms-preview-changes.md#3-プレビューurlを切り替える公開日に実施)）
+- 現状（2026-12-02に読み取りで確認）：CMSの `wp-config.php` には `PREVIEW_FRONTEND_URL` の定義がありません。そのため、`wp-content/mu-plugins/preview-endpoint.php` などの既定値 `https://stg.oyakonojikanlabo.jp/preview` が使われ、WordPressの「プレビュー」はステージングのReact版を開いています（本番の `/preview` ではありません）。
+- 切り替え（[D3](#d3) の後、Astro版の `/preview/` が本番で200になってから）：
+  1. CMSの `wp-config.php` を `public_html` の外の作業フォルダへ写して保存します（機密情報を含むため、手元やGitには置きません）。
+  2. `wp-config.php`（`public_html/cms.oyakonojikanlabo.jp/wp-config.php`）の `/* 編集が必要なのはここまでです` の行（2026-12-02時点で89行目）より前に、`define('PREVIEW_FRONTEND_URL', 'https://oyakonojikanlabo.jp/preview/');` を1行足します。
+  3. PHPの構文を確かめます（`php -l`。過去の作業と同じく、サーバーの `/opt/php-8.4.27/bin/php` を使います）。
+- 戻し方：足した1行を消します（保存した `wp-config.php` と比べて差がないこと）。既定値のステージングに戻ります。[P8](#p8) の切り戻しでは、ファイルを戻す前に行います。
 - 理由：公開後は新しいデザインでプレビューするためです。公開前に切り替えると、現行のプレビューが使えなくなります。
-- 確認方法：WordPressの「プレビュー」から、新しいデザインのプレビューが開くこと。
+- 確認方法：WordPressの「プレビュー」から、`https://oyakonojikanlabo.jp/preview/?…` の新しいデザインのプレビューが開くこと。戻した後は、ステージングのプレビューが開くこと。
 
 ### D5
 

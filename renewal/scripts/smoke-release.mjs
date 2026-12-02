@@ -5,6 +5,8 @@
  *   - 配置の前：CIのローカルApacheで dist/release を配信し、実際のURLライフサイクル（301・410）を含む .htaccess が動くこと
  *   - 配置の後：本番（https://oyakonojikanlabo.jp）で、同じ成果物が公開されていること
  * 確かめるURLは、成果物のファイルと .htaccess のURLライフサイクルのブロックから選びます（RELEASE_DIR、既定 dist/release）。
+ * Basic認証のある確認サイトでは、SMOKE_BASIC_AUTH に「ユーザー:パスワード」を渡します（値はログに出しません）。
+ * 転送先へは移動しません（redirect: manual）。301の Location は、要求したホストからの相対で比べます。
  */
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -68,6 +70,7 @@ const buildChecks = async (releaseDir) => {
     ...(pagedTag ? [{ path: `/tag/${pagedTag}/page/2`, status: 200 }] : []),
     { path: asset, status: 200, header: 'cache-control', includes: 'immutable' },
     { path: '/preview/', status: 200, header: 'cache-control', includes: 'no-store' },
+    { path: '/preview/', status: 200, header: 'x-robots-tag', includes: 'noindex' },
     { path: '/culture-school', status: 200, body: 'id="root"' },
     { path: '/privacy', status: 301, location: '/privacy-policy' },
     { path: `/ojl-smoke-not-found-${Date.now()}`, status: 404, body: 'ページが見つかりません' },
@@ -78,13 +81,15 @@ const buildChecks = async (releaseDir) => {
 };
 
 const run = async (baseUrl, checks) => {
+  const auth = process.env.SMOKE_BASIC_AUTH;
+  const headers = auth ? { authorization: `Basic ${Buffer.from(auth).toString('base64')}` } : {};
   let failed = 0;
   for (const check of checks) {
     const url = new URL(encodeURI(check.path), baseUrl);
     const problems = [];
     let response;
     try {
-      response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(30_000) });
+      response = await fetch(url, { headers, redirect: 'manual', signal: AbortSignal.timeout(30_000) });
     } catch (error) {
       problems.push(error.message);
     }
