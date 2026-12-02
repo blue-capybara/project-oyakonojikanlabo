@@ -262,7 +262,8 @@ describe('模擬配置先への同期', { skip: !rsyncAvailable && 'rsync があ
     };
     write(
       path.join(bin, 'ssh'),
-      '#!/bin/sh\nwhile [ $# -gt 0 ]; do case "$1" in -p|-o) shift 2 ;; -*) shift ;; *) break ;; esac; done\nshift\nexec sh -c "$*"\n',
+      // GNU rsync は user@host を「-l user host」で渡すため、-l も値付きのオプションとして読み飛ばす
+      '#!/bin/sh\nwhile [ $# -gt 0 ]; do case "$1" in -p|-o|-l) shift 2 ;; -*) shift ;; *) break ;; esac; done\nshift\nexec sh -c "$*"\n',
     );
     chmodSync(path.join(bin, 'ssh'), 0o755);
     // 成果物（Astro版＋React同梱）
