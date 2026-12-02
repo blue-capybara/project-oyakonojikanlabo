@@ -10,6 +10,7 @@
     "dev": "npm run styles:wp && astro dev",
     "build": "npm run styles:wp && astro build",
     "build:review": "RENEWAL_ENV=review npm run build",
+    "assemble:prod": "node scripts/assemble-production.mjs",
     "serve:dist": "node scripts/serve-dist.mjs",
     "preview": "node scripts/serve-dist.mjs",
     "check": "astro check",

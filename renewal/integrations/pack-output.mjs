@@ -29,7 +29,7 @@ import { mkdir, readdir, rename, rmdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT_PAGES = new Set(['index.html', '404.html']);
+const ROOT_PAGES = new Set(['index.html', '404.html', '410.html']);
 
 /** 出力ファイル一覧（distからの相対パス）から、移動元→移動先の一覧を作ります。 */
 export const planMoves = (files) =>

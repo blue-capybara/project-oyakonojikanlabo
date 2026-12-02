@@ -1,0 +1,15 @@
+---
+import { TITLE_SUFFIX } from '../config/site';
+import BaseLayout from '../layouts/BaseLayout.astro';
+// .htaccess の ErrorDocument 410 /410.html で、URLライフサイクル（CMS）が410にしたURLの応答本文として使います。
+---
+
+<BaseLayout title={`このページは公開を終了しました${TITLE_SUFFIX}`} canonicalPath={null} noindex>
+  <div class="container page-heading">
+    <div class="eyebrow">GONE</div>
+    <h1>このページは公開を終了しました</h1>
+    <p>お探しのコンテンツは削除または公開終了となり、現在はご利用いただけません。</p>
+    <p>URLを直接保存されている場合は、ブックマークの更新をお願いします。</p>
+    <p><a class="button-line" href="/">トップへ戻る　→</a></p>
+  </div>
+</BaseLayout>
