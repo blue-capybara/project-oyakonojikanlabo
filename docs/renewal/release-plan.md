@@ -9,26 +9,36 @@
   - 準備済み：設定案またはコードがリポジトリにある。本番には適用していない
   - 実施済み：本番に適用し、確認した
   - 未確認：判断に必要な情報がまだない
-- 最終確認：2026-11-17（ブランチ `feat/astro-renewal-20261114`、コミット `f7c66116` の実装と照合）。配信設定（P1・P2・P5）は2026-12-02に更新。現時点で「実施済み」の項目はありません。
+- 最終確認：2026-11-17（ブランチ `feat/astro-renewal-20261114`、コミット `f7c66116` の実装と照合）。配信設定（P1・P2・P5）は2026-12-02に更新。公開前の判断（P6・P7・P9・P10・P12〜P14）は2026-12-03に反映。現時点で「実施済み」の項目はありません。
 
 ## 公開までに残っている必須事項
 
-詳細は各項目のリンク先にあります。すべてにチェックが付くまで公開しません。
+詳細は各項目のリンク先にあります。2026-12-03の判断で、公開当日・公開後に回した項目は、その旨を書いてチェックを付けています。チェックのない項目がすべて片付くまで公開しません。
 
-- [ ] [P1](#p1) 現行（React）のまま残すページの配信方法を決めて実装する（案Aに決定（2026-12-02）。配信設定と成果物の生成は準備済み。確認サイト・本番では未確認）
-- [ ] [P2](#p2) 本番 `.htaccess` の新しい内容を確定する（準備済み：`renewal/deploy/htaccess-production.conf`。ローカルのApacheで確認済み。本番未適用）
-- [ ] [P3](#p3) デプロイスクリプトの管理ディレクトリを新しい出力に合わせる（準備済み。本番への `dry_run` で削除0件・保護対象の変更なしを確認済み（2026-12-02）。本同期は未実行）
-- [ ] [P4](#p4) 本番ワークフローのビルド・検査・公開後確認をAstro版に切り替える（準備済み。GitHub Actionsで `verify_only`・`dry_run` が成功（2026-12-02）。公開後確認は未実行）
+### 公開前の残作業（2026-12-03時点）
+
+- [ ] [P13](#p13) の切り替えルールを有効にする：`renewal/deploy/htaccess-production.conf` のコメントアウト中の3行を有効にします（コードの変更1か所）。公開用PRに含めてからマージします。
+- [ ] [P13](#p13) の確認：印刷物のQRコードが指すURL（`/oyako-brands/` か、`/oyako-brands`・`/oyako-brands/index.html`・クエリ付きなどか）と、本番の `oyako-brands/` の中身（`index.html` 以外のファイルの有無）を確かめます。`/oyako-brands/` 以外のファイルを指していると、切り替え後は404になります。
+- [ ] 公開日を決め、編集者に作業時間中の更新を控えてもらうかを決めます（[D3](#d3)）。
+- [ ] お問い合わせの実送信（公開直後、[A5](#a5)）の担当者と、PICO宛てを試す場合の連絡先を決めます。
+- [ ] 公開用PR（Draft）をレビューし、Ready for review にします。PR #40（`d903604f`）の変更はすべてこのブランチに含まれているため、単独ではマージせず、公開用PRでまとめて統合します（2026-12-03確認）。
+
+### 各項目の状態
+
+- [ ] [P1](#p1) 現行（React）のまま残すページの配信方法を決めて実装する（案Aに決定（2026-12-02）。確認サイトでReact版の配信と転送を確認済み（2026-12-02）。本番での確認とお問い合わせの実送信は公開直後に行う）
+- [ ] [P2](#p2) 本番 `.htaccess` の新しい内容を確定する（準備済み：`renewal/deploy/htaccess-production.conf`。確認サイトで適用・確認済み（2026-12-02）。P13の3行の有効化が残る。本番へは公開当日に適用）
+- [ ] [P3](#p3) デプロイスクリプトの管理ディレクトリを新しい出力に合わせる（準備済み。本番への `dry_run` で削除0件・保護対象の変更なしを確認済み（2026-12-02）。本同期は公開当日）
+- [ ] [P4](#p4) 本番ワークフローのビルド・検査・公開後確認をAstro版に切り替える（準備済み。GitHub Actionsで `verify_only`・`dry_run` が成功（2026-12-02）。公開後確認は公開当日に初めて動く）
 - [x] [P5](#p5) URLライフサイクルAPIの認証を通した本番ビルドと検査を完了する（2026-12-02、GitHub Actionsの `verify_only` で完了）
-- [ ] [P6](#p6) Shopify関連記事の同期を、Astro版の記事HTMLに対応させるか、無効のままにするかを決める（現在は無効。Astro版のHTMLには未対応）
-- [ ] [P7](#p7) 本番に出す仮の文言と未確定の表記を確定する（未確認）
-- [ ] [P8](#p8) 切り替え前のバックアップと切り戻しの手順を用意し、リハーサルする（手順を確定し、確認サイトでリハーサル済み（2026-12-02）。Gitのタグ付けは未対応）
-- [ ] [P9](#p9) CMS側のプレビュー変更を準備する（準備済み。CMSには未適用）
-- [ ] [P10](#p10) 確認サイトで受け入れテストを行う（実環境での移行・切り戻しのリハーサルは完了（2026-12-02）。受け入れテストのチェックリストは未対応）
-- [ ] [P11](#p11) 現行サイトの保守修正を最後まで取り込む（継続中）
-- [ ] [P12](#p12) イベントの開催状態が、ビルド後の時間経過で古くならないようにする（一部対応。定期ビルドは未決定）
-- [ ] [P13](#p13) `/oyako-brands/` をAstro版に切り替える（Astro版は実装済み。本番は別管理の準備中ページのまま）
-- [ ] [P14](#p14) Astro版の計測イベントをGTMからGA4-Bへ送る設定を追加し、GA4-Aのページビューが続くことを確かめる（Astro版の `dataLayer` 送信は準備済み。GTM・GA4は未設定）
+- [x] [P6](#p6) Shopify関連記事の同期を、Astro版の記事HTMLに対応させるか、無効のままにするかを決める（2026-12-03決定：無効のまま）
+- [x] [P7](#p7) 本番に出す仮の文言と未確定の表記を確定する（2026-12-03：先方のデザイン承認で確定。承認済みページの文言・写真は再承認しない。使用許諾の確認が別に要りうる写真は [P7](#p7) に記録）
+- [x] [P8](#p8) 切り替え前のバックアップと切り戻しの手順を用意し、リハーサルする（手順を確定し、確認サイトでリハーサル済み（2026-12-02）。Gitのタグ付けとバックアップは公開当日（[D2](#d2)・[D3](#d3)））
+- [x] [P9](#p9) CMS側のプレビュー変更を準備する（2026-12-03決定：公開後に回す。公開時は現行のReact版プレビュー（ステージング）を維持する）
+- [x] [P10](#p10) 確認サイトで受け入れテストを行う（2026-12-03決定：過去の表示検証・HTTP検証の結果を使い、網羅的な再検証はしない。残りは公開直後の確認と公開後の項目へ移した）
+- [ ] [P11](#p11) 現行サイトの保守修正を最後まで取り込む（2026-12-03時点で取り込む差分なし。公開当日に最終確認（[D1](#d1)））
+- [x] [P12](#p12) イベントの開催状態が、ビルド後の時間経過で古くならないようにする（ブラウザーでの更新は実装済み。2026-12-03決定：定期ビルドは今回は導入しない）
+- [ ] [P13](#p13) `/oyako-brands/` をAstro版に切り替える（2026-12-03決定：公開当日に切り替える。上の「公開前の残作業」の2件が残る）
+- [x] [P14](#p14) Astro版の計測イベントをGTMからGA4-Bへ送る設定を追加する（2026-12-02にGTMのバージョン13を公開済み。受信の確認は公開直後（[A2](#a2)））
 
 ## 守ること
 
@@ -149,6 +159,8 @@
 
 ### 確認サイトで再現しないURL
 
+この節は、確認サイト用のビルド（Astro版だけ）を置いたときの挙動です。本番用の成果物（`dist/release`。React版とURLライフサイクルを含む）での挙動は、2026-12-02の移行リハーサルで確認しました（[P10](#p10)）。
+
 今回の成果物はAstro版だけです。次のURLは確認サイトでは404になります。トップへ転送して表示したことにはしません。`/contact`・`/privacy-policy`・`/notationbased` はAstro版に移行したため（2026-11-27）、確認サイトでも表示できます（`post-pages` のルール）。確認サイトのお問い合わせフォームは、送信すると本番と同じ宛先へ実際に届くため、関係者に送信しないよう伝えます（[お問い合わせの送信先](#お問い合わせの送信先)）。
 
 | URL                                                                                                                                                                      | 画面内のリンク元                                                                          | 確認サイトでの挙動 | 再現に必要なこと                                                                |
@@ -247,7 +259,9 @@ macOS標準の httpd 2.4.67 で `dist/release/` を配信し、CMSと同じ形�
 
 成果物の生成は、APIが401のとき・ライフサイクルが `/concept` を転送するときに停止することも確認しました。
 
-#### Xserver上でしか確認できないこと（次工程）
+#### Xserver上でしか確認できないこと
+
+2026-12-02に、次の1〜3を確認しました（1は [P5](#p5)、2・3は確認サイトでの移行リハーサル（[P10](#p10)））。
 
 - 実際のURLライフサイクルのルール（認証付き）で、Astro版のURLとの衝突がなく、301・410が意図どおりに返ること（[P5](#p5)）。
 - `%{DOCUMENT_ROOT}` が本番のドキュメントルートを指すこと、`Header` が前段のキャッシュ（nginx）を通っても付くこと、`ErrorDocument` の本文が返ること。
@@ -299,18 +313,18 @@ macOS標準の httpd 2.4.67 で `dist/release/` を配信し、CMSと同じ形�
 - rsync：`/usr/bin/rsync` 3.1.3（protocol 31）。GitHub ActionsのUbuntu（3.2.7）との同期は `dry_run` で成功しました。
 - 現行の `.htaccess`（274KB・2189行）は全体が `OJL FRONTEND` ブロックで、ブロック外の行はありません。URLライフサイクルは `Redirect 301` 96行・`R=301` 7行・410 1034行で、APIから取得した件数（[P5](#p5)）と一致します。`/oyako-brands/` の除外行はまだありません（Astro版の `.htaccess` で追加します）。
 - 管理ディレクトリの現状：`assets`（51ファイル・1.2MB）、`fonts`（4・7.9MB）、`icons`（7・92KB）、`images`（100・30MB）、`post-pages`（199・16MB）、`series-pages`（2・32KB）。`_astro`・`event-pages`・`list-pages`・`preview`・`tag-pages` はありません。
-- 管理しないもの：`post-cache`（6.3MB）、`series-cache`、`series-index.json`、`lp`（78MB）、`oyako-brands`（準備中ページ）、`react`（50MB）、`renewal-review.oyakonojikanlabo.jp`（確認サイト）、`*.oyakonojikanlabo.jp` のサブドメイン（`cms`・`shop`・`stg` など）、独立したディレクトリ（`ehon-information`・`zukan`・`tumugi` など）。ルート直下の `ads.txt`・`kv6zsv4ztwje.php`・`test.php`・`default_page.png`・`(2025.12.16 19.53).htaccess` も残ります。
+- 管理しないもの：`post-cache`（6.3MB）、`series-cache`、`series-index.json`、`lp`（78MB）、`oyako-brands`（準備中ページ。公開当日に作業フォルダへ移す。[P13](#p13)）、`react`（50MB）、`renewal-review.oyakonojikanlabo.jp`（確認サイト）、`*.oyakonojikanlabo.jp` のサブドメイン（`cms`・`shop`・`stg` など）、独立したディレクトリ（`ehon-information`・`zukan`・`tumugi` など）。ルート直下の `ads.txt`・`kv6zsv4ztwje.php`・`test.php`・`default_page.png`・`(2025.12.16 19.53).htaccess` も残ります。
 - 容量：バックアップの対象（管理ディレクトリ・`post-cache`・`series-cache`・ルート直下のファイル）は合計約62MBです。ファイルシステムの空きは1.2TB（使用率94%）。アカウントごとの上限は `quota` で取得できないため、サーバーパネルで確認します（未確認）。
-- 既存の問題（今回は変更しない）：`(2025.12.16 19.53).htaccess` は名前が `.ht` で始まらないため、`https://oyakonojikanlabo.jp/(2025.12.16%2019.53).htaccess` で誰でも読めます（200）。認証情報は含まれていません。公開後に整理するかを判断します。
+- 既存の問題：`(2025.12.16 19.53).htaccess` は名前が `.ht` で始まらないため、`https://oyakonojikanlabo.jp/(2025.12.16%2019.53).htaccess` で誰でも読めます（200）。認証情報は含まれていません。公開当日のバックアップの際に、公開ディレクトリの外の作業フォルダへ移します（[D2](#d2)）。
 
 ### HTMLのキャッシュ（Cache-Control）
 
 HTMLにはトップを含めて `max-age=60, must-revalidate` を付けます。ヘッダーがないと、ブラウザーが独自の判断で古いHTMLを使い続けることがあります。2026-11-27には、確認サイトでトップの「読み物」だけが古いまま表示されました。再読み込みすると最新になりました。
 
-| 環境       | HTML（トップを含む）                   | `/_astro/` のハッシュ付きファイル      | 設定ファイル                                                                             | 状態                     |
-| ---------- | -------------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------ |
-| 確認サイト | `private, max-age=60, must-revalidate` | `private, max-age=31536000, immutable` | [renewal/deploy/htaccess-review.conf](../../renewal/deploy/htaccess-review.conf)         | 準備済み。サーバー未反映 |
-| 本番       | `public, max-age=60, must-revalidate`  | `public, max-age=31536000, immutable`  | [renewal/deploy/htaccess-production.conf](../../renewal/deploy/htaccess-production.conf) | 準備済み。本番未反映     |
+| 環境       | HTML（トップを含む）                   | `/_astro/` のハッシュ付きファイル      | 設定ファイル                                                                             | 状態                                                               |
+| ---------- | -------------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| 確認サイト | `private, max-age=60, must-revalidate` | `private, max-age=31536000, immutable` | [renewal/deploy/htaccess-review.conf](../../renewal/deploy/htaccess-review.conf)         | 確認サイトに反映済み（2026-12-02時点で `OJL REVIEW` ブロックあり） |
+| 本番       | `public, max-age=60, must-revalidate`  | `public, max-age=31536000, immutable`  | [renewal/deploy/htaccess-production.conf](../../renewal/deploy/htaccess-production.conf) | 確認サイトで確認済み（2026-12-02）。本番未反映                     |
 
 - 確認サイトはBasic認証の内側にあるため、`private` にして、ブラウザー以外の共有キャッシュに保存させません。本番は公開ページのため `public` のままにします。
 - トップ（`/` と `index.html`）はどの書き換えルールにも一致せず、そのまま配信されます。そのため、記事・一覧と同じ印（`OJL_PRERENDERED_POST`）を付けるルールを別に置きます。本番では `htaccess-production.conf` の `mod_headers` のブロック、確認サイトでは `htaccess-review.conf` の `mod_headers` のブロックにあります。`tests/routing.test.mjs` で、この行と確認サイトの `private` を検査しています。
@@ -387,7 +401,7 @@ Astro版のヘッダーから送るイベント（`renewal/src/client/site.ts`�
 
 現行（React）のまま残すページの配信方法を決めて実装する
 
-- 状態：案Aに決定（2026-12-02、ユーザー判断）。配信設定と成果物の生成は準備済み。確認サイト・本番では未確認（公開を妨げる）
+- 状態：案Aに決定（2026-12-02、ユーザー判断）。配信設定と成果物の生成は準備済み。2026-12-02の移行リハーサルで、確認サイト（Xserver）上のReact版の配信（`react-app.html` で200）と転送（301・302）を確認しました（[P10](#p10)）。本番での確認と、お問い合わせの実送信は公開直後に行います（[A1](#a1)・[A5](#a5)）
   - 決定内容（2026-12-02）：Astro版にないページは、現行Reactの成果物を同梱して配信します（入口は `react-app.html`）。Reactへ渡すのは、[適用順序](#公開後の-htaccess-の適用順序2026-12-02確定) の10に挙げたURLだけで、ほかの未知のURLは404です。現行Reactが画面内で転送していた旧URLは、同じ転送先へサーバーで転送します（`/privacy`・`/contact-us`・`/company-profile` は301、`/mypage`・`/signup`・`/login` は302）。Reactの画面内のリンク（ヘッダーなど）からは、React版の画面へSPAとして移動します。再読み込みするとAstro版になります。
   - 解決した範囲（2026-11-27）：問い合わせ `/contact`、プライバシーポリシー `/privacy-policy`、特定商取引法に基づく表記 `/notationbased` をAstro版に移しました（`post-pages/<名前>.html`。既存の post-pages のルールで、Reactのルートより先に配信されます）。法務文書は現行と同じWordPressの固定ページからビルド時に取得し、フォームは現行と同じ送信先です（[お問い合わせの送信先](#お問い合わせの送信先)）。ローカルでの表示と、模擬応答での送信の確認までが済んでいます。確認サイト・本番での配信と実送信は未確認です。
   - 解決した範囲（2026-11-17）：イベント一覧 `/event` とイベント詳細 `/event/<slug>` をAstro版に移しました。`/pico` もAstro版に移しました（`post-pages/pico.html`。既存の post-pages のルールで、Reactのルートより先に配信されます）。ヘッダー・モバイルナビ・トップのイベント欄・`/concept` の「イベントを見る」からの移動先は、Astro版のページになります。
@@ -405,7 +419,7 @@ Astro版のヘッダーから送るイベント（`renewal/src/client/site.ts`�
 
 本番 `.htaccess` の新しい内容を確定する
 
-- 状態：準備済み（2026-12-02）。[renewal/deploy/htaccess-production.conf](../../renewal/deploy/htaccess-production.conf) に、下の項目をすべて反映しました。ローカルのApacheで確認済み。確認サイト・本番には未適用
+- 状態：準備済み（2026-12-02）。[renewal/deploy/htaccess-production.conf](../../renewal/deploy/htaccess-production.conf) に、下の項目をすべて反映しました。ローカルのApacheと、確認サイトでの移行リハーサル（2026-12-02、[P10](#p10)）で確認済み。本番には未適用。[P13](#p13) の3行の有効化が残っています
 - 何をしたか：本番の `OJL FRONTEND` ブロックの元を、Astro版用に別ファイルで作りました（リポジトリ直下の `.htaccess` は現行React版の公開に使うため変えていません）。公開時はこのファイルから作った成果物の `.htaccess` を使います（`npm run assemble:prod`）。
   - 一覧の配信ルールを追加する（準備済み。旧 `htaccess-lists.conf` は `htaccess-production.conf` に統合）
   - トップを含むHTMLに `Cache-Control: public, max-age=60, must-revalidate` を付ける。（準備済み。[HTMLのキャッシュ](#htmlのキャッシュcache-control)）
@@ -473,18 +487,26 @@ URLライフサイクルAPIの認証を通した本番ビルドと検査を完�
 
 Shopify関連記事の同期を、Astro版の記事HTMLに対応させるか、無効のままにするかを決める
 
+- 決定（2026-12-03）：無効のまま公開します。Astro版のHTMLへの対応は、有効にすると決めたときに行います（下の「何をするか」）。
 - 状態：無効のまま（2026-12-02確認）。リポジトリ変数にもproduction環境の変数にも `SHOPIFY_ARTICLES_ENABLED` はありません（個人アカウントのため組織の変数もありません）。ワークフローの同期ジョブは実行されていません。今回は有効・無効を変えていません
   - Astro版の記事HTML（`dist/release/post-pages/*.html`）を `verifyPublicHtml` に渡すと「記事HTMLの識別マーカーがありません」で失敗します。有効にした場合、新規・更新した記事はShopifyに保存されず、エラーとして報告されます。同期済みの記事は変わりません。公開終了した記事は従来どおり非公開になります。
   - 本番ワークフローの `verify_only`・`dry_run` では、同期ジョブを実行しません（`dry_run` は従来どおり）。
 - 何をするか：`scripts/shopify-articles.mjs` の `verifyPublicHtml` は公開中の記事HTMLにある `main[data-prerendered-article="true"]` と `script#ojl-post-cache` を検証します。Astro版の記事HTMLにはどちらもありません。同期を有効にする場合は、検証をAstro版に合わせます。
 - 理由：本番ワークフローは、リポジトリ変数 `SHOPIFY_ARTICLES_ENABLED` が `true` のとき、デプロイ後にこの同期を実行します（[docs/shopify-related-articles.md](../shopify-related-articles.md)）。
-- 確認方法：変数の現在の値を確認します（未確認）。有効にする場合は、`scripts/shopify-articles.test.mjs` をAstro版のHTMLで通します。
+- 確認方法：変数が未設定であることは、2026-12-02に確認しました。有効にする場合は、`scripts/shopify-articles.test.mjs` をAstro版のHTMLで通します。
 
 ### P7
 
 本番に出す仮の文言と未確定の表記を確定する
 
-- 状態：未確認
+- 状態：確定（2026-12-03）。先方からデザインの承認を得ました。承認済みのページに含まれる文言と写真は、再承認しません。
+- 使用許諾が別に要りうる写真（デザインの承認とは別に、権利者・被写体の許諾の有無を確かめるもの。公開を妨げる条件にはしていません）：
+  - トップの「親子の時間研究所」のカード：子どもが写った写真（`renewal/src/assets/top/labo-tsumiki.jpg`）
+  - トップの「えほんやさんMOE」のカード：公式サイトの画像からの切り出し（`renewal/src/assets/top/moe-shop.png`）
+  - `/concept` のカード：とよたかずひこさん、ザ・キャビンカンパニーのお二人と来場者が写った記事の写真
+  - `/oyako-brands/`：モデル・利用者が写った各記事と公式サイトの販促用の画像
+- 公開後に扱う残り（現行と同じ内容のため、公開を妨げません）：法務文書の表記の確認（下の「法務文書」）、titleの末尾と `og:site_name` の表記（現行を維持）、二十四節気の2028年の節入り日の追加（2027年中）。
+- 以下は、2026-12-03以前に確認した内容の記録です。
 - 何をするか：次の内容を正式な文言として使ってよいか確認します。
   - トップの「この場所について」（`renewal/src/data/provisional.ts` の `ABOUT_COPY`）。デザインの原稿をそのまま使っており、本番にも表示されます。
   - トップ末尾の「PICO」「親子の時間研究所」「えほんやさんMOE」の3項目（`renewal/src/pages/index.astro` の `guides`）。PICOの文言は2026-11-17の依頼文、研究所の文言は2026-11-27の依頼文のとおりです。写真はCMSの公開記事から選びました。
@@ -528,43 +550,44 @@ Shopify関連記事の同期を、Astro版の記事HTMLに対応させるか、�
 
 切り替え前のバックアップと切り戻しの手順を用意し、リハーサルする
 
-- 状態：手順を確定（2026-12-02、確認サイトで切り替えと切り戻しをリハーサル済み。結果は [P10](#p10)）。タグ付けは未対応
+- 状態：手順を確定（2026-12-02、確認サイトで切り替えと切り戻しをリハーサル済み。結果は [P10](#p10)）。Gitのタグ付けとバックアップは公開当日に行います（[D3](#d3)）。2026-12-03に、[P13](#p13) の準備中ページ（`oyako-brands`）をバックアップと切り戻しの対象に加えました（リハーサル後の追加のため、この部分は未リハーサル）
 - 記号：`P=/home/ishioroshiya/oyakonojikanlabo.jp/public_html`（本番）、`W=/home/ishioroshiya/oyakonojikanlabo.jp/.ojl-release-<日時>`（作業フォルダ。`public_html` の外に `mkdir -m 700` で作る）。接続は `ssh IshioroshiyaX`。サーバーでの操作は、最初に `[ "$(cd "$P" && pwd -P)" = /home/ishioroshiya/oyakonojikanlabo.jp/public_html ]` と `grep -qx oyakonojikanlabo.jp "$P/.ojl-deploy-root"` で配置先を確かめてから行います。
 
 1. バックアップ（[D2](#d2)。自動公開を止め、実行中・待機中の実行がないことを確かめた後）
-   - 対象：`assets`・`fonts`・`icons`・`images`・`post-pages`・`series-pages`・`post-cache`・`series-cache` と、ルート直下のファイルすべて（`.htaccess`・`index.html`・`410.html`・`robots.txt`・`sitemap.xml`・`series-index.json` などを含む）。約62MB。`lp`・`oyako-brands`・サブドメイン・独立したディレクトリは対象外です（配置でも切り戻しでも触れないため）。
+   - 対象：`assets`・`fonts`・`icons`・`images`・`post-pages`・`series-pages`・`post-cache`・`series-cache`・`oyako-brands`（準備中ページ。[P13](#p13) で移すため）と、ルート直下のファイルすべて（`.htaccess`・`index.html`・`410.html`・`robots.txt`・`sitemap.xml`・`series-index.json` などを含む）。約62MB。`lp`・`oyako-brand`（単数形）・サブドメイン・独立したディレクトリは対象外です（配置でも切り戻しでも触れないため）。
    - 保存：`cd "$P"` で次を実行します（ルート直下に空白を含むファイル名があるため、区切りはNUL）。
-     - `L() { find . -maxdepth 1 -type f -print0; printf '%s\0' assets fonts icons images post-pages series-pages post-cache series-cache; }`
+     - `L() { find . -maxdepth 1 -type f -print0; printf '%s\0' assets fonts icons images post-pages series-pages post-cache series-cache oyako-brands; }`
      - `L | tar czf "$W/backup.tgz" --null -T -`
      - `L | xargs -0 -I{} find {} -type f -print0 | sort -z | xargs -0 md5sum > "$W/backup.md5"`
    - 完全性の確認：`mkdir "$W/verify" && tar xzf "$W/backup.tgz" -C "$W/verify" && (cd "$W/verify" && md5sum -c --quiet "$W/backup.md5")` が何も出さずに終わること、`tar tzf "$W/backup.tgz" | grep -vc '/$'` と `wc -l < "$W/backup.md5"` が同じ件数であること。確認後に `$W/verify` を消します。
    - 手元にも保存：`rsync -a IshioroshiyaX:oyakonojikanlabo.jp/.ojl-release-<日時>/ /Volumes/M.2SSD1T/Backups/oyakonojikanlabo/release-<日時>/`。日時・保存先・件数を記録します。
    - 同じ機会に、誰でも読める旧 `.htaccess` のバックアップを公開領域の外へ移します：`mv "$P/(2025.12.16 19.53).htaccess" "$W/"`（上のバックアップにも含まれます）。
-2. 配置（[D3](#d3)）：ワークフローが「追加・更新 → ルート直下 → `.htaccess` → `index.html` → 管理ディレクトリ内の削除」の順で行います（[自動公開の仕組み](#自動公開の仕組み2026-12-02確定)）。リハーサルでは17秒で終わり、その間も認証は保たれました。
+2. 配置（[D3](#d3)）：ワークフローが「追加・更新 → ルート直下 → `.htaccess` → `index.html` → 管理ディレクトリ内の削除」の順で行います（[自動公開の仕組み](#自動公開の仕組み2026-12-02確定)）。リハーサルでは17秒で終わり、その間も認証は保たれました。配置で `/oyako-brands/` はAstro版に切り替わります。準備中ページは、Astro版の `/oyako-brands/` が200になったことを確かめてから、作業フォルダへ移します（[P13](#p13) の手順3）。
 3. 配置が途中で失敗したとき
    - どの段階で止まっても、下の4（切り戻し）をそのまま実行すれば切り替え前に戻ります（手順は何度実行しても同じ結果になります）。1の段階でも `post-pages` は上書きが始まっているため、React版の `.htaccess` のままAstro版の記事HTMLが返る混在の状態になりえます。表示が切り替わっていなくても、確認せずに放置しません。
    - 原因が一時的な通信の失敗で、ログで原因を特定できた場合に限り、切り戻さずにmainの手動実行で配置をやり直してもかまいません（同期は差分のため、やり直しで完了します）。
 4. 切り戻し（リハーサルではファイルの操作が1秒程度。`cd "$W" && mkdir rollback && tar xzf backup.tgz -C rollback && cd rollback` の後に実行）
    1. 自動公開を止めます（`PRODUCTION_DEPLOY_ENABLED=false`、実行中・待機中の確認は [D3](#d3)）。
    2. 記事・連載のHTMLを削除付きで戻します：`rsync -a --delete post-pages/ "$P/post-pages/"`、`rsync -a --delete series-pages/ "$P/series-pages/"`。Astro版だけの固定ページ（`about` など7件）を残すと、React版の `.htaccess` がそれを返すためです。
-   3. React版のアセット類を上書きで戻します（削除はしない）：`for d in assets fonts icons images; do rsync -a "$d/" "$P/$d/"; done`
+   3. React版のアセット類を上書きで戻します（削除はしない）：`for d in assets fonts icons images; do rsync -a "$d/" "$P/$d/"; done`。続けて、準備中ページを戻します（P13で移した後なら）：`[ -e "$P/oyako-brands" ] || mv "$W/oyako-brands-prelaunch" "$P/oyako-brands"`。次の4で `.htaccess` を戻すより前に行います（逆の順だと、React版の除外ルールのもとで `/oyako-brands/` が一時的に404になるため）。
    4. ルート直下のファイル（`.htaccess`・`index.html` 以外）→ `.htaccess` → `index.html` の順に戻します。
       - `find . -maxdepth 1 -type f ! -name .htaccess ! -name index.html -print0 | rsync -a --from0 --files-from=- . "$P/"`
       - `cp -p .htaccess "$P/.htaccess.tmp" && mv "$P/.htaccess.tmp" "$P/.htaccess"`（`index.html` も同じ方法で置き換える）
    5. Astro版だけのファイルを、削除せずに作業フォルダへ移します。先に `preview` を移します（必須）。残すと、React版の `/preview` がAstro版のプレビューを表示します（リハーサルで確認）。続けて、名前を明示して移します（ワイルドカードは使いません）：`mkdir "$W/astro-quarantine" && cd "$P" && for f in preview _astro event-pages list-pages tag-pages react-app.html 404.html favicon.webp logo-color.webp logo-house.webp logo-mono.webp logo-text.webp; do [ -e "$f" ] && mv -t "$W/astro-quarantine/" "$f"; done`。`lp`・`oyako-brands`・`post-cache`・`series-cache`・サブドメイン・独立したディレクトリは、この一覧にないため動きません。
-   6. 確認：`cd "$P" && md5sum -c --quiet "$W/backup.md5"` が何も出さずに終わること（リハーサルでは580ファイルが一致）。HTTPでは、`/`・記事・日本語の記事・`/series/<slug>`・`/culture-school`・`/preview`・`/about`（React版）・410の例・404の例が切り替え前と同じであること。
+   6. 確認：`cd "$P" && md5sum -c --quiet "$W/backup.md5"` が何も出さずに終わること（リハーサルでは580ファイルが一致）。HTTPでは、`/`・記事・日本語の記事・`/series/<slug>`・`/culture-school`・`/preview`・`/about`（React版）・`/oyako-brands/`（準備中ページ）・410の例・404の例が切り替え前と同じであること。
    7. [D4](#d4) でCMSのプレビュー先を切り替えていた場合は、元に戻します。
    8. React版の自動公開へ戻します：mainのマージコミットをrevertしてpushします（変数が `false` のため配置されません）。mainがReact版に戻ったことを確かめてから変数を `true` にし、すぐにmainで手動実行します（`dry_run`・`verify_only` なし）。React版のスクリプトが最新のWordPressデータで再配置し、`post-cache` なども同期します。
 
-- 未対応：リニューアルの基点とマージの前後にGitのタグを付け、旧コードを残すこと。
+- Gitのタグ：公開当日に付けます（[D3](#d3) の4・7）。
 - 理由：revertして再ビルドするだけでは、Astro版だけのファイル（特に `preview`）が残り、React版の表示が変わるためです。また、再ビルドを待たずに数秒で戻せるようにするためです。
 
 ### P9
 
 CMS側のプレビュー変更を準備する
 
+- 決定（2026-12-03）：公開後に回します。公開時は `PREVIEW_FRONTEND_URL` を定義しないままにし、WordPressの「プレビュー」は現行のReact版（ステージング）を開き続けます。公開直後に、そのプレビューが引き続き使えることを確かめます（[A4](#a4)）。変更1〜3は、公開後にまとめて行います（[D4](#d4)）。
 - 状態：準備済み（CMSには未適用）
-- 何をするか：[cms-preview-changes.md](cms-preview-changes.md) の変更1（通常記事の応答に項目を追加）と変更2（連載の予告を返す）をCMSに適用します。変更3（`PREVIEW_FRONTEND_URL` の切り替え）は公開当日に行います（[D4](#d4)）。
+- 何をするか：[cms-preview-changes.md](cms-preview-changes.md) の変更1（通常記事の応答に項目を追加）と変更2（連載の予告を返す）をCMSに適用します。変更3（`PREVIEW_FRONTEND_URL` の切り替え）は [D4](#d4) で行います（2026-12-03の決定で、いずれも公開後）。
 - 理由：公開版と同じ表示でプレビューするためです。
 - 確認方法：受け入れテスト（[P10](#p10)）のプレビューの項目で確認します。
 
@@ -572,7 +595,7 @@ CMS側のプレビュー変更を準備する
 
 確認サイトで受け入れテストを行う
 
-- 状態：実環境での移行リハーサルは完了（2026-12-02）。下のチェックリスト（受け入れテスト）は未対応
+- 状態：完了扱い（2026-12-03決定）。過去の表示検証・HTTP検証と、実環境での移行リハーサル（2026-12-02）の結果を使い、網羅的な再検証はしません。下のチェックリストの各項目の扱いは、項目ごとに書いています。
 - 確認サイト：ドキュメントルートは本番の `public_html/renewal-review.oyakonojikanlabo.jp/` です。認証なしでは `401` です（`.htaccess` にパネルの認証の行と `OJL REVIEW` ブロックがあります）。
 
 実環境での移行リハーサル（2026-12-02。作業フォルダは `/home/ishioroshiya/oyakonojikanlabo.jp/.ojl-rehearsal-20261202T144553Z`）：
@@ -600,23 +623,27 @@ CMS側のプレビュー変更を準備する
 - 本番：作業の前後で、本番のルート直下・管理ディレクトリ・保護対象の一覧（パス・サイズ・更新時刻）のハッシュが一致しました。
 - 確認サイトとの違い：確認サイトの `.htaccess` の親として、本番の `public_html/.htaccess` も読まれます（`RewriteRule` は確認サイト側が優先されます）。本番の `public_html` の上には `.htaccess` がないため、本番では親の影響がありません。
 
-- [ ] PC・タブレット（1024px前後）・スマートフォンで、トップ・記事・連載・一覧・`/concept`・`/about` の表示とナビの開閉を確認する
-- [ ] 代表記事を確認する：通常記事、Shopify商品カード、customCss、アコーディオン・手順、FAQ、キャンペーン・コピーボタン、連載ナビ、iframe
-- [ ] 現行サイトとの比較：title、description、canonical、OGP、構造化データ、本文のテキストに意図しない差がないこと
-- [ ] 編集者がWordPressから発行したプレビューリンクで、次を確認する（[P9](#p9) の適用後）
+受け入れテストのチェックリスト（2026-12-03に扱いを決定）：
+
+- [x] PC・タブレット（1024px前後）・スマートフォンで、トップ・記事・連載・一覧・`/concept`・`/about` の表示とナビの開閉を確認する（過去の表示検証で代替）
+- [x] 代表記事を確認する：通常記事、Shopify商品カード、customCss、アコーディオン・手順、FAQ、キャンペーン・コピーボタン、連載ナビ、iframe（過去の表示検証で代替）
+- [x] 現行サイトとの比較：title、description、canonical、OGP、構造化データ、本文のテキストに意図しない差がないこと（過去の検証と `renewal/tests/dist.test.mjs` の成果物検査で代替。公開直後に [A2](#a2) で本番を確認）
+- [x] 編集者がWordPressから発行したプレビューリンクで、新しいプレビューを確認する（[P9](#p9) と合わせて公開後に移動。[公開後に対応できる改善](#4-公開後に対応できる改善)）
   - 下書き、公開済み記事の修正（自動保存）、予約投稿、連載の各回、連載紹介
   - 期限切れのリンク、別の記事IDへの書き換えが拒否されること
-- [ ] 404の表示、存在しないURLと存在しないページ番号が404になること
-- [ ] 既存URLの確認：sitemap.xmlと既知の固定URL（[P1](#p1) のReactのページを含む）、301・410が、意図したステータスを返すこと
-- [ ] 現行Reactのまま残すページでイベント予約をテスト送信する。Astro版の問い合わせは [P1](#p1) の「公開前の実送信確認」の手順でテスト送信する
+- [x] 404の表示、存在しないURLと存在しないページ番号が404になること（ローカルのApache、GitHub Actionsの `smoke-release.mjs`、移行リハーサルで確認済み）
+- [x] 既存URLの確認：sitemap.xmlと既知の固定URL（[P1](#p1) のReactのページを含む）、301・410が、意図したステータスを返すこと（`validate:prod` のサイトマップ照合、`smoke-release.mjs`、移行リハーサルで確認済み）
+- [x] イベント予約とお問い合わせのテスト送信：お問い合わせは公開直後に本番で1回行います（[A5](#a5)）。イベント予約（現行Reactのまま）は、予約ページを使うイベントが出たときに確かめます（公開後。2026-11-17時点で該当なし）
 
 ### P11
 
 現行サイトの保守修正を最後まで取り込む
 
-- 状態：継続中
+- 状態：継続中。2026-12-03時点で、`origin/main` は `201cf452`（2026-11-13）のままで、取り込む差分はありません。公開当日に [D1](#d1) で最終確認します。
 
 リニューアルの基点はPR #40のhead `d903604f` です（mainは `201cf452`）。
+
+- PR #40（`chore/reconcile-before-renewal-20261114`、未マージ）：4コミット・47ファイル。head `d903604f` はこのブランチの祖先で、変更はすべてこのブランチに含まれています（2026-12-03確認）。単独ではマージせず、公開用PRでまとめてmainへ統合します。公開用PRをマージすると、PR #40のheadがmainに含まれるため、GitHubはPR #40をマージ済みとして扱う見込みです。そうならなければ、公開後にPR #40を閉じます。
 
 - 現行側で修正が入ったら、`git log d903604f..origin/main`（PR #40のマージ後は前回取り込んだ地点から）で差分を確認し、リニューアルのブランチへ取り込みます。
 - 特に影響が大きいファイルは次のとおりです。
@@ -632,7 +659,7 @@ CMS側のプレビュー変更を準備する
 
 イベントの開催状態が、ビルド後の時間経過で古くならないようにする
 
-- 状態：一部対応（ブラウザーでの更新は実装済み。定期ビルドは未決定）
+- 状態：ブラウザーでの更新は実装済み。定期ビルドは今回は導入しません（2026-12-03決定）。下の「残る制約」は、そのまま残ります。
 - 背景：イベントの開催状態と申し込みの可否は、CMSが問い合わせの時点で計算する値（`computedScheduleStatus` など）を使います。React版は表示のたびにCMSへ問い合わせていましたが、Astro版はビルドした時点の判定をHTMLに書き出します。現行の自動公開はWordPressの保存などを契機にしたビルドだけで、定期的なビルドはありません。そのため、何も更新されない期間が続くと、終了したイベントに「開催予定」「予約受付中」や「予約する」が残るおそれがあります。
 - 実装済みの対応：トップ・一覧・詳細は、表示中の各イベントについて「表示が変わる最も早い時刻」（次回開催の開始、開催中の回の終了、最初の予約候補の終了、期間開催の初日と最終日の翌日。日本時間）をHTMLに持っています。その時刻を過ぎていれば、ブラウザーがCMSのGraphQLから最新の判定を取り直し、ビルド時と同じ関数で日付・状態・申し込み欄を描き直します（`renewal/src/client/eventRefresh.ts`）。時刻を過ぎていなければ通信しません。
 - 残る制約：
@@ -646,20 +673,30 @@ CMS側のプレビュー変更を準備する
 
 `/oyako-brands/` をAstro版に切り替える
 
-- 状態：Astro版は実装済み（`renewal/src/pages/oyako-brands.astro` → `post-pages/oyako-brands.html`）。本番の配信は未切り替えで、サーバー上の別管理の準備中ページ（`oyako-brands/index.html`）が表示されます。
-- 何をするか：公開時に次の順で行います。
-  1. 本番の `oyako-brands/`（準備中ページ）と、単数形の `oyako-brand/` を、[P8](#p8) のバックアップと一緒に保存します。サーバー上のファイルは削除・上書きしません。
-  2. `.htaccess` の `RewriteRule ^oyako-brands(?:/|$) - [L]`（別管理の除外）の直前に、[htaccess-production.conf](../../renewal/deploy/htaccess-production.conf) の先頭にコメントで用意した3行を有効にして入れます。`/oyako-brands` は `/oyako-brands/` へ301、`/oyako-brands/` はAstro版、旧ページの直接URL `/oyako-brands/index.html` は `/oyako-brands/` へ301にします。除外の行は残すため、ディレクトリ内のほかのファイルは今までどおり配信され、記事・SPAのルールには入りません。
-  3. `scripts/deploy-production.mjs` の保護対象（`oyako-brands`）と `deploy/rsync-excludes.txt` の保護は変えません。サーバー上の旧ページは残り、デプロイで消えません。旧ページを消すかどうかは、切り替えの確認後に別途決めます。
-- 理由：現在の `.htaccess` は `/oyako-brands/` を先頭で除外しているため、Astro版を配置しただけでは表示が切り替わりません。
-- 確認方法：`/oyako-brands/` がAstro版（h1「親子の時間研究所について」、canonical `https://oyakonojikanlabo.jp/oyako-brands/`）で200、`/oyako-brands` と `/oyako-brands/index.html` が `/oyako-brands/` へ301、`/oyako-brand/` が従来どおり表示されること。ローカルでは `serve-dist.mjs`（:4322）と開発サーバー（:4321）の `/oyako-brands/` でAstro版を確認できます。
-- 切り戻し：追加した3行を外すと、別管理の準備中ページに戻ります。
+- 決定（2026-12-03）：Astro版の公開と同時に、準備中ページから正式ページ（Astro版）へ切り替えます。本番の準備中ページは、リニューアルに先行して作った印刷物のQRコードの行き先を確保するための暫定ページです。URL `/oyako-brands/` は変えず、QRコードからは切り替え後も同じURLで正式ページが開きます。
+- 状態：Astro版は実装済み（`renewal/src/pages/oyako-brands.astro` → `post-pages/oyako-brands.html`。成果物に含まれ、[P3](#p3) の `dry_run` で新規ファイルとして同期計画に出ています）。本番の配信は未切り替えで、サーバー上の別管理の準備中ページ（`oyako-brands/index.html`）が表示されます。確認サイト用の `.htaccess`（`htaccess-review.conf`）では、同じ3行を有効にしています。
+- 切り替えの方法（2026-12-03に配信設定を確認）：
+  - 現在の `.htaccess` は `RewriteRule ^oyako-brands(?:/|$) - [L]` で `/oyako-brands/` 以下を全リライトの対象から外しています。そのため、Astro版を配置しただけでは表示が切り替わりません。
+  - [htaccess-production.conf](../../renewal/deploy/htaccess-production.conf) の先頭（12〜15行目）に、切り替えの3行をコメントで用意しています。これを有効にすると、除外の行より前に次の3つが入ります：`/oyako-brands` → `/oyako-brands/` へ301、`/oyako-brands/index.html` → `/oyako-brands/` へ301、`/oyako-brands/` → `post-pages/oyako-brands.html`（Astro版。HTMLと同じ `Cache-Control`）。
+  - 除外の行は残します。`/oyako-brands/` の下のほかのURLは、今までどおりリライトの対象外です（準備中ページを移した後は404）。
+  - 次は変えません（ほかの独立ディレクトリとLPの保護設定も変えません）：`scripts/deploy-production.mjs` の保護対象（`PROTECTED_SOURCE_DIRECTORIES` の `lp`・`oyako-brands`）、`deploy/rsync-excludes.txt` の `/oyako-brands`・`/oyako-brands/***`、`scripts/validate-production-build.mjs` と `renewal/tests/routing.test.mjs` の除外行の検査。デプロイは `oyako-brands/` を同期も削除もしません。配置前の事前確認が求めるのは `lp/` とマーカーだけのため、`oyako-brands/` を移しても配置は止まりません。
+- 何をするか：
+  1. 公開前（コード）：上の3行を有効にします（コメントの `# ` を外す。変更はこのファイルだけ）。公開用PRに含めます。`renewal/tests/routing.test.mjs` は、本番と確認サイトでAstro版へ渡すルールが同じことを検査しているため、有効にしても通る見込みです（未実行）。
+  2. 公開当日（バックアップ）：準備中ページ `oyako-brands/` を、[P8](#p8) の1のバックアップに含めます（2026-12-03に対象へ追加）。単数形の `oyako-brand/` は対象外で、触れません。
+  3. 公開当日（配置後）：本番で `/oyako-brands/` がAstro版で200になったことを確かめてから、準備中ページを公開ディレクトリの外へ移します：`mv "$P/oyako-brands" "$W/oyako-brands-prelaunch"`（`$P`・`$W` は [P8](#p8) と同じ）。移す前でも、3行のルールが先に効くため、準備中ページは表示されません。
+- 確認方法（公開直後、[A1](#a1)）：
+  - `/oyako-brands/` が200で、Astro版（h1「親子の時間研究所について」）が表示され、canonical が `https://oyakonojikanlabo.jp/oyako-brands/` であること。
+  - `/oyako-brands` と `/oyako-brands/index.html` が `/oyako-brands/` へ301であること。
+  - 印刷物のQRコードのURLを実際に開き、正式ページが表示されること（QRコードのURLは公開前に確認）。
+  - `/oyako-brand/`、`/lp/` の各LP、独立したディレクトリが従来どおりであること。
+- 切り戻し：[P8](#p8) の4の3で、移した準備中ページを `.htaccess` より先に戻します。React版の `.htaccess` に戻すと、除外の行により準備中ページが表示されます。Astro版のまま準備中ページだけに戻す場合は、準備中ページを戻してから3行を再びコメントにし、mainから配置します。
+- 未確認：QRコードが指すURL。本番の `oyako-brands/` の中に `index.html` 以外のファイル（画像など）があるか。
 
 ### P14
 
 Astro版の計測イベントをGTMからGA4-Bへ送る
 
-- 状態：Astro版の `dataLayer` 送信は準備済み（[計測](#計測gtmga4shopify)）。GTM・GA4の設定は未対応です（利用者が管理画面で行います）。
+- 状態：設定は完了（利用者が2026-12-02にGTMのバージョン13を公開）。データレイヤー変数5件、トリガー2件、GA4イベントタグ2件、GA4-Bのカスタムディメンション4件を設定済みです。残りは公開後の受信確認だけです（[A2](#a2)）。下の1〜4は、設定した内容の記録です。
 - 何をするか：
   1. GTMのデータレイヤー変数（バージョン2）を5つ作ります：`nav_item`、`nav_location`、`link_url`、`close_method`、`inquiry_type`。
   2. カスタムイベントのトリガーを2つ作ります。どちらも「一部のカスタムイベント」で Page Hostname が `oyakonojikanlabo.jp` と等しいときだけにします。
@@ -679,70 +716,108 @@ Astro版の計測イベントをGTMからGA4-Bへ送る
 
 ## 2. 公開当日に実施する作業
 
+公開当日は下の [D3](#d3) のチェックリストを上から順に進めます。D1・D2は、その中で行う個別の作業です。D4は公開後に、D5は公開の条件にせずに行います。
+
 ### D1
 
 公開直前の取り込みと、最新データでのビルド・検査
 
-- 状態：未対応（[P4](#p4) に依存）
-- 何をするか：最後の保守修正を取り込み（[P11](#p11)）、本番と同じ手順で `RENEWAL_ENV=production` のビルドと検査を行います。確認時点のWordPressデータを、そのまま公開する前提にはしません。
+- 状態：手順は確定。2026-12-03時点で取り込む差分はありません（[P11](#p11)）
+- 何をするか：`git fetch origin` の後、`git log d903604f..origin/main` が空であることを確かめます。差分があれば、このブランチへ取り込んでからマージします。ビルドと検査は、マージ後の手動実行（[D3](#d3) の11）が本番と同じ手順で行います。確認時点のWordPressデータを、そのまま公開する前提にはしません。
 - 理由：確認後に記事・連載・イベントが更新されているためです。
-- 確認方法：[P4](#p4) の検査がすべて通ること。失敗したら公開を中止し、現行サイトを維持します。
+- 確認方法：[P4](#p4) の検査がすべて通ること。失敗したら配置されないため、現行サイトのままです（自動公開の扱いは [D3](#d3) の切り戻しの条件を参照）。
 
 ### D2
 
 本番のバックアップ
 
-- 状態：手順を確定（[P8](#p8) の1。確認サイトでリハーサル済み）
+- 状態：手順を確定（[P8](#p8) の1。確認サイトでリハーサル済み。`oyako-brands` は2026-12-03に対象へ追加）
 - 何をするか：[P8](#p8) の1の手順で、`public_html` の外の作業フォルダに `backup.tgz` と `backup.md5` を作り、手元にも保存します。旧 `.htaccess` のバックアップファイル（`(2025.12.16 19.53).htaccess`）も、このとき作業フォルダへ移します。自動公開を止めて実行中・待機中の実行がないことを確かめた後（[D3](#d3) の2・3）に取ります。取った後に配置が起きて、内容がずれるのを防ぐためです。
 - 理由：問題が出たときに、再ビルドせずに数秒で戻すためです。
 - 確認方法：展開したファイルが `backup.md5` とすべて一致し、アーカイブの件数と `backup.md5` の行数が同じであること。保存先・日時・件数を記録します。
 
 ### D3
 
-切り替え（mainへのマージと本番ワークフローの実行）
+切り替えのチェックリスト（2026-12-03確定）
 
-- 状態：未対応
-- 何をするか（2026-12-02決定：マージ前に自動公開を止める）：
-  1. 直前にブランチで `dry_run` を実行し、同期計画を [P3](#p3) の結果と比べます。
-  2. GitHubの変数 `PRODUCTION_DEPLOY_ENABLED` を `false` にします。以後のmainへのpushとWordPressの通知（`repository_dispatch`）では、ジョブが実行されずにスキップされます。待ち行列には入らないため、停止中の更新はあとで自動配置されません。
-  3. 実行中・待機中の実行がないことを確かめます：`gh run list -R blue-capybara/project-oyakonojikanlabo -w production-deploy.yml -L 10 --json databaseId,status,event,createdAt --jq '.[] | select(.status != "completed")'` が何も出さないこと。変数を変える前に始まった実行や、`concurrency` で待っている実行は止まらないため、あれば終わるまで待ちます（WordPressの通知による実行なら `gh run cancel <id>` で取り消してもかまいません。その更新は5で反映されます）。
-  4. [D2](#d2) のバックアップを取ります。
-  5. mainへマージします（配置は起きません）。mainを選んで `dry_run` を手動実行し、1と同じ同期計画であることを確かめます（`dry_run` は変数が `false` でも動きます）。
-  6. `PRODUCTION_DEPLOY_ENABLED` を `true` に戻し、すぐにmainを選んで手動実行します（`dry_run`・`verify_only` はなし）。実行時点のWordPressの全データからビルドするため、停止中の記事の更新もこの1回で反映されます。
-  7. 停止中のWordPressの更新が反映されたかは、停止の開始時刻以降に更新した記事を1件開いて確かめます。
-  8. 公開後の手動確認（「公開結果を確認」のステップとは別に、ブラウザーまたは `curl` で行う）：
-     - 表示：トップ、記事（ASCII・日本語）、連載、`/archive`、`/event`、`/culture-school`（React版）、`/preview/` の応答ヘッダー（`no-store`・`noindex`）、404・410の画面、`/privacy` の301。
-     - 別管理と独立したディレクトリが変わっていないこと：`/lp/<既存のLP>/`、`/oyako-brands/`、`/zukan/` などの独立したディレクトリ、`shop`・`cms` などのサブドメインのトップ。
-     - `sitemap.xml`・`robots.txt` が本番用（`noindex` やすべて拒否になっていない）であること。
-     - 問題があれば [P8](#p8) の4で切り戻します。
-- 公開前の手動確認（1〜5の間）：`dry_run` の件数が [P3](#p3) と大きく違わないこと（違いは記事・イベントの増減で説明できること）、削除がないこと、`lp`・`oyako-brands`・`post-cache` が同期計画に出ないこと、バックアップの完全性の確認が終わっていること。
+- 状態：手順を確定。公開用PRはDraftで作成済み（2026-12-03）
+- 前提：公開前の残作業（冒頭のチェックリスト）が済んでいること。特に [P13](#p13) の3行が公開用PRに入っていること。
+- 記号：`P`・`W` は [P8](#p8) と同じです。GitHubの操作は `-R blue-capybara/project-oyakonojikanlabo` を付けて行います。
+
+準備
+
+1. ブランチで `dry_run` を手動実行し、同期計画を [P3](#p3) の結果（新規210・内容更新206・時刻だけの更新169・削除0）と比べます。違いが記事・イベントの増減で説明できること、削除がないこと、`lp`・`oyako-brands`・`post-cache` が計画に出ないことを確かめます。
+2. 自動公開を止めます：GitHubの変数 `PRODUCTION_DEPLOY_ENABLED` を `false` にします。以後のmainへのpushとWordPressの通知（`repository_dispatch`）では、ジョブが実行されずにスキップされます。待ち行列には入らないため、停止中の更新はあとで自動配置されません。
+3. 実行中・待機中の実行がないことを確かめます：`gh run list -R blue-capybara/project-oyakonojikanlabo -w production-deploy.yml -L 10 --json databaseId,status,event,createdAt --jq '.[] | select(.status != "completed")'` が何も出さないこと。変数を変える前に始まった実行や、`concurrency` で待っている実行は止まらないため、あれば終わるまで待ちます（WordPressの通知による実行なら `gh run cancel <id>` で取り消してもかまいません。その更新は11で反映されます）。
+4. 現行React版のコードにGitのタグを付けます：`git tag -a react-final-<日付> origin/main -m "Astro版公開前のReact版"` → `git push origin react-final-<日付>`。`origin/main`（2026-12-03時点で `201cf452`）が、現在の本番を作ったコードです。
+5. 本番のバックアップを取り、完全性を確かめます（[D2](#d2)、[P8](#p8) の1）。旧 `.htaccess` のバックアップファイルも作業フォルダへ移します。
+6. [D1](#d1) の差分確認をします。
+
+切り替え
+
+7. 公開用PRをmainへマージします（変数が `false` のため配置は起きません）。マージコミットにタグを付けます：`git tag -a astro-release-<日付> <マージコミット> -m "Astro版の公開"` → push。
+8. mainを選んで `dry_run` を手動実行し、1と同じ同期計画であることを確かめます（`dry_run` は変数が `false` でも動きます）。
+9. 公開前の手動確認：8の件数、削除がないこと、バックアップの完全性の確認が終わっていること。
+10. `PRODUCTION_DEPLOY_ENABLED` を `true` に戻します。
+11. すぐにmainを選んで手動実行します（`dry_run`・`verify_only` はなし）。実行時点のWordPressの全データからビルドするため、停止中の記事の更新もこの1回で反映されます。「公開結果を確認」のステップが成功することを確かめます。
+
+公開直後の確認（詳細は [3. 公開直後に確認する事項](#3-公開直後に確認する事項)）
+
+12. Astro版の本番配信を確かめます（[A1](#a1)）：トップ、記事（ASCII・日本語）、連載、`/archive`、`/event`、`/culture-school`（React版）、`/preview/` の応答ヘッダー（`no-store`・`noindex`）、404・410の画面、`/privacy` の301。
+13. `/oyako-brands/` を確かめてから、準備中ページを移します（[P13](#p13) の手順3と確認方法）：200・正式ページの表示・canonical、301の2件、QRコードのURL。確認後に `mv "$P/oyako-brands" "$W/oyako-brands-prelaunch"` を行い、もう一度 `/oyako-brands/` が200であることを確かめます。
+14. 別管理と独立したディレクトリが変わっていないこと：`/lp/<既存のLP>/`、`/oyako-brand/`、`/zukan/` などの独立したディレクトリ、`shop`・`cms` などのサブドメインのトップ。`sitemap.xml`・`robots.txt` が本番用であること（[A2](#a2)）。
+15. 停止中に更新した記事があれば1件開き、反映されていることを確かめます。
+16. CMSのプレビューは切り替えません（[D4](#d4) は公開後）。WordPressの「プレビュー」が、従来どおりステージングのReact版で開くことを確かめます（[A4](#a4)）。
+17. GA4・GTMの計測を確かめます（[A2](#a2)）。
+18. お問い合わせを1回、実際に送信します（[A5](#a5)）。
+19. WordPressで記事を1件更新し、自動公開が動いて本番に反映されることを確かめます（[A3](#a3)）。11の実行が終わってから行います。
+20. 判断期限（公開日に決める。例：11の完了から1時間）までに、下の「切り戻しの条件」で、継続か切り戻しかを決めます。継続なら、作業の日時・バックアップの保存先・タグ・確認結果を記録します。
+
+自動実行と手動実行の重複（10・11）
+
+- 10と11の間にWordPressの通知が来ると、その実行が先にAstro版を配置します。11の手動実行はその後に待ち、もう一度全データで配置します。結果は同じで害はありませんが、最初に配置するのは通知側の実行です。`gh run list` で先に動いた実行を見て、その「公開結果を確認」を確かめます。
+- 同時に動く実行は `concurrency`（`cancel-in-progress: false`）で1件だけです。待機中の実行は、新しい実行が来ると取り消されます。どの実行も実行時点の全データでビルドするため、取り消しで更新が失われることはありません。
+- 8の `dry_run` が待機中のときに通知が続くと、`dry_run` が取り消されることがあります。その場合は、8をやり直します。
+- 作業中の重なりを避けるため、2〜11の間は、編集者に更新を控えてもらうのが確実です（依頼するかは公開日に決めます）。
+
+切り戻しの条件
+
+- [P8](#p8) の4で切り戻すもの：
+  - 「公開結果を確認」が3回とも失敗し、すぐには原因を直せない。
+  - トップ・記事・連載が5xxや404になる、またはCSS・JSが広く読み込まれない。
+  - `/lp/`・独立したディレクトリ・サブドメインが変わっている。
+  - 本番に `noindex` が付いている、または `robots.txt` がすべて拒否になっている。
+  - 301・410が広く誤っている、または転送がループしている。
+  - お問い合わせが送信できない。
+- 切り戻さずに直すもの：個別記事の表示の崩れ、文言、GTM・GA4のイベントの不足（GTM側で直す）。
+- `/oyako-brands/` だけに問題があるとき：準備中ページを戻し、[P13](#p13) の3行を再びコメントにしてmainから配置します（全体は切り戻しません）。
+- 切り戻すときは、変数を `false` にした後で、待機中・実行中の実行を必ず取り消します（`gh run cancel <id>`）。残っていると、切り戻した後にAstro版が再び配置されます。
+
 - 自動公開を再開するとき（切り戻しなどで止めた場合を含む）：変数を `true` に戻したあと、必ずmainで手動実行を1回行います。変数を戻すだけでは、次のWordPressの更新まで配置されません。
 - 理由：本番の配置はこのワークフローだけで行うためです。
-- 確認方法：ワークフローの各ステップが成功し、「公開結果を確認」（[P4](#p4) で置き換えたもの）が通ること。
-- 補足：切り替え中にWordPressの更新が重なっても、ワークフローは `concurrency` で順に実行されます。切り替えの時間帯に編集を控えてもらうかは、公開日が決まってから判断します（未確認）。
 
 ### D4
 
-WordPressのプレビュー先の切り替え
+WordPressのプレビュー先の切り替え（公開後に実施）
 
-- 状態：手順を確定（2026-12-02。CMSは変更していません。手順の詳細は [cms-preview-changes.md の変更3](cms-preview-changes.md#3-プレビューurlを切り替える公開日に実施)）
-- 現状（2026-12-02に読み取りで確認）：CMSの `wp-config.php` には `PREVIEW_FRONTEND_URL` の定義がありません。そのため、`wp-content/mu-plugins/preview-endpoint.php` などの既定値 `https://stg.oyakonojikanlabo.jp/preview` が使われ、WordPressの「プレビュー」はステージングのReact版を開いています（本番の `/preview` ではありません）。
-- 切り替え（[D3](#d3) の後、Astro版の `/preview/` が本番で200になってから）：
+- 状態：手順を確定（2026-12-02。CMSは変更していません。手順の詳細は [cms-preview-changes.md の変更3](cms-preview-changes.md#3-プレビューurlを切り替える公開日に実施)）。2026-12-03の決定で、公開当日には行わず、[P9](#p9) の変更1・2と合わせて公開後に行います。
+- 現状（2026-12-02に読み取りで確認）：CMSの `wp-config.php` には `PREVIEW_FRONTEND_URL` の定義がありません。そのため、`wp-content/mu-plugins/preview-endpoint.php` などの既定値 `https://stg.oyakonojikanlabo.jp/preview` が使われ、WordPressの「プレビュー」はステージングのReact版を開いています（本番の `/preview` ではありません）。公開後もこの状態を保ちます。
+- 切り替え（公開後、[P9](#p9) の変更1・2を適用してから）：
   1. CMSの `wp-config.php` を `public_html` の外の作業フォルダへ写して保存します（機密情報を含むため、手元やGitには置きません）。
   2. `wp-config.php`（`public_html/cms.oyakonojikanlabo.jp/wp-config.php`）の `/* 編集が必要なのはここまでです` の行（2026-12-02時点で89行目）より前に、`define('PREVIEW_FRONTEND_URL', 'https://oyakonojikanlabo.jp/preview/');` を1行足します。
   3. PHPの構文を確かめます（`php -l`。過去の作業と同じく、サーバーの `/opt/php-8.4.27/bin/php` を使います）。
-- 戻し方：足した1行を消します（保存した `wp-config.php` と比べて差がないこと）。既定値のステージングに戻ります。[P8](#p8) の切り戻しでは、ファイルを戻す前に行います。
-- 理由：公開後は新しいデザインでプレビューするためです。公開前に切り替えると、現行のプレビューが使えなくなります。
-- 確認方法：WordPressの「プレビュー」から、`https://oyakonojikanlabo.jp/preview/?…` の新しいデザインのプレビューが開くこと。戻した後は、ステージングのプレビューが開くこと。
+- 戻し方：足した1行を消します（保存した `wp-config.php` と比べて差がないこと）。既定値のステージングに戻ります。切り替えた後に [P8](#p8) の切り戻しをするときは、ファイルを戻す前に行います。
+- 理由：新しいデザインでプレビューするためです。切り替えるまでは、現行のプレビューが使えます。
+- 確認方法：WordPressの「プレビュー」から、`https://oyakonojikanlabo.jp/preview/?…` の新しいデザインのプレビューが開くこと（[P10](#p10) のプレビューの項目）。戻した後は、ステージングのプレビューが開くこと。
 
 ### D5
 
 同じURLでのリニューアルの告知
 
-- 状態：未対応（文言・掲載場所は未定）
+- 状態：未対応（文言・掲載場所は未定。公開の条件にはしていません）
 - 何をするか：ドメイン（`oyakonojikanlabo.jp`）を変えずにデザインと名前の見せ方を変えたことを、利用者に知らせる告知を用意します。サイト内のお知らせ、LINE、SNSなどの掲載場所と文言を決めます。「親子の時間研究所が絵本のような暮らしに生まれ変わった」という書き方はしません（「サイトとブランドの位置づけ」）。
 - 理由：同じURLのまま、ヘッダーの名前や構成が変わるためです。今回の実装では告知やバナーを追加していません。
-- 確認方法：公開当日に、決めた場所に告知が出ていること。
+- 確認方法：決めた場所に告知が出ていること。
 
 ## 3. 公開直後に確認する事項
 
@@ -753,7 +828,10 @@ WordPressのプレビュー先の切り替え
 - 状態：未対応
 - 何をするか：配信表の各URLを本番で開きます。対象はトップ、記事、連載、一覧（2ページ目と存在しないページ番号を含む）、イベント一覧・詳細（存在しないslugを含む）、`/concept`、`/about`、`/pico`、`/preview/`、`/lp/`、`/oyako-brands/`（`/oyako-brands` と `/oyako-brands/index.html` の301、`/oyako-brand/` を含む）、Reactのまま残すページ、転送、410、404です。
 - 理由：配信ルールの誤りは、本番の配置でしか確かめられない部分があるためです。
-- 確認方法：200・301・404・410が配信表どおりであること。`/lp/` と `/oyako-brands/` が切り替え前と同じ内容であること。`curl -sI https://oyakonojikanlabo.jp/` などで、トップ・記事・一覧のHTMLに `Cache-Control: public, max-age=60, must-revalidate` が付いていること（[HTMLのキャッシュ](#htmlのキャッシュcache-control)）。
+- 確認方法：
+  - 200・301・404・410が配信表どおりであること。`/lp/` が切り替え前と同じ内容であること。
+  - `/oyako-brands/` が200で、正式ページ（h1「親子の時間研究所について」）が表示され、canonical が `https://oyakonojikanlabo.jp/oyako-brands/` であること。印刷物のQRコードのURLからも正式ページが開くこと（[P13](#p13)）。
+  - `curl -sI https://oyakonojikanlabo.jp/` などで、トップ・記事・一覧のHTMLに `Cache-Control: public, max-age=60, must-revalidate` が付いていること（[HTMLのキャッシュ](#htmlのキャッシュcache-control)）。
 
 ### A2
 
@@ -762,7 +840,12 @@ WordPressのプレビュー先の切り替え
 - 状態：未対応
 - 何をするか：本番のHTMLとファイルを確認します。
 - 理由：本番ビルドだけで有効になる設定（index、GTM）があるためです。
-- 確認方法：noindexが付いていないこと。`robots.txt` が現行の内容とSitemap行であること。`sitemap.xml` の件数、canonical、OGP。GTM（`GTM-WZ6QF8Z3`）が出力され、計測が届いていること（GA4-Aのページビュー、GA4-Bのページビューとナビのイベント。[P14](#p14) の確認方法）。ブラウザの履歴変更で余分なページビューが出ないこと。メディアからShopifyへ移ってGA4-Bのcid・sidが維持されること。確認用の表示が出ていないこと。
+- 確認方法：
+  - noindexが付いていないこと。`robots.txt` が現行の内容とSitemap行であること。`sitemap.xml` の件数、canonical、OGP。確認用の表示が出ていないこと。
+  - GTM（`GTM-WZ6QF8Z3`）が出力されていること。Tag Assistant とNetworkタブで、GA4-AとGA4-Bのページビューが各1回であること。
+  - ブラウザの履歴変更（`/#goods` へのリンク、戻る・進む）で、余分なページビューが出ないこと。
+  - [P14](#p14) のイベント（`navigation_click`・`menu_open`・`menu_close`・`contact_submit`）が、GA4-Bに届くこと（[P14](#p14) の確認方法）。
+  - メディアからShopifyへ移って、GA4-Bのcid・sidが維持されること。
 
 ### A3
 
@@ -771,29 +854,43 @@ WordPressからの自動公開
 - 状態：未対応
 - 何をするか：記事を1件更新し、WordPressからの通知で本番ワークフローが動くことを確認します。
 - 理由：公開後の運用はこの自動公開に依存するためです。
-- 確認方法：更新内容が本番の記事ページに反映されること。Shopify関連記事の同期を有効にしている場合は、その結果も確認します（[P6](#p6)）。
+- 確認方法：更新内容が本番の記事ページに反映されること。Shopify関連記事の同期は無効のままのため、そのジョブがスキップされること（[P6](#p6)）。
 
 ### A4
 
-プレビュー
+プレビュー（現行のReact版の維持）
 
 - 状態：未対応
-- 何をするか：[P10](#p10) のプレビューの項目を、本番で編集者と確認します。
-- 理由：プレビュー先を本番に切り替えたため（[D4](#d4)）です。
-- 確認方法：下書き・自動保存・予約投稿・連載の各回が表示され、期限切れのリンクが拒否されること。
+- 何をするか：公開後も、WordPressの「プレビュー」が従来どおり使えることを確認します。新しいプレビュー（[P9](#p9)・[D4](#d4)）は公開後に切り替えます。
+- 理由：公開時はプレビュー先を切り替えないためです（2026-12-03決定）。
+- 確認方法：下書きの記事で「プレビュー」を開き、ステージング（`https://stg.oyakonojikanlabo.jp/preview…`）のReact版のプレビューが表示されること。
+
+### A5
+
+お問い合わせの実送信
+
+- 状態：未対応（担当者は公開前に決める）
+- 何をするか：[P1](#p1) の「公開前の実送信確認」の手順で、本番の `/contact` から1回だけテスト送信します（種別は通常の宛先になるもの、画像を1枚添付）。
+- 理由：Astro版のフォームからの実送信は、まだ確かめていないためです。確認サイトからは、`send-mail` のCORSが未確認です。
+- 確認方法：管理者への通知メール、自動返信、`contact_messages` の行、画像の公開URL。テストの行と画像は運用者が削除します。送信できなければ、[D3](#d3) の切り戻しの条件に当たります。
 
 ## 4. 公開後に対応できる改善
 
-| 項目                                     | 内容                                                                                                                                                                                                                                                                                                                                                                                                                      | 状態                         |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| 旧プレビュー方式の停止                   | `preview/v1/post/{id}`、previewer ロール、Application Password の停止と失効。新方式の確認後に行う（[cms-preview-changes.md の変更4](cms-preview-changes.md#4-旧プレビュー方式の停止新方式の確認後)）                                                                                                                                                                                                                      | 未対応                       |
-| 現行Reactのページの移行                  | [P1](#p1) を案Aで進めた場合に、残したページを順にAstro版へ移し、React版のビルドと配信ルールを外す                                                                                                                                                                                                                                                                                                                         | 未対応                       |
-| 管理から外したディレクトリの整理         | `post-cache`・`series-cache` など、使わなくなったサーバー上のディレクトリを消す（[P3](#p3) の未確認事項を解消してから）                                                                                                                                                                                                                                                                                                   | 未確認                       |
-| 現行アプリの型エラー・依存の脆弱性       | PR #40の時点で、現行アプリの型エラー18件と依存の脆弱性31件（renewal 側は `astro check` 0件、脆弱性0件）。Reactのまま残すページに関わるものは、[P1](#p1) と合わせて判断する                                                                                                                                                                                                                                                | 未対応                       |
-| `/concept` のヒーロー画像                | 写真を画面の全幅に広げているが、元画像は1200×675で、CMSにもこれより大きいサイズの画像がない（`2026/04/8.jpg`）。1920px以上の画面では1.6倍以上に拡大されて粗く見えるため、高解像度の元画像を入手できたら差し替える                                                                                                                                                                                                         | 未対応                       |
-| イベント詳細の共有ボタン・画像の切り替え | React版の共有（X・Facebook・LINE・メール）と、メイン画像・作家写真の切り替え表示は移していない。記事詳細にも共有ボタンはないため、サイト全体で入れるかを決める。画像はギャラリーとして一覧で表示している                                                                                                                                                                                                                  | 未対応                       |
-| イベント詳細の固定予約ボタン             | スマートフォン（767px以下）の画面下部に固定し、「ほかのイベント」（なければフッター）に入ると下へ隠す。「ほかのイベント」のカードが帯に重なる問題は、カードを小さな横並びの一覧にして解消した（2026-11-17）。残る確認：iPhoneのホームバー付近（safe-area）の余白、実機でのスクロール中の隠れ方・戻り方、ブラウザーの「戻る」でのスクロール位置の復元（Chromiumでのみ確認済み）。確認サイトで実機を確認する（[P10](#p10)） | 未確認                       |
-| 親子の時間研究所の紹介ページ             | Astro版を実装済み（2026-11-17）。配信の切り替えは [P13](#p13)、原稿・写真の確認は [P7](#p7)                                                                                                                                                                                                                                                                                                                               | 実装済み（配信は未切り替え） |
-| PICOの紹介ページ                         | Astro版を実装済み（2026-11-17）。リンク先の `/culture-school`・`/contact-pico` は現行React（[P1](#p1)）。原稿・店舗情報の確認は [P7](#p7)                                                                                                                                                                                                                                                                                 | 実装済み                     |
-| GA4-AとGA4-Bの集約                       | 当面はGA4-Aへのページビューを維持し、新しい計測はGA4-Bへ送る。将来1つにまとめるかは未決定（[計測](#計測gtmga4shopify)）                                                                                                                                                                                                                                                                                                   | 未確認                       |
-| 公開状態の通知                           | dispatchやActionsの失敗を、WordPressの管理画面に表示する                                                                                                                                                                                                                                                                                                                                                                  | 未対応                       |
+| 項目                                     | 内容                                                                                                                                                                                                                                                                                                                                                                                                                      | 状態               |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| 旧プレビュー方式の停止                   | `preview/v1/post/{id}`、previewer ロール、Application Password の停止と失効。新方式の確認後に行う（[cms-preview-changes.md の変更4](cms-preview-changes.md#4-旧プレビュー方式の停止新方式の確認後)）                                                                                                                                                                                                                      | 未対応             |
+| 新しいプレビューへの切り替え             | [P9](#p9) の変更1・2をCMSに適用し、[D4](#d4) でプレビュー先を本番の `/preview/` に切り替える。編集者と [P10](#p10) のプレビューの項目を確認する。それまでは現行のReact版（ステージング）のプレビューを使う（2026-12-03決定）                                                                                                                                                                                              | 未対応             |
+| 現行Reactのページの移行                  | [P1](#p1) を案Aで進めた場合に、残したページを順にAstro版へ移し、React版のビルドと配信ルールを外す                                                                                                                                                                                                                                                                                                                         | 未対応             |
+| 管理から外したディレクトリの整理         | `post-cache`・`series-cache` など、使わなくなったサーバー上のディレクトリを消す（[P3](#p3) の未確認事項を解消してから）                                                                                                                                                                                                                                                                                                   | 未確認             |
+| サーバー上の作業フォルダの整理           | リハーサルの作業フォルダ `/home/ishioroshiya/oyakonojikanlabo.jp/.ojl-rehearsal-20261202T144553Z`（本番ファイルの写しを含む）と、公開時の作業フォルダ `.ojl-release-<日時>` を、安定稼働を確かめてから消す                                                                                                                                                                                                                | 未対応             |
+| 写真の使用許諾                           | [P7](#p7) に挙げた、被写体や権利者の許諾が別に要りうる写真について、許諾の有無を確かめる                                                                                                                                                                                                                                                                                                                                  | 未確認             |
+| 法務文書・表記の確認                     | [P7](#p7) の法務文書の表記、titleの末尾と `og:site_name`（現行を維持）。二十四節気の2028年の節入り日を2027年中に追加する                                                                                                                                                                                                                                                                                                  | 未対応             |
+| イベント予約のテスト送信                 | 現行Reactのままの `/event/<slug>/reserve` を使うイベントが出たときに、テスト送信で確かめる（[P10](#p10)）                                                                                                                                                                                                                                                                                                                 | 未対応             |
+| 現行アプリの型エラー・依存の脆弱性       | PR #40の時点で、現行アプリの型エラー18件と依存の脆弱性31件（renewal 側は `astro check` 0件、脆弱性0件）。Reactのまま残すページに関わるものは、[P1](#p1) と合わせて判断する                                                                                                                                                                                                                                                | 未対応             |
+| `/concept` のヒーロー画像                | 写真を画面の全幅に広げているが、元画像は1200×675で、CMSにもこれより大きいサイズの画像がない（`2026/04/8.jpg`）。1920px以上の画面では1.6倍以上に拡大されて粗く見えるため、高解像度の元画像を入手できたら差し替える                                                                                                                                                                                                         | 未対応             |
+| イベント詳細の共有ボタン・画像の切り替え | React版の共有（X・Facebook・LINE・メール）と、メイン画像・作家写真の切り替え表示は移していない。記事詳細にも共有ボタンはないため、サイト全体で入れるかを決める。画像はギャラリーとして一覧で表示している                                                                                                                                                                                                                  | 未対応             |
+| イベント詳細の固定予約ボタン             | スマートフォン（767px以下）の画面下部に固定し、「ほかのイベント」（なければフッター）に入ると下へ隠す。「ほかのイベント」のカードが帯に重なる問題は、カードを小さな横並びの一覧にして解消した（2026-11-17）。残る確認：iPhoneのホームバー付近（safe-area）の余白、実機でのスクロール中の隠れ方・戻り方、ブラウザーの「戻る」でのスクロール位置の復元（Chromiumでのみ確認済み）。確認サイトで実機を確認する（[P10](#p10)） | 未確認             |
+| 親子の時間研究所の紹介ページ             | Astro版を実装済み（2026-11-17）。2026-12-03の決定で、配信の切り替えは公開当日に行う（[P13](#p13)）。公開後は、作業フォルダへ移した準備中ページを残すか消すかを決める                                                                                                                                                                                                                                                      | 公開当日に切り替え |
+| PICOの紹介ページ                         | Astro版を実装済み（2026-11-17）。リンク先の `/culture-school`・`/contact-pico` は現行React（[P1](#p1)）。原稿・店舗情報の確認は [P7](#p7)                                                                                                                                                                                                                                                                                 | 実装済み           |
+| GA4-AとGA4-Bの集約                       | 当面はGA4-Aへのページビューを維持し、新しい計測はGA4-Bへ送る。将来1つにまとめるかは未決定（[計測](#計測gtmga4shopify)）                                                                                                                                                                                                                                                                                                   | 未確認             |
+| 公開状態の通知                           | dispatchやActionsの失敗を、WordPressの管理画面に表示する                                                                                                                                                                                                                                                                                                                                                                  | 未対応             |
