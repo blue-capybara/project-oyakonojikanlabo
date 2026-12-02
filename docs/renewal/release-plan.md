@@ -17,8 +17,9 @@
 
 ### 公開前の残作業（2026-12-03時点）
 
-- [ ] [P13](#p13) の切り替えルールを有効にする：`renewal/deploy/htaccess-production.conf` のコメントアウト中の3行を有効にします（コードの変更1か所）。公開用PRに含めてからマージします。
-- [ ] [P13](#p13) の確認：印刷物のQRコードが指すURL（`/oyako-brands/` か、`/oyako-brands`・`/oyako-brands/index.html`・クエリ付きなどか）と、本番の `oyako-brands/` の中身（`index.html` 以外のファイルの有無）を確かめます。`/oyako-brands/` 以外のファイルを指していると、切り替え後は404になります。
+- [x] [P13](#p13) の切り替えルールを有効にする（2026-12-03。`renewal/deploy/htaccess-production.conf` の3行。ローカルのApacheで確認済み）
+- [x] [P13](#p13) 本番の `oyako-brands/` の中身を確かめる（2026-12-03、読み取りのみ：`index.html` 1件だけ。ほかのファイルへの参照なし）
+- [ ] [P13](#p13) 印刷物のQRコードが指すURLを確かめる。`/oyako-brands/`・`/oyako-brands`・`/oyako-brands/index.html`（クエリ付きを含む）なら正式ページが開きます。`/oyako-brands/` の下のほかのファイルを指していると、切り替え後は404になります。
 - [ ] 公開日を決め、編集者に作業時間中の更新を控えてもらうかを決めます（[D3](#d3)）。
 - [ ] お問い合わせの実送信（公開直後、[A5](#a5)）の担当者と、PICO宛てを試す場合の連絡先を決めます。
 - [ ] 公開用PR（Draft）をレビューし、Ready for review にします。PR #40（`d903604f`）の変更はすべてこのブランチに含まれているため、単独ではマージせず、公開用PRでまとめて統合します（2026-12-03確認）。
@@ -26,7 +27,7 @@
 ### 各項目の状態
 
 - [ ] [P1](#p1) 現行（React）のまま残すページの配信方法を決めて実装する（案Aに決定（2026-12-02）。確認サイトでReact版の配信と転送を確認済み（2026-12-02）。本番での確認とお問い合わせの実送信は公開直後に行う）
-- [ ] [P2](#p2) 本番 `.htaccess` の新しい内容を確定する（準備済み：`renewal/deploy/htaccess-production.conf`。確認サイトで適用・確認済み（2026-12-02）。P13の3行の有効化が残る。本番へは公開当日に適用）
+- [ ] [P2](#p2) 本番 `.htaccess` の新しい内容を確定する（準備済み：`renewal/deploy/htaccess-production.conf`。確認サイトで適用・確認済み（2026-12-02）。P13の3行は2026-12-03に有効化。本番へは公開当日に適用）
 - [ ] [P3](#p3) デプロイスクリプトの管理ディレクトリを新しい出力に合わせる（準備済み。本番への `dry_run` で削除0件・保護対象の変更なしを確認済み（2026-12-02）。本同期は公開当日）
 - [ ] [P4](#p4) 本番ワークフローのビルド・検査・公開後確認をAstro版に切り替える（準備済み。GitHub Actionsで `verify_only`・`dry_run` が成功（2026-12-02）。公開後確認は公開当日に初めて動く）
 - [x] [P5](#p5) URLライフサイクルAPIの認証を通した本番ビルドと検査を完了する（2026-12-02、GitHub Actionsの `verify_only` で完了）
@@ -37,7 +38,7 @@
 - [x] [P10](#p10) 確認サイトで受け入れテストを行う（2026-12-03決定：過去の表示検証・HTTP検証の結果を使い、網羅的な再検証はしない。残りは公開直後の確認と公開後の項目へ移した）
 - [ ] [P11](#p11) 現行サイトの保守修正を最後まで取り込む（2026-12-03時点で取り込む差分なし。公開当日に最終確認（[D1](#d1)））
 - [x] [P12](#p12) イベントの開催状態が、ビルド後の時間経過で古くならないようにする（ブラウザーでの更新は実装済み。2026-12-03決定：定期ビルドは今回は導入しない）
-- [ ] [P13](#p13) `/oyako-brands/` をAstro版に切り替える（2026-12-03決定：公開当日に切り替える。上の「公開前の残作業」の2件が残る）
+- [ ] [P13](#p13) `/oyako-brands/` をAstro版に切り替える（2026-12-03決定：公開当日に切り替える。設定は準備済み。QRコードのURLの確認が残る）
 - [x] [P14](#p14) Astro版の計測イベントをGTMからGA4-Bへ送る設定を追加する（2026-12-02にGTMのバージョン13を公開済み。受信の確認は公開直後（[A2](#a2)））
 
 ## 守ること
@@ -311,7 +312,7 @@ macOS標準の httpd 2.4.67 で `dist/release/` を配信し、CMSと同じ形�
 
 - 配置先：`/home/ishioroshiya/oyakonojikanlabo.jp/public_html`。`.ojl-deploy-root` の内容は `oyakonojikanlabo.jp`。所有者は接続ユーザー（`ishioroshiya`）で、ディレクトリは755、`.htaccess`・`index.html` は644です。配置に必要な書き込み権限があります。
 - rsync：`/usr/bin/rsync` 3.1.3（protocol 31）。GitHub ActionsのUbuntu（3.2.7）との同期は `dry_run` で成功しました。
-- 現行の `.htaccess`（274KB・2189行）は全体が `OJL FRONTEND` ブロックで、ブロック外の行はありません。URLライフサイクルは `Redirect 301` 96行・`R=301` 7行・410 1034行で、APIから取得した件数（[P5](#p5)）と一致します。`/oyako-brands/` の除外行はまだありません（Astro版の `.htaccess` で追加します）。
+- 現行の `.htaccess`（274KB・2189行）は全体が `OJL FRONTEND` ブロックで、ブロック外の行はありません。URLライフサイクルは `Redirect 301` 96行・`R=301` 7行・410 1034行で、APIから取得した件数（[P5](#p5)）と一致します。`/oyako-brands/` の除外行はまだありません（Astro版の `.htaccess` で追加します）。準備中ページ `oyako-brands/index.html` は、既存のディレクトリとしてそのまま配信されています。
 - 管理ディレクトリの現状：`assets`（51ファイル・1.2MB）、`fonts`（4・7.9MB）、`icons`（7・92KB）、`images`（100・30MB）、`post-pages`（199・16MB）、`series-pages`（2・32KB）。`_astro`・`event-pages`・`list-pages`・`preview`・`tag-pages` はありません。
 - 管理しないもの：`post-cache`（6.3MB）、`series-cache`、`series-index.json`、`lp`（78MB）、`oyako-brands`（準備中ページ。公開当日に作業フォルダへ移す。[P13](#p13)）、`react`（50MB）、`renewal-review.oyakonojikanlabo.jp`（確認サイト）、`*.oyakonojikanlabo.jp` のサブドメイン（`cms`・`shop`・`stg` など）、独立したディレクトリ（`ehon-information`・`zukan`・`tumugi` など）。ルート直下の `ads.txt`・`kv6zsv4ztwje.php`・`test.php`・`default_page.png`・`(2025.12.16 19.53).htaccess` も残ります。
 - 容量：バックアップの対象（管理ディレクトリ・`post-cache`・`series-cache`・ルート直下のファイル）は合計約62MBです。ファイルシステムの空きは1.2TB（使用率94%）。アカウントごとの上限は `quota` で取得できないため、サーバーパネルで確認します（未確認）。
@@ -554,7 +555,7 @@ Shopify関連記事の同期を、Astro版の記事HTMLに対応させるか、�
 - 記号：`P=/home/ishioroshiya/oyakonojikanlabo.jp/public_html`（本番）、`W=/home/ishioroshiya/oyakonojikanlabo.jp/.ojl-release-<日時>`（作業フォルダ。`public_html` の外に `mkdir -m 700` で作る）。接続は `ssh IshioroshiyaX`。サーバーでの操作は、最初に `[ "$(cd "$P" && pwd -P)" = /home/ishioroshiya/oyakonojikanlabo.jp/public_html ]` と `grep -qx oyakonojikanlabo.jp "$P/.ojl-deploy-root"` で配置先を確かめてから行います。
 
 1. バックアップ（[D2](#d2)。自動公開を止め、実行中・待機中の実行がないことを確かめた後）
-   - 対象：`assets`・`fonts`・`icons`・`images`・`post-pages`・`series-pages`・`post-cache`・`series-cache`・`oyako-brands`（準備中ページ。[P13](#p13) で移すため）と、ルート直下のファイルすべて（`.htaccess`・`index.html`・`410.html`・`robots.txt`・`sitemap.xml`・`series-index.json` などを含む）。約62MB。`lp`・`oyako-brand`（単数形）・サブドメイン・独立したディレクトリは対象外です（配置でも切り戻しでも触れないため）。
+   - 対象：`assets`・`fonts`・`icons`・`images`・`post-pages`・`series-pages`・`post-cache`・`series-cache`・`oyako-brands`（準備中ページ。[P13](#p13) で移すため）と、ルート直下のファイルすべて（`.htaccess`・`index.html`・`410.html`・`robots.txt`・`sitemap.xml`・`series-index.json` などを含む）。約62MB。`lp`・サブドメイン・独立したディレクトリは対象外です（配置でも切り戻しでも触れないため）。
    - 保存：`cd "$P"` で次を実行します（ルート直下に空白を含むファイル名があるため、区切りはNUL）。
      - `L() { find . -maxdepth 1 -type f -print0; printf '%s\0' assets fonts icons images post-pages series-pages post-cache series-cache oyako-brands; }`
      - `L | tar czf "$W/backup.tgz" --null -T -`
@@ -674,23 +675,27 @@ CMS側のプレビュー変更を準備する
 `/oyako-brands/` をAstro版に切り替える
 
 - 決定（2026-12-03）：Astro版の公開と同時に、準備中ページから正式ページ（Astro版）へ切り替えます。本番の準備中ページは、リニューアルに先行して作った印刷物のQRコードの行き先を確保するための暫定ページです。URL `/oyako-brands/` は変えず、QRコードからは切り替え後も同じURLで正式ページが開きます。
-- 状態：Astro版は実装済み（`renewal/src/pages/oyako-brands.astro` → `post-pages/oyako-brands.html`。成果物に含まれ、[P3](#p3) の `dry_run` で新規ファイルとして同期計画に出ています）。本番の配信は未切り替えで、サーバー上の別管理の準備中ページ（`oyako-brands/index.html`）が表示されます。確認サイト用の `.htaccess`（`htaccess-review.conf`）では、同じ3行を有効にしています。
-- 切り替えの方法（2026-12-03に配信設定を確認）：
-  - 現在の `.htaccess` は `RewriteRule ^oyako-brands(?:/|$) - [L]` で `/oyako-brands/` 以下を全リライトの対象から外しています。そのため、Astro版を配置しただけでは表示が切り替わりません。
-  - [htaccess-production.conf](../../renewal/deploy/htaccess-production.conf) の先頭（12〜15行目）に、切り替えの3行をコメントで用意しています。これを有効にすると、除外の行より前に次の3つが入ります：`/oyako-brands` → `/oyako-brands/` へ301、`/oyako-brands/index.html` → `/oyako-brands/` へ301、`/oyako-brands/` → `post-pages/oyako-brands.html`（Astro版。HTMLと同じ `Cache-Control`）。
+- 状態：準備済み（2026-12-03）。Astro版は実装済み（`renewal/src/pages/oyako-brands.astro` → `post-pages/oyako-brands.html`。成果物に含まれ、[P3](#p3) の `dry_run` で新規ファイルとして同期計画に出ています）。切り替えの3行を有効にしました。本番は未切り替えで、サーバー上の別管理の準備中ページ（`oyako-brands/index.html`）が表示されます。確認サイト用の `.htaccess`（`htaccess-review.conf`）にも、同じ3行があります。
+- 本番の準備中ページ（2026-12-03、`ssh IshioroshiyaX` で読み取りのみ）：`oyako-brands/` の中身は `index.html`（1249バイト、title「親子の時間研究所のブランド紹介｜準備中」）だけで、ほかのファイルへの参照はありません。単数形の `oyako-brand/` はありません（`/oyako-brand/` は404）。現行の本番 `.htaccess` には `oyako-brands` の除外行がなく、既存のディレクトリとしてそのまま配信されています（`/oyako-brands` は `/oyako-brands/` へ301）。
+- 切り替えの方法：
+  - Astro版の `.htaccess` は、`RewriteRule ^oyako-brands(?:/|$) - [L]` で `/oyako-brands/` 以下を全リライトの対象から外します。そのため、除外の行だけでは表示が切り替わりません。
+  - [htaccess-production.conf](../../renewal/deploy/htaccess-production.conf) の先頭で、除外の行より前に次の3行を有効にしました（2026-12-03）：`/oyako-brands` → `/oyako-brands/` へ301、`/oyako-brands/index.html` → `/oyako-brands/` へ301、`/oyako-brands/` → `post-pages/oyako-brands.html`（Astro版。HTMLと同じ `Cache-Control`）。
   - 除外の行は残します。`/oyako-brands/` の下のほかのURLは、今までどおりリライトの対象外です（準備中ページを移した後は404）。
   - 次は変えません（ほかの独立ディレクトリとLPの保護設定も変えません）：`scripts/deploy-production.mjs` の保護対象（`PROTECTED_SOURCE_DIRECTORIES` の `lp`・`oyako-brands`）、`deploy/rsync-excludes.txt` の `/oyako-brands`・`/oyako-brands/***`、`scripts/validate-production-build.mjs` と `renewal/tests/routing.test.mjs` の除外行の検査。デプロイは `oyako-brands/` を同期も削除もしません。配置前の事前確認が求めるのは `lp/` とマーカーだけのため、`oyako-brands/` を移しても配置は止まりません。
 - 何をするか：
-  1. 公開前（コード）：上の3行を有効にします（コメントの `# ` を外す。変更はこのファイルだけ）。公開用PRに含めます。`renewal/tests/routing.test.mjs` は、本番と確認サイトでAstro版へ渡すルールが同じことを検査しているため、有効にしても通る見込みです（未実行）。
-  2. 公開当日（バックアップ）：準備中ページ `oyako-brands/` を、[P8](#p8) の1のバックアップに含めます（2026-12-03に対象へ追加）。単数形の `oyako-brand/` は対象外で、触れません。
+  1. 公開前（コード）：上の3行を有効にしました（2026-12-03。変更は `htaccess-production.conf` だけ。公開用PR #41に含む）。検証の結果：
+     - テスト：`renewal/tests/routing.test.mjs`（8件）と `scripts/deploy-production.test.mjs`（15件）がすべて成功。
+     - 成果物検査：2026-12-02の `dist/release`（実データのURLライフサイクル入り）の `.htaccess` の該当部分を新しい内容に差し替えた写しで、`validate:prod` が成功。
+     - ローカルのApache（macOS標準の httpd 2.4）で同じ写しを配信し、準備中ページの見本を置いた状態と、移した後の状態の両方で確認：`/oyako-brands/`（クエリ付きを含む）が200・h1「親子の時間研究所について」・canonical `https://oyakonojikanlabo.jp/oyako-brands/`・`Cache-Control: public, max-age=60, must-revalidate`。`/oyako-brands` と `/oyako-brands/index.html` が `/oyako-brands/` へ301（クエリは引き継ぐ）。`/oyako-brands/` の下のほかのURLは404。`/lp/` と独立したディレクトリの見本は、置いたファイルのまま200。
+  2. 公開当日（バックアップ）：準備中ページ `oyako-brands/` を、[P8](#p8) の1のバックアップに含めます（2026-12-03に対象へ追加）。
   3. 公開当日（配置後）：本番で `/oyako-brands/` がAstro版で200になったことを確かめてから、準備中ページを公開ディレクトリの外へ移します：`mv "$P/oyako-brands" "$W/oyako-brands-prelaunch"`（`$P`・`$W` は [P8](#p8) と同じ）。移す前でも、3行のルールが先に効くため、準備中ページは表示されません。
 - 確認方法（公開直後、[A1](#a1)）：
   - `/oyako-brands/` が200で、Astro版（h1「親子の時間研究所について」）が表示され、canonical が `https://oyakonojikanlabo.jp/oyako-brands/` であること。
   - `/oyako-brands` と `/oyako-brands/index.html` が `/oyako-brands/` へ301であること。
   - 印刷物のQRコードのURLを実際に開き、正式ページが表示されること（QRコードのURLは公開前に確認）。
-  - `/oyako-brand/`、`/lp/` の各LP、独立したディレクトリが従来どおりであること。
-- 切り戻し：[P8](#p8) の4の3で、移した準備中ページを `.htaccess` より先に戻します。React版の `.htaccess` に戻すと、除外の行により準備中ページが表示されます。Astro版のまま準備中ページだけに戻す場合は、準備中ページを戻してから3行を再びコメントにし、mainから配置します。
-- 未確認：QRコードが指すURL。本番の `oyako-brands/` の中に `index.html` 以外のファイル（画像など）があるか。
+  - `/lp/` の各LP、独立したディレクトリが従来どおりであること。
+- 切り戻し：[P8](#p8) の4の3で、移した準備中ページを `.htaccess` より先に戻します。React版の `.htaccess` は既存のディレクトリをそのまま配信するため、戻した準備中ページが表示されます（現行と同じ）。Astro版のまま準備中ページだけに戻す場合は、準備中ページを戻してから3行をコメントにし、mainから配置します（除外の行により準備中ページが表示されます）。
+- 未確認：QRコードが指すURL。
 
 ### P14
 
@@ -765,7 +770,7 @@ Astro版の計測イベントをGTMからGA4-Bへ送る
 
 12. Astro版の本番配信を確かめます（[A1](#a1)）：トップ、記事（ASCII・日本語）、連載、`/archive`、`/event`、`/culture-school`（React版）、`/preview/` の応答ヘッダー（`no-store`・`noindex`）、404・410の画面、`/privacy` の301。
 13. `/oyako-brands/` を確かめてから、準備中ページを移します（[P13](#p13) の手順3と確認方法）：200・正式ページの表示・canonical、301の2件、QRコードのURL。確認後に `mv "$P/oyako-brands" "$W/oyako-brands-prelaunch"` を行い、もう一度 `/oyako-brands/` が200であることを確かめます。
-14. 別管理と独立したディレクトリが変わっていないこと：`/lp/<既存のLP>/`、`/oyako-brand/`、`/zukan/` などの独立したディレクトリ、`shop`・`cms` などのサブドメインのトップ。`sitemap.xml`・`robots.txt` が本番用であること（[A2](#a2)）。
+14. 別管理と独立したディレクトリが変わっていないこと：`/lp/<既存のLP>/`、`/zukan/` などの独立したディレクトリ、`shop`・`cms` などのサブドメインのトップ。`sitemap.xml`・`robots.txt` が本番用であること（[A2](#a2)）。
 15. 停止中に更新した記事があれば1件開き、反映されていることを確かめます。
 16. CMSのプレビューは切り替えません（[D4](#d4) は公開後）。WordPressの「プレビュー」が、従来どおりステージングのReact版で開くことを確かめます（[A4](#a4)）。
 17. GA4・GTMの計測を確かめます（[A2](#a2)）。
@@ -826,7 +831,7 @@ WordPressのプレビュー先の切り替え（公開後に実施）
 主要URLのステータスと表示
 
 - 状態：未対応
-- 何をするか：配信表の各URLを本番で開きます。対象はトップ、記事、連載、一覧（2ページ目と存在しないページ番号を含む）、イベント一覧・詳細（存在しないslugを含む）、`/concept`、`/about`、`/pico`、`/preview/`、`/lp/`、`/oyako-brands/`（`/oyako-brands` と `/oyako-brands/index.html` の301、`/oyako-brand/` を含む）、Reactのまま残すページ、転送、410、404です。
+- 何をするか：配信表の各URLを本番で開きます。対象はトップ、記事、連載、一覧（2ページ目と存在しないページ番号を含む）、イベント一覧・詳細（存在しないslugを含む）、`/concept`、`/about`、`/pico`、`/preview/`、`/lp/`、`/oyako-brands/`（`/oyako-brands` と `/oyako-brands/index.html` の301を含む）、Reactのまま残すページ、転送、410、404です。
 - 理由：配信ルールの誤りは、本番の配置でしか確かめられない部分があるためです。
 - 確認方法：
   - 200・301・404・410が配信表どおりであること。`/lp/` が切り替え前と同じ内容であること。
