@@ -760,7 +760,7 @@ Astro版の計測イベントをGTMからGA4-Bへ送る
 
 切り替え
 
-7. 公開用PRをmainへマージします（変数が `false` のため配置は起きません）。マージコミットにタグを付けます：`git tag -a astro-release-<日付> <マージコミット> -m "Astro版の公開"` → push。
+7. 公開用PR #41をmainへマージします（変数が `false` のため配置は起きません）。mainのルールセット「Protect main branch」で承認1件が必要です。PR #41の作成者は `nagaoka-liveonl` のため、`blue-capybara` で承認してからマージします（2026-12-03時点で競合なし・CIのチェックなし。過去のPRも `blue-capybara` がGitHubの画面でマージしています）。マージ方法は「Create a merge commit」にします（切り戻しでマージコミットをrevertするため）。マージコミットにタグを付けます：`git tag -a astro-release-<日付> <マージコミット> -m "Astro版の公開"` → push。
 8. mainを選んで `dry_run` を手動実行し、1と同じ同期計画であることを確かめます（`dry_run` は変数が `false` でも動きます）。
 9. 公開前の手動確認：8の件数、削除がないこと、バックアップの完全性の確認が終わっていること。
 10. `PRODUCTION_DEPLOY_ENABLED` を `true` に戻します。
