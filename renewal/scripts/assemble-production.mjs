@@ -75,27 +75,35 @@ export const findShadowedPaths = (rules, paths) => {
   let uriCondition = null;
   for (const raw of rules.split('\n')) {
     const line = raw.trim();
+    try {
+      matchLine(line);
+    } catch (error) {
+      throw new Error(`URLライフサイクルのルールを解釈できません（CMSの出力を確認してください）: ${line}`, { cause: error });
+    }
+  }
+  return hits;
+
+  function matchLine(line) {
     const redirect = /^Redirect\s+301\s+(\S+)\s/.exec(line);
     if (redirect) {
       // mod_alias はパスの前方一致（区切りは /）
       const from = redirect[1].replace(/\/$/, '');
       for (const p of paths) if (`/${p}` === from || `/${p}`.startsWith(`${from}/`)) hits.push([p, line]);
-      continue;
+      return;
     }
     const condition = /^RewriteCond\s+%\{REQUEST_URI\}\s+(\S+)/.exec(line);
     if (condition) {
       uriCondition = new RegExp(condition[1]);
-      continue;
+      return;
     }
     const rule = /^RewriteRule\s+(\S+)\s+\S+(?:\s+\[([^\]]*)\])?/.exec(line);
-    if (!rule) continue;
+    if (!rule) return;
     const pattern = new RegExp(rule[1], /(?:^|,)NC(?:,|$)/.test(rule[2] ?? '') ? 'i' : '');
     for (const p of paths) {
       if (pattern.test(p) && (!uriCondition || uriCondition.test(`/${p}`))) hits.push([p, line]);
     }
     uriCondition = null;
   }
-  return hits;
 };
 
 const listFiles = async (dir, base = dir) => {
@@ -163,6 +171,12 @@ const main = async () => {
   check(
     shadowed.length === 0,
     `URLライフサイクルの301・410が、Astro版のページを隠しています（CMSのURL管理を確認してください）:\n${shadowed.map(([p, rule]) => `  /${p} ← ${rule}`).join('\n')}`,
+  );
+  const count = (pattern) => (generated.match(pattern) ?? []).length;
+  const rules = lifecycle.split('\n').filter((line) => /^Rewrite(?:Rule|Cond)\s/.test(line));
+  console.log(
+    `assemble-production: URLライフサイクルのルール行：301 ${rules.filter((line) => /R=301/.test(line)).length}行・410 ${rules.filter((line) => /\[G,/.test(line)).length}行` +
+      `（Redirect 301 の変換 ${count(/^Redirect\s+301\s/gm)}件、転送先の%エンコードの変換 ${rules.filter((line) => /^RewriteRule\s+\S+\s+\S*\\%/.test(line)).length}件）`,
   );
   console.log(`assemble-production: ${path.relative(REPO_ROOT, outDir)}/ に本番の成果物をまとめました`);
 };

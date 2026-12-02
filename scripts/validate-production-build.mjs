@@ -1,144 +1,105 @@
-import { access, readFile, readdir } from 'node:fs/promises';
+/**
+ * 本番の公開成果物（renewal の assemble:prod が作る dist/release）を、配置の前に検査します。
+ *
+ * 次の検査は、ここでは繰り返しません。
+ *   - .htaccess の生成・URLライフサイクルの有無・Astro版のURLとの衝突、Reactの入口とそのアセット、
+ *     404・410・sitemap・robots の有無、別管理ディレクトリが含まれないこと：renewal/scripts/assemble-production.mjs
+ *   - 記事・連載・一覧のSEO情報、noindex・GTM、プレビューの器：renewal/tests/dist.test.mjs（Astro版のビルド直後）
+ *   - 管理ディレクトリの構成：scripts/deploy-production.mjs（配置の開始時）
+ *
+ * ここで見るのは、成果物全体として次の2点です。
+ *   1. 本番の .htaccess に、別管理の除外・API例外・エラー画面・トップへのフォールバックがないことが保たれている
+ *   2. サイトマップの全URLが配信ファイルに届き、全HTMLが参照する /_astro/・/assets/ のファイルが成果物にある
+ */
+import { existsSync } from 'node:fs';
+import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 
-const outDir = path.resolve(process.cwd(), process.env.BUILD_OUT_DIR ?? 'dist/prod');
-const postPageDir = path.join(outDir, 'post-pages');
-const postCacheDir = path.join(outDir, 'post-cache');
+import { resolvePublicPath } from '../renewal/scripts/serve-dist.mjs';
 
-const listFiles = async (directory, extension) =>
-  (await readdir(directory))
-    .filter((name) => name.endsWith(extension))
-    .sort((a, b) => a.localeCompare(b));
+const outDir = path.resolve(process.cwd(), process.env.BUILD_OUT_DIR ?? 'dist/release');
 
 const assert = (condition, message) => {
-  if (!condition) {
-    throw new Error(message);
-  }
+  if (!condition) throw new Error(message);
 };
 
-const validateRootFiles = async () => {
-  const requiredFiles = ['index.html', '.htaccess', 'sitemap.xml', '410.html'];
-  await Promise.all(requiredFiles.map((name) => access(path.join(outDir, name))));
+const listFiles = async (dir, base = dir) => {
+  const entries = await readdir(dir, { withFileTypes: true });
+  const nested = await Promise.all(
+    entries.map((entry) => {
+      const full = path.join(dir, entry.name);
+      return entry.isDirectory() ? listFiles(full, base) : [path.relative(base, full)];
+    }),
+  );
+  return nested.flat();
+};
 
+const validateHtaccess = async () => {
   const htaccess = await readFile(path.join(outDir, '.htaccess'), 'utf8');
-  assert(htaccess.includes('# BEGIN OJL FRONTEND'), '.htaccessにOJL管理開始マーカーがありません');
-  assert(htaccess.includes('# END OJL FRONTEND'), '.htaccessにOJL管理終了マーカーがありません');
-  assert(
-    htaccess.includes('# BEGIN OJL URL LIFECYCLE'),
-    '.htaccessにURLライフサイクルがありません',
-  );
-  assert(!htaccess.includes('# (no lifecycle rules)'), '.htaccessの301/410ルールが空です');
-  assert(htaccess.includes('RewriteRule ^lp(?:/|$) - [L]'), '.htaccessに/lp/除外がありません');
-  const brandsExclusion = htaccess.indexOf('RewriteRule ^oyako-brands(?:/|$) - [L]');
-  assert(
-    brandsExclusion >= 0 && brandsExclusion < htaccess.indexOf('# BEGIN OJL URL LIFECYCLE'),
-    '.htaccessのURLライフサイクルより前に/oyako-brands/除外がありません',
-  );
+  const lifecycle = htaccess.indexOf('# BEGIN OJL URL LIFECYCLE');
+  for (const directory of ['lp', 'oyako-brands']) {
+    const exclusion = htaccess.indexOf(`RewriteRule ^${directory}(?:/|$) - [L]`);
+    assert(
+      exclusion >= 0 && exclusion < lifecycle,
+      `.htaccessのURLライフサイクルより前に/${directory}/除外がありません`,
+    );
+  }
   assert(
     htaccess.includes('SetEnvIf Request_URI "^/wp-json/ojl/v1/htaccess-rules/?$" AllowRestApi'),
     '.htaccessにXServer向けURLライフサイクルAPI例外がありません',
   );
+  assert(/^ErrorDocument 404 \/404\.html$/m.test(htaccess), '.htaccessの404画面の指定がありません');
+  assert(/^ErrorDocument 410 \/410\.html$/m.test(htaccess), '.htaccessの410画面の指定がありません');
+  assert(
+    !/\sindex\.html \[/.test(htaccess),
+    '.htaccessにトップ（index.html）へのフォールバックがあります',
+  );
+};
+
+const validateSitemap = async () => {
+  const sitemap = await readFile(path.join(outDir, 'sitemap.xml'), 'utf8');
+  const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1]));
+  assert(urls.length > 100, `サイトマップのURLが少なすぎます（${urls.length}件）`);
+  const missing = urls.filter((url) => {
+    const file =
+      url.origin === 'https://oyakonojikanlabo.jp' ? resolvePublicPath(url.pathname) : null;
+    return !file || !existsSync(path.join(outDir, file));
+  });
+  assert(
+    missing.length === 0,
+    `サイトマップのURLに配信ファイルがありません: ${missing.slice(0, 5).join(', ')}`,
+  );
+  console.log(`validate: サイトマップの${urls.length}件が配信ファイルに届くことを確認しました`);
 };
 
 const validateAssetReferences = async () => {
-  const indexHtml = await readFile(path.join(outDir, 'index.html'), 'utf8');
-  const references = [...indexHtml.matchAll(/(?:src|href)="(\/assets\/[^"?#]+)"/g)].map(
-    (match) => match[1],
-  );
-  assert(references.length > 0, 'index.htmlにハッシュ付きアセット参照がありません');
-  await Promise.all(references.map((reference) => access(path.join(outDir, reference))));
-};
-
-const validatePostPairs = async () => {
-  const [htmlFiles, jsonFiles] = await Promise.all([
-    listFiles(postPageDir, '.html'),
-    listFiles(postCacheDir, '.json'),
-  ]);
-
-  assert(htmlFiles.length > 0, '記事HTMLが1件も生成されていません');
-  assert(htmlFiles.length === jsonFiles.length, '記事HTMLとJSONの件数が一致しません');
-
-  for (const jsonFile of jsonFiles) {
-    const slug = jsonFile.slice(0, -'.json'.length);
-    const htmlFile = `${slug}.html`;
-    assert(htmlFiles.includes(htmlFile), `${slug}の記事HTMLがありません`);
-
-    const [rawJson, html] = await Promise.all([
-      readFile(path.join(postCacheDir, jsonFile), 'utf8'),
-      readFile(path.join(postPageDir, htmlFile), 'utf8'),
-    ]);
-    const cache = JSON.parse(rawJson);
-
-    assert(cache.schemaVersion === 1, `${slug}のJSONスキーマが不正です`);
-    assert(cache.slug === slug, `${slug}のJSON内slugが一致しません`);
-    assert(cache.post?.title, `${slug}のJSONに記事タイトルがありません`);
-    assert(cache.post?.content, `${slug}のJSONに記事本文がありません`);
-    assert(html.includes('data-prerendered-article="true"'), `${slug}のHTMLに記事本文がありません`);
-    assert(/<link\b[^>]*rel="canonical"/.test(html), `${slug}のHTMLにcanonicalがありません`);
-    assert(html.includes('id="ojl-post-cache"'), `${slug}のHTMLに埋め込みJSONがありません`);
+  const htmlFiles = (await listFiles(outDir)).filter((file) => file.endsWith('.html'));
+  const missing = new Set();
+  let count = 0;
+  for (const file of htmlFiles) {
+    const html = await readFile(path.join(outDir, file), 'utf8');
+    for (const [, reference] of html.matchAll(/(?:src|href)="\/((?:_astro|assets)\/[^"?#]+)"/g)) {
+      count += 1;
+      if (!existsSync(path.join(outDir, reference))) missing.add(`${file} → /${reference}`);
+    }
   }
-
-  console.log(`validate: ${htmlFiles.length}件の記事HTML/JSONを確認しました`);
-};
-
-const validateSeriesPairs = async () => {
-  const manifest = JSON.parse(await readFile(path.join(outDir, 'series-index.json'), 'utf8'));
+  assert(count > 0, 'HTMLに /_astro/・/assets/ の参照がありません');
   assert(
-    manifest.schemaVersion === 1 && Array.isArray(manifest.series),
-    '連載一覧JSONの形式が不正です',
+    missing.size === 0,
+    `参照先のアセットがありません: ${[...missing].slice(0, 5).join(', ')}`,
   );
-  const [htmlFiles, jsonFiles] = await Promise.all([
-    listFiles(path.join(outDir, 'series-pages'), '.html'),
-    listFiles(path.join(outDir, 'series-cache'), '.json'),
-  ]);
-  assert(
-    htmlFiles.length === manifest.series.length && jsonFiles.length === manifest.series.length,
-    '連載HTML・JSON・一覧の件数が一致しません',
-  );
-  for (const item of manifest.series) {
-    const [raw, html] = await Promise.all([
-      readFile(path.join(outDir, 'series-cache', `${item.slug}.json`), 'utf8'),
-      readFile(path.join(outDir, 'series-pages', `${item.slug}.html`), 'utf8'),
-    ]);
-    const cache = JSON.parse(raw);
-    assert(
-      cache.schemaVersion === 1 && cache.series.databaseId === item.databaseId,
-      '連載キャッシュの対応が不正です',
-    );
-    assert(
-      cache.series.publishedCount === cache.series.episodes.length,
-      '連載の公開回数が一致しません',
-    );
-    assert(
-      html.includes('data-prerendered-series="true"') && html.includes('id="ojl-series-cache"'),
-      '連載HTMLの本文・埋め込みJSONがありません',
-    );
-    assert(
-      html.includes('rel="canonical"') && html.includes('CreativeWorkSeries'),
-      '連載HTMLにSEOメタがありません',
-    );
-    assert(
-      !raw.includes('previewPath') && !raw.includes('#token='),
-      '公開キャッシュにプレビュー情報が含まれています',
-    );
-  }
-  const htaccess = await readFile(path.join(outDir, '.htaccess'), 'utf8');
-  assert(
-    htaccess.includes('RewriteRule ^series(?:/|$) - [R=404,L]'),
-    '連載の不存在・一覧URLの404処理がありません',
-  );
-  console.log(`validate: ${manifest.series.length}件の連載HTML/JSONを確認しました`);
+  console.log(`validate: ${htmlFiles.length}件のHTMLのアセット参照を確認しました`);
 };
 
 async function main() {
-  await Promise.all([validateRootFiles(), validateAssetReferences()]);
-  await validatePostPairs();
-  await validateSeriesPairs();
+  await validateHtaccess();
+  await validateSitemap();
+  await validateAssetReferences();
   console.log(`validate: 本番成果物の確認が完了しました (${outDir})`);
 }
 
 main().catch((error) => {
-  console.error('validate: failed', error);
+  console.error('validate: failed', error.message);
   process.exitCode = 1;
 });

@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { planMoves } from '../integrations/pack-output.mjs';
 import { resolvePublicPath } from '../scripts/serve-dist.mjs';
 import { adaptLifecycleRules, findShadowedPaths, listAstroPaths } from '../scripts/assemble-production.mjs';
+import { pickLifecycleChecks } from '../scripts/smoke-release.mjs';
 
 test('Astroの出力を現行の配信構成へ並べ替える', () => {
   assert.deepEqual(
@@ -188,4 +189,33 @@ test('URLライフサイクルのルールを、Astro版の .htaccess で効く�
   );
   // 変換後も、Astro版のURLを隠す転送は検出できる
   assert.deepEqual(findShadowedPaths(adaptLifecycleRules('Redirect 301 /concept /about'), ['concept', 'conceptual']).map(([p]) => p), ['concept']);
+});
+
+test('URLライフサイクルの不正なルールは、どの行かを示して停止する', () => {
+  assert.throws(() => findShadowedPaths('RewriteRule ^(broken/?$ - [G,L,NC]', ['concept']), /ルールを解釈できません.*\^\(broken/);
+});
+
+test('配置前後の確認に使う301・410の実例を、変換後のURLライフサイクルから1件ずつ選ぶ', () => {
+  const lifecycle = adaptLifecycleRules(
+    [
+      'Redirect 301 /old-slug /new-slug',
+      'Redirect 301 /old-2 /new-2',
+      'RewriteCond %{REQUEST_URI} ^/旧記事/?$',
+      'RewriteRule ^ /%e6%96%b0 [R=301,L,NE]',
+      'RewriteRule ^tags/([^/]+)/?$ /tag/$1 [R=301,L,NE]',
+      'RewriteRule ^(?:24\\-kinds|gone\\-b)/?$ - [G,L,NC]',
+      'RewriteCond %{REQUEST_URI} ^/削除/?$',
+      'RewriteRule ^ - [G,L]',
+      'RewriteRule ^category(?:/.*)?$ - [G,L,NC]',
+    ].join('\n'),
+  );
+  assert.deepEqual(
+    pickLifecycleChecks(lifecycle).map(({ path, status, location }) => [path, status, location]),
+    [
+      ['/old-slug', 301, '/new-slug'],
+      ['/旧記事', 301, '/%e6%96%b0'],
+      ['/24-kinds', 410, undefined],
+      ['/削除', 410, undefined],
+    ],
+  );
 });

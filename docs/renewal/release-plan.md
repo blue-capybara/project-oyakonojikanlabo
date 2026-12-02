@@ -17,10 +17,10 @@
 
 - [ ] [P1](#p1) 現行（React）のまま残すページの配信方法を決めて実装する（案Aに決定（2026-12-02）。配信設定と成果物の生成は準備済み。確認サイト・本番では未確認）
 - [ ] [P2](#p2) 本番 `.htaccess` の新しい内容を確定する（準備済み：`renewal/deploy/htaccess-production.conf`。ローカルのApacheで確認済み。本番未適用）
-- [ ] [P3](#p3) デプロイスクリプトの管理ディレクトリを新しい出力に合わせる（未対応。次工程）
-- [ ] [P4](#p4) 本番ワークフローのビルド・検査・公開後確認をAstro版に切り替える（未対応。成果物の生成は `npm run assemble:prod` で準備済み）
-- [ ] [P5](#p5) URLライフサイクルAPIの認証を通した本番ビルドと検査を完了する（生成・検査の仕組みは準備済み。認証付きの実行は未実施）
-- [ ] [P6](#p6) Shopify関連記事の同期を、Astro版の記事HTMLに対応させるか、無効のままにするかを決める（未確認）
+- [ ] [P3](#p3) デプロイスクリプトの管理ディレクトリを新しい出力に合わせる（準備済み。模擬配置先で確認済み。本番未実行）
+- [ ] [P4](#p4) 本番ワークフローのビルド・検査・公開後確認をAstro版に切り替える（準備済み。GitHub Actions上では未実行）
+- [ ] [P5](#p5) URLライフサイクルAPIの認証を通した本番ビルドと検査を完了する（手順は準備済み：ワークフローの `verify_only`。実行にはブランチのpushが必要）
+- [ ] [P6](#p6) Shopify関連記事の同期を、Astro版の記事HTMLに対応させるか、無効のままにするかを決める（現在は無効。Astro版のHTMLには未対応）
 - [ ] [P7](#p7) 本番に出す仮の文言と未確定の表記を確定する（未確認）
 - [ ] [P8](#p8) 切り替え前のバックアップと切り戻しの手順を用意し、リハーサルする（未対応）
 - [ ] [P9](#p9) CMS側のプレビュー変更を準備する（準備済み。CMSには未適用）
@@ -254,6 +254,43 @@ macOS標準の httpd 2.4.67 で `dist/release/` を配信し、CMSと同じ形�
 - デプロイ時の `.htaccess` の差し替え（`mergeHtaccess`）で、XServerが追加した設定がブロック外に残ること（[P3](#p3)・[P4](#p4)）。
 - 現行本番では `/wp-content/uploads/…`（記事本文の一部の画像の参照先）がReactのHTMLを200で返しており、画像として表示されていません。Astro版では404になります（現行も表示されていないため、表示の変化はありません）。
 
+### 自動公開の仕組み（2026-12-02確定）
+
+本番の配置は、これまでどおり `.github/workflows/production-deploy.yml` だけで行います。トリガー（mainへのpush、WordPressの `repository_dispatch`（`wordpress_content_changed`）、手動実行）、停止制御（`PRODUCTION_DEPLOY_ENABLED`）、同時実行制御（`concurrency: production-deploy`）、production環境のSecrets・SSHの準備は変えていません。ブランチ上の変更のため、mainにマージするまで現行React版の自動公開には影響しません（WordPressの通知と、mainを選んだ手動実行は、mainのワークフローを使います。手動実行でこのブランチを選んだときだけ、このブランチのワークフローが動きます）。
+
+| 順  | ステップ                                                                                                                                          | 失敗したとき                                 |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| 1   | mainを取得（`verify_only` のときだけ、選んだブランチ）                                                                                            | 停止                                         |
+| 2   | Node.js 24、`npm ci`（ルートと `renewal/`。キャッシュは両方の `package-lock.json`）                                                               | 停止                                         |
+| 3   | 既存テスト（`npm test`。配置スクリプトの模擬配置を含む）、`tsc --noEmit`                                                                          | 停止                                         |
+| 4   | React版のビルド（`vite build --mode production`。記事JSON・.htaccess は作らない）                                                                 | 停止                                         |
+| 5   | Astro版のビルド（`RENEWAL_ENV=production`）と `npm --prefix renewal test`（成果物のSEO・noindex・GTM・プレビューの器の検査を含む）                | 停止                                         |
+| 6   | `npm --prefix renewal run assemble:prod`（URLライフサイクルの取得・変換・衝突検査。ルール行の件数をログに出す）                                   | 停止                                         |
+| 7   | `npm run validate:prod`（.htaccess の必須項目、サイトマップの全URLが配信ファイルに届くこと、全HTMLのアセット参照）                                | 停止                                         |
+| 8   | ローカルのApache 2.4で `dist/release` を配信し、`renewal/scripts/smoke-release.mjs` で代表のURLとURLライフサイクルの実例（301・410を各1件）を確認 | 停止（不正な .htaccess はここで500になる）   |
+| 9   | SSHの準備と `npm run deploy:prod`（配置元 `dist/release`。`dry_run` ではサーバーを変更しない）                                                    | 停止。配置途中の失敗は下の順序で被害を限定   |
+| 10  | 公開結果の確認（本番に対して8と同じスクリプト。30秒間隔で3回まで）                                                                                | ワークフローが失敗になる（配置は済んでいる） |
+| 11  | 実行内容の記録（トリガー・実行内容・理由・対象コミット・管理ディレクトリ）                                                                        | —                                            |
+
+手動実行の入力：
+
+- `dry_run`：mainをビルドし、サーバーに接続して同期計画だけを表示します（rsync の `--dry-run`。サーバーは変更しません）。
+- `verify_only`（追加）：選んだブランチをビルドし、6〜8まで行います。SSHの準備・配置・公開結果の確認は行いません。production環境のSecretsのうち、使うのは `URL_LIFECYCLE_API_TOKEN` だけです。
+
+配置の順序（`scripts/deploy-production.mjs`）：
+
+1. 管理ディレクトリへ追加・更新だけを行う（`_astro`・`assets`・`fonts`・`icons`・`images` → `event-pages`・`list-pages`・`post-pages`・`preview`・`series-pages`・`tag-pages`）
+2. ルート直下のファイル（`react-app.html`・`404.html`・`410.html`・`sitemap.xml` など）。`index.html` はまだ置かない
+3. `.htaccess` の `OJL FRONTEND` ブロックを差し替える（XServerの設定は残す）
+4. `index.html` を置く（3より前だと、旧ルールでReactのURLにAstro版のトップが返る）
+5. 管理ディレクトリから、新しい成果物にないファイルを削除する（切り替え前の画面が参照する古いアセットを先に消さない）
+
+管理ディレクトリと残すもの：
+
+- 管理（削除同期の対象）：上の11ディレクトリ。`_astro`・`list-pages`・`tag-pages`・`event-pages`・`preview` は、2026-12-02時点で本番サーバーに存在しないことを確認しました（同名の既存ディレクトリを消すおそれはありません）。
+- 管理から外して残す：`post-cache/`・`series-cache/`（React版の記事JSON）。初回公開では削除しません。`.htaccess` の専用ルールがなくなるため、既存ファイルとしてそのまま配信されます（公開済み記事の内容で、新たに公開される情報はありません）。切り戻し（React版の再配置）では、React版のスクリプトがこれらを再び同期します。削除は、切り戻しの可能性がなくなってから別途判断します。
+- 同期・削除しない：`/lp/`・`/oyako-brands/`・`.well-known/`・`.ojl-deploy-root`・未管理ディレクトリ・ルート直下の既存ファイル（上書きのみ）。
+
 ### HTMLのキャッシュ（Cache-Control）
 
 HTMLにはトップを含めて `max-age=60, must-revalidate` を付けます。ヘッダーがないと、ブラウザーが独自の判断で古いHTMLを使い続けることがあります。2026-11-27には、確認サイトでトップの「読み物」だけが古いまま表示されました。再読み込みすると最新になりました。
@@ -374,51 +411,43 @@ Astro版のヘッダーから送るイベント（`renewal/src/client/site.ts`�
 
 デプロイスクリプトの管理ディレクトリを新しい出力に合わせる
 
-- 状態：未対応
-- 何をするか：`scripts/deploy-production.mjs` の `MANAGED_DIRECTORIES` と、`scripts/deploy-production.test.mjs` を更新します。
-  - 追加：`_astro`・`list-pages`・`tag-pages`・`event-pages`・`preview`
-  - `/pico`・`/oyako-brands/` のAstro版は既存の管理ディレクトリ `post-pages` に入ります。`oyako-brands` は保護対象のまま（サーバー上の別管理のページを残す）にし、成果物に同名のディレクトリは作りません（作るとこのスクリプトが停止します。`renewal/tests/dist.test.mjs` で検査）
-  - 維持：`post-pages`・`series-pages`
-  - 維持（P1 案A）：`assets`・`fonts`・`icons`・`images`。Reactの入口 `react-app.html` はルート直下のファイルとして上書き配置されます
-  - 不要になる：`post-cache`・`series-cache`（Astro版は記事JSONを作りません。`npm run assemble:prod` の成果物にも入れません。いまの `MANAGED_DIRECTORIES` のままでは、これらが欠けているためスクリプトが停止します）
-  - 成果物は `dist/release/`（`npm run assemble:prod`）。`.DS_Store` など不要なファイルは `deploy/rsync-excludes.txt` で除外済み
-  - ワークフローの実行記録（`production-deploy.yml` の「実行内容を記録」）の一覧も合わせます。
-- 理由：このスクリプトは、成果物に未登録のディレクトリがあると停止し、管理ディレクトリが1つでも欠けていても停止します。削除同期の対象は管理ディレクトリだけです。ルート直下のファイルは上書きだけで、未知のディレクトリは残します。
-- 確認方法：`DEPLOY_DRY_RUN=true`（ワークフローでは `dry_run`）で、同期・削除の計画を確認します。`/lp/`・`/oyako-brands/`・`.ojl-deploy-root` に変更がないことも確かめます。
-- 未確認：管理から外すディレクトリ（`post-cache` など）を本番サーバーから消すかどうか。サーバーの `images/` などを、WordPressの本文や外部から参照していないか。
+- 状態：準備済み（2026-12-02）。本番では未実行
+- 何をしたか：`scripts/deploy-production.mjs` の `MANAGED_DIRECTORIES`・配置元（既定 `dist/release`）・配置の順序を変えました（[自動公開の仕組み](#自動公開の仕組み2026-12-02確定)）。
+- 確認したこと：
+  - `scripts/deploy-production.test.mjs` に、偽の `ssh` でローカルのディレクトリを本番に見立てた同期のテストを追加しました（CIの `npm test` でも動きます）。dry-runで何も変わらないこと、管理ディレクトリだけが入れ替わり、別管理・未管理・`post-cache`・XServerの設定が残ること、デプロイ先のマーカーがないと何も変えずに停止することを確かめます。
+  - 実際の `dist/release` を、現行React版の成果物と別管理のファイルを置いた模擬配置先へ配置しました。dry-runでは527ファイルすべてが変わらず、本同期後は管理ディレクトリが成果物と一致し、旧アセットとAstro版にない記事が削除され、`lp`・`oyako-brands`・`post-cache`・`series-cache`・未管理ディレクトリ・XServerの設定が残りました。
+- 未確認：本番での `dry_run`（Xserverのrsync・権限）。管理から外した `post-cache` などを本番から消すかどうか（公開後に判断）。
 
 ### P4
 
 本番ワークフローのビルド・検査・公開後確認をAstro版に切り替える
 
-- 状態：未対応
-- 何をするか：`.github/workflows/production-deploy.yml` と `package.json` の `build:prod` を変えます。
-  - `renewal` で `npm ci` を行い、`RENEWAL_ENV=production npm run build`（本文用CSSの取得を含む）を実行します。
-  - 現行Reactの本番ビルド（`npm run build:prod`。`URL_LIFECYCLE_API_TOKEN` 付き）も行い、`npm --prefix renewal run assemble:prod`（`URL_LIFECYCLE_API_TOKEN` を渡す）で `dist/release/` にまとめます。`.htaccess` の生成・URLライフサイクルの挿入・停止条件はこのスクリプトにあります（[成果物の生成](#成果物の生成npm-run-assembleprod)）。準備済み（2026-12-02）
-  - 配置元を `dist/prod` から `dist/release` に変えます（`deploy-production.mjs` の `DEPLOY_SOURCE_DIR`）。
-  - `validate:prod`（`scripts/validate-production-build.mjs`）を置き換えます。現行の検査はReact版の記事JSON（`post-cache`）と `data-prerendered-article` を前提にしています。Astro版の成果物検査は `renewal/tests/dist.test.mjs` にあります。
-  - 「公開結果を確認」のステップを置き換えます。現行は `dist/prod/post-cache` から記事を1件選び、`data-prerendered-article` を探しています。
-  - Node は `renewal/package.json` の `engines`（22.23.4以上）を満たすようにします。
-- 理由：現行のワークフローはReact版の成果物を前提に組まれているためです。
-- 確認方法：確認サイトへのリハーサル（[P8](#p8)）、または `workflow_dispatch` の `dry_run` で、ビルドから検査と同期計画までが通ることを確認します。
-- 補足：次の検査をこのワークフローに含めます：記事数・連載数が現行のサイトマップと合うこと、全記事のSEO情報、noindexが外れていること、GTMの出力、プレビューの器に未公開情報が含まれないこと。2026-11-17時点のサイトマップの件数は、本番219件、Astro版222件です。差のうち2件は `/concept`・`/about` の追加で、残りは未照合です。
+- 状態：準備済み（2026-12-02）。GitHub Actions上では未実行（mainにマージするまで、WordPressの通知はmainの現行ワークフローを使います）
+- 何をしたか：`.github/workflows/production-deploy.yml` を [自動公開の仕組み](#自動公開の仕組み2026-12-02確定) のとおりに変えました。`validate:prod` はAstro版の成果物向けに書き換え、`assemble:prod` と `renewal/tests/dist.test.mjs` と重なる検査は持たせていません。「公開結果を確認」は `renewal/scripts/smoke-release.mjs` に置き換えました。
+- 確認したこと（ローカル、Node 24.22）：ルートと `renewal/` の `npm ci`・テスト・`tsc`、React版・Astro版の本番ビルド、`assemble:prod`（URLライフサイクルはCMSと同じ形式のサンプル）、`validate:prod`（サイトマップ236件・HTML 338件）、ローカルのApacheでの `smoke-release.mjs`（21件）。停止の確認：ルールの正規表現が壊れている（`assemble:prod` で停止）、Apacheが解釈できない行（Apacheの確認で500になり停止）、参照先のアセットがない（`validate:prod` で停止）、配置元がない（`deploy:prod` で停止）。
+- 未確認：GitHub Actionsのrunnerでの実行（特にApacheの確認のステップは、Ubuntuの `apache2` の構成で初めて動かします）。最初に `verify_only` で確かめます（[P5](#p5)）。
+- 補足：記事数・連載数と現行サイトマップの照合は入れていません。サイトマップの全URLが配信ファイルに届くことは確かめます。
 
 ### P5
 
 URLライフサイクルAPIの認証を通した本番ビルドと検査を完了する
 
-- 状態：生成・検査の仕組みは準備済み（2026-12-02）。認証付きの実行は未実施
-  - `npm run assemble:prod` は取得失敗・空のブロック・Astro版のURLとの衝突で停止します。CMSの出力の既存の問題（`Redirect 301` が404になる、日本語の転送先が壊れる）は変換で回避します（[既存の問題](#cmsのurlライフサイクル出力で見つかった既存の問題)）。
-  - 本番の現状（2026-12-02、`curl` で確認）：`/tag/<slug>/page/<n>` は `/tag/<slug>` へ301、`/tags/<slug>`・`/events/<slug>`・`/search/<語>` は301、`/category/…`・`/page/<n>`・`/feature/f-3`・旧記事 `/24-kinds-of-socks-which-i-want-to-wear-every-day/` は410。
-- 何をするか：`URL_LIFECYCLE_API_TOKEN` を注入できる環境で、`URL_LIFECYCLE_REQUIRED=true` の厳格ビルドと検査を行います。
-- 理由：PR #40の残事項として、本番ビルドがこのAPIの認証で401になり、成果物の検査が完了していません。また、301・410のルールが新しいURL（`/features`・`/concept` など）と衝突しないかも確認できていません（未確認）。
-- 確認方法：`URL_LIFECYCLE_API_TOKEN=… npm --prefix renewal run assemble:prod` が成功すること（ブロックが空でないこと・新しいURLに当たるルールがないことはスクリプトが検査）。あわせて、生成された `Redirect 301` の件数と日本語の転送先の有無を控え、確認サイトか本番で代表のURLを `curl` で確かめます。
+- 状態：手順は準備済み（2026-12-02）。認証付きの実行は未実施（手元にトークンがないため。新しい発行や取得はしていません）
+- 何をするか：GitHub Actionsで、トークンをログや成果物に出さずに実データで生成・検査します。
+  1. このブランチをGitHubへpushします（pushだけではワークフローは動きません。`push` のトリガーはmainだけです）。
+  2. Actionsの「本番ビルド・デプロイ」で「Run workflow」を選び、ブランチに `feat/astro-renewal-20261114`、`verify_only` にチェック、`dry_run` はチェックなしで実行します。production環境には保護ルール・ブランチの制限がないため（2026-12-02に確認）、ブランチからでも `URL_LIFECYCLE_API_TOKEN` を使えます。
+  3. 「本番成果物をまとめる」のログで、URLライフサイクルのルール行の件数、`Redirect 301` と %エンコードの変換件数を控えます。Astro版のURLとの衝突があればここで停止し、該当するURLとルールが表示されます。
+  4. 「ローカルのApacheで配信を確認」のログで、URLライフサイクルの実例（変換した301・日本語の301・410）が期待どおりか確かめます。タグ一覧の2ページ目以降が200になることもここで確かめます。
+- トークンの扱い：`scripts/postbuild.mjs` はヘッダーにだけ使い、ログにはエンドポイントだけを出します。成果物（`.htaccess`）にはルールだけが入ります。`verify_only` では成果物をアップロードせず、サーバーにも接続しません。
+- 既知の結果（本番の現状、2026-12-02、`curl`）：`/tag/<slug>/page/<n>` は `/tag/<slug>` へ301、`/tags/<slug>`・`/events/<slug>`・`/search/<語>` は301、`/category/…`・`/page/<n>`・`/feature/f-3`・旧記事 `/24-kinds-of-socks-which-i-want-to-wear-every-day/` は410。
 
 ### P6
 
 Shopify関連記事の同期を、Astro版の記事HTMLに対応させるか、無効のままにするかを決める
 
-- 状態：未確認
+- 状態：無効のまま（2026-12-02確認）。リポジトリ変数にもproduction環境の変数にも `SHOPIFY_ARTICLES_ENABLED` はありません（個人アカウントのため組織の変数もありません）。ワークフローの同期ジョブは実行されていません。今回は有効・無効を変えていません
+  - Astro版の記事HTML（`dist/release/post-pages/*.html`）を `verifyPublicHtml` に渡すと「記事HTMLの識別マーカーがありません」で失敗します。有効にした場合、新規・更新した記事はShopifyに保存されず、エラーとして報告されます。同期済みの記事は変わりません。公開終了した記事は従来どおり非公開になります。
+  - 本番ワークフローの `verify_only`・`dry_run` では、同期ジョブを実行しません（`dry_run` は従来どおり）。
 - 何をするか：`scripts/shopify-articles.mjs` の `verifyPublicHtml` は公開中の記事HTMLにある `main[data-prerendered-article="true"]` と `script#ojl-post-cache` を検証します。Astro版の記事HTMLにはどちらもありません。同期を有効にする場合は、検証をAstro版に合わせます。
 - 理由：本番ワークフローは、リポジトリ変数 `SHOPIFY_ARTICLES_ENABLED` が `true` のとき、デプロイ後にこの同期を実行します（[docs/shopify-related-articles.md](../shopify-related-articles.md)）。
 - 確認方法：変数の現在の値を確認します（未確認）。有効にする場合は、`scripts/shopify-articles.test.mjs` をAstro版のHTMLで通します。
@@ -478,6 +507,7 @@ Shopify関連記事の同期を、Astro版の記事HTMLに対応させるか、�
   - 戻している間の自動公開の扱いを決めます。たとえば `PRODUCTION_DEPLOY_ENABLED` を一時的に `false` にして、WordPressの更新でリニューアル後の成果物が再び配置されるのを防ぎます。
   - リニューアルの基点とマージの前後にタグを付け、旧コードをGitに残します。
 - 理由：revertして再ビルドするだけでは、WordPressの内容が変わっていた場合に元の状態へ戻せません。また、公開後に増えるディレクトリ（`_astro`・`list-pages` など）は、旧コードのデプロイでは消えません。
+- 補足（2026-12-02）：Astro版の配置では `post-cache/`・`series-cache/` を消さないため、React版の再配置で切り戻した直後もReact版の記事JSONがそろっています。Astro版で増えたディレクトリと `react-app.html`・`404.html`・`410.html` は残りますが、React版の `.htaccess` からは参照されません。
 - 確認方法：確認サイトで保存・切り替え・切り戻しを一通り行い、切り戻し後に現行の表示とURLのステータスが戻ることを確認します。
 
 ### P9
@@ -597,7 +627,7 @@ Astro版の計測イベントをGTMからGA4-Bへ送る
 切り替え（mainへのマージと本番ワークフローの実行）
 
 - 状態：未対応
-- 何をするか：先に `dry_run` で同期計画を確認します。そのうえでリニューアルのブランチをmainへマージし、本番ワークフローでビルド・検査・同期を行います。
+- 何をするか：事前にブランチから `verify_only` で実データの生成・検査を通しておきます（[P5](#p5)）。mainへマージするとpushのトリガーで本番ワークフローが動き、そのまま配置します。そのため、同期計画（`dry_run`）を先に見るには、マージの前に `PRODUCTION_DEPLOY_ENABLED` を `false` にしてからマージし、`dry_run` を確認したあとに `true` に戻して手動実行します（この手順にするかは公開日に判断。未確認）。
 - 理由：本番の配置はこのワークフローだけで行うためです。
 - 確認方法：ワークフローの各ステップが成功し、「公開結果を確認」（[P4](#p4) で置き換えたもの）が通ること。
 - 補足：切り替え中にWordPressの更新が重なっても、ワークフローは `concurrency` で順に実行されます。切り替えの時間帯に編集を控えてもらうかは、公開日が決まってから判断します（未確認）。
