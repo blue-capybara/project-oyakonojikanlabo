@@ -15,7 +15,7 @@ on:
         default: 手動で本番を再生成
         type: string
       dry_run:
-        description: サーバーを変更せず同期内容だけ確認する
+        description: サーバーを変更せず同期内容だけ確認する（mainではなく選んだブランチをビルドする）
         required: true
         default: false
         type: boolean
@@ -53,11 +53,11 @@ jobs:
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
 
     steps:
-      # 公開はmainだけ。verify_only のときだけ、選んだブランチ（github.sha）を取得してサーバーには接続しない
+      # 公開はmainだけ。手動実行の verify_only・dry_run のときだけ、選んだブランチ（github.sha）を取得する（サーバーは変更しない）
       - name: 対象ブランチを取得
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ (github.event_name == 'workflow_dispatch' && inputs.verify_only) && github.sha || 'main' }}
+          ref: ${{ (github.event_name == 'workflow_dispatch' && (inputs.verify_only || inputs.dry_run)) && github.sha || 'main' }}
 
       - name: Node.jsを準備
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -206,7 +206,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           MANUAL_REASON: ${{ inputs.reason }}
           WORDPRESS_REASON: ${{ github.event.client_payload.reason }}
-          TARGET_REF: ${{ (github.event_name == 'workflow_dispatch' && inputs.verify_only) && github.ref_name || 'main' }}
+          TARGET_REF: ${{ (github.event_name == 'workflow_dispatch' && (inputs.verify_only || inputs.dry_run)) && github.ref_name || 'main' }}
         run: |
           reason="$EVENT_NAME"
           if [ -n "$MANUAL_REASON" ]; then
