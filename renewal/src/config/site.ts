@@ -6,9 +6,14 @@ export const CMS_ORIGIN = 'https://cms.oyakonojikanlabo.jp';
 export const GRAPHQL_ENDPOINT = `${CMS_ORIGIN}/graphql`;
 export const PREVIEW_ENDPOINT = `${CMS_ORIGIN}/wp-json/ojl/v1/series-preview`;
 
-/** 既存のtitle・OGPの表記（「｜親子の時間研究所」）は検索結果への影響を避けるため維持します。 */
-export const PUBLISHER_NAME = '親子の時間研究所';
-export const TITLE_SUFFIX = `｜${PUBLISHER_NAME}`;
+/** サイト名（title の末尾・og:site_name・トップのtitle）。 */
+export const SITE_NAME = '絵本のような暮らし';
+export const TITLE_SUFFIX = `｜${SITE_NAME}`;
+/** トップのdescription・og:description */
+export const SITE_DESCRIPTION =
+  '絵本の世界を、毎日の暮らしに。絵本にまつわる読みものや、ものづくり、雑貨、イベントなどを通して、絵本のある暮らしをご提案します。';
+/** ブランド共通のOGP画像。固有の画像を持たないページ（トップを含む）に使います。差し替えはここだけで行います */
+export const DEFAULT_OG_IMAGE = `${CMS_ORIGIN}/wp-content/uploads/2026/11/doikaya-series-thumbnail.webp`;
 export const GTM_ID = 'GTM-WZ6QF8Z3';
 export const LINE_URL = 'https://lin.ee/xbkG0G2';
 export const SHOP_URL = 'https://shop.oyakonojikanlabo.jp/';

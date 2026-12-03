@@ -2,7 +2,7 @@
 import ArticleCard from '../components/ArticleCard.astro';
 import LineCta from '../components/LineCta.astro';
 import ArticleView from '../components/react/ArticleView';
-import { TITLE_SUFFIX, absoluteUrl, postPath } from '../config/site';
+import { SITE_NAME, TITLE_SUFFIX, absoluteUrl, postPath } from '../config/site';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { buildArticleBodyHtml } from '../lib/content/articleBody';
 import type { ArticleModel } from '../lib/content/models';
@@ -45,7 +45,7 @@ const jsonLd = [
     ...(article.date ? { datePublished: article.date } : {}),
     ...(article.modified ? { dateModified: article.modified } : {}),
     ...(article.image ? { image: article.image.src } : {}),
-    publisher: { '@type': 'Organization', name: '親子の時間研究所' },
+    publisher: { '@type': 'Organization', name: SITE_NAME },
   },
 ];
 ---
