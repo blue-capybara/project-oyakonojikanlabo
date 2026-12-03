@@ -1,0 +1,118 @@
+---
+/**
+ * 特集・連載の一覧（/features、2ページ目以降は /features/page/<n>、存在しない番号は404）。
+ * 掲載対象と並びはトップの特集欄と同じ getFeatures()（掲載指定のある連載を新しい順に、続けて特集をCMSの順に）。
+ * トップは先頭の数件だけを表示し、この一覧では全件を12件ずつ表示します。
+ * CMSには「過去に特集だったもの」を取得する仕組みがないため、現在登録されている特集だけを掲載します。
+ */
+import '../../styles/features.css';
+import Pagination from '../../components/Pagination.astro';
+import { FEATURES_PATH, TITLE_SUFFIX } from '../../config/site';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import type { FeatureEntry } from '../../lib/content/features';
+import { listPagePath, pageParam, paginate } from '../../lib/content/listing';
+import { describe } from '../../lib/content/text';
+import { getFeatures } from '../../lib/wp/data';
+
+export async function getStaticPaths() {
+  const entries = await getFeatures();
+  const pages = paginate(entries);
+  // 0件でもナビゲーションの移動先がなくならないよう、1ページ目だけは作ります
+  if (pages.length === 0) return [{ params: { page: undefined }, props: { page: 1, total: 1, items: [], count: 0 } }];
+  return pages.map(({ page, total, items }) => ({
+    params: { page: pageParam(page) },
+    props: { page, total, items, count: entries.length },
+  }));
+}
+
+interface Props {
+  page: number;
+  total: number;
+  items: FeatureEntry[];
+  count: number;
+}
+
+const { page, total, items, count } = Astro.props;
+const suffix = page > 1 ? `（${page}ページ目）` : '';
+const image = items.find((item) => item.image)?.image?.src;
+---
+
+<BaseLayout
+  title={`特集・連載${suffix}${TITLE_SUFFIX}`}
+  ogTitle={`特集・連載${suffix}`}
+  description="絵本のような暮らしの特集と連載の一覧です。作品や作り手、暮らしの道具にまつわる特集と、続きもので届ける連載をまとめています。"
+  canonicalPath={listPagePath(FEATURES_PATH, page)}
+  image={image}
+  currentPath={FEATURES_PATH}
+>
+  <div class="container listing features">
+    <nav class="breadcrumb" aria-label="パンくず">
+      <a href="/">トップ</a>
+      <span aria-hidden="true">›</span>
+      {
+        page > 1 ? (
+          <>
+            <a href={FEATURES_PATH}>特集・連載</a>
+            <span aria-hidden="true">›</span>
+            <span aria-current="page">{page}ページ目</span>
+          </>
+        ) : (
+          <span aria-current="page">特集・連載</span>
+        )
+      }
+    </nav>
+    <header class="listing__header">
+      <span class="eyebrow" lang="en">FEATURES</span>
+      <h1 class="listing__title">特集・連載</h1>
+      <p class="features__lead">作品や作り手、暮らしの道具を掘り下げる特集と、続きもので届ける連載をまとめています。</p>
+      {count > 0 && <p class="listing__count">全{count}件</p>}
+    </header>
+
+    {
+      items.length > 0 ? (
+        <ul class="features__list">
+          {items.map((item, index) => {
+            const text = describe(item.excerpt, item.contentHtml);
+            return (
+              <li>
+                <a class:list={['feature-row', !item.image && 'feature-row--no-image']} href={item.href}>
+                  {item.image && (
+                    <span class="feature-row__image">
+                      <img
+                        src={item.image.src}
+                        srcset={item.image.srcSet ?? undefined}
+                        sizes="(min-width: 900px) 46vw, (min-width: 768px) 680px, 100vw"
+                        alt=""
+                        loading={index < 2 ? 'eager' : 'lazy'}
+                      />
+                    </span>
+                  )}
+                  <span class="feature-row__body">
+                    {item.labels.length > 0 && (
+                      <span class="feature-row__labels">
+                        {item.labels.map((label) => (
+                          <span class:list={['pill', 'pill--small', item.kind === 'series' ? 'pill--yellow' : 'pill--pink']}>{label}</span>
+                        ))}
+                      </span>
+                    )}
+                    <h2 class="feature-row__title">{item.title}</h2>
+                    {text && <span class="feature-row__text">{text}</span>}
+                    <span class="feature-row__more" aria-hidden="true">
+                      {item.kind === 'series' ? '連載を見る' : '読む'}　→
+                    </span>
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <div class="listing-empty">
+          <p class="listing-empty__title">現在掲載している特集・連載はありません</p>
+          <a class="more-link" href="/archive">読み物一覧へ　→</a>
+        </div>
+      )
+    }
+    <Pagination basePath={FEATURES_PATH} page={page} total={total} />
+  </div>
+</BaseLayout>

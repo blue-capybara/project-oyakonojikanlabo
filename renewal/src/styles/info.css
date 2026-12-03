@@ -1,0 +1,678 @@
+/*
+ * この場所について（/concept）と運営者情報（/about）。
+ * /concept はデザイン原本 about.html の構成（背景色・二重罫線・3色の丸・写真と文章の関係）を引き継ぎ、
+ * 日本語はゴシック体（Zen Kaku Gothic New）、装飾の欧文と数字だけ EB Garamond にしています。
+ * hover では文字色や画像の大きさを変えず、下線で反応を示します。
+ */
+
+/* 本文中のテキストリンク（共通の a:hover の色の変化を打ち消し、下線で示す） */
+.concept-org__text a,
+.operator :is(p, dd) a {
+  color: var(--color-link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+.concept-org__text a:hover,
+.operator :is(p, dd) a:hover {
+  color: var(--color-link);
+  text-decoration-thickness: 2px;
+}
+
+/* ===== ヒーロー ===== */
+/*
+ * 写真は画面の全幅に広げ、文字は共通コンテナ（.container）の幅に収めます。
+ * 高さはPCで画面の高さの64%を基本に、下限・上限を設けます（横幅に比例しては伸ばしません）。
+ * 元画像は1200×675でこれより大きい版がないため、広い画面では拡大表示になります。
+ */
+.concept-hero {
+  position: relative;
+  height: max(320px, 46vh);
+  max-height: 440px;
+  overflow: hidden;
+  color: var(--color-paper);
+}
+.concept-hero__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* SPは高さで拡大率が決まるため横位置だけを調整し、くつしたを右へ寄せて左の皿と布の上に文字を置きます */
+  object-position: 36% 50%;
+}
+/* 写真全体は暗くせず、下端をわずかに沈めます。文字の背後は .concept-hero__copy::before で暗くします */
+.concept-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(28, 28, 32, 0.22), rgba(28, 28, 32, 0) 42%);
+  pointer-events: none;
+}
+.concept-hero__copy {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  bottom: 22px;
+  text-shadow: 0 1px 3px rgba(20, 20, 24, 0.55);
+}
+/* 白い布の上でも白文字が読めるよう、文字の周りだけをぼかした影で暗くします（文字の位置に追従） */
+.concept-hero__copy::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: calc(var(--gutter) - 120px);
+  bottom: -60px;
+  width: 520px;
+  height: 260px;
+  max-width: calc(100% + 120px);
+  background: radial-gradient(closest-side, rgba(28, 28, 32, 0.46), rgba(28, 28, 32, 0));
+  pointer-events: none;
+}
+.concept-hero__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font: 400 11px/1.4 var(--font-latin);
+  letter-spacing: 0.24em;
+}
+.concept-hero__eyebrow::before {
+  content: '';
+  width: 18px;
+  height: 2px;
+  background: var(--color-yellow);
+}
+.concept-hero__title {
+  margin: 10px 0 0;
+  font: 700 26px/1.5 var(--font-sans);
+  letter-spacing: 0.08em;
+}
+.concept-hero__lead {
+  margin: 6px 0 0;
+  font: 500 14px/1.7 var(--font-sans);
+  letter-spacing: 0.06em;
+}
+@media (min-width: 768px) {
+  .concept-hero {
+    height: clamp(420px, 56vh, 560px);
+    max-height: none;
+  }
+  .concept-hero__image {
+    object-position: 60% 72%;
+  }
+  .concept-hero__copy {
+    bottom: 44px;
+  }
+  .concept-hero__copy::before {
+    width: 640px;
+    height: 320px;
+    bottom: -90px;
+  }
+  .concept-hero__eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.26em;
+  }
+  .concept-hero__eyebrow::before {
+    width: 22px;
+  }
+  .concept-hero__title {
+    margin-top: 14px;
+    font-size: 34px;
+  }
+  .concept-hero__lead {
+    margin-top: 8px;
+    font-size: 15px;
+  }
+}
+@media (min-width: 1100px) {
+  .concept-hero {
+    height: clamp(480px, 64vh, 720px);
+  }
+  .concept-hero__copy {
+    bottom: 56px;
+  }
+}
+
+/* ===== ブランドメッセージ ===== */
+.concept-message {
+  position: relative;
+  max-width: calc(760px + var(--gutter) * 2);
+  margin-inline: auto;
+  padding: 40px var(--gutter) 0;
+}
+.concept-message__label {
+  margin: 0 0 14px;
+  font: 500 12px/1.6 var(--font-sans);
+  letter-spacing: 0.3em;
+  color: var(--color-link);
+}
+.concept-message__body {
+  padding-top: 28px;
+  border-top: 4px double var(--color-pink);
+}
+.concept-prose p {
+  margin: 0;
+  font: 400 16px/1.9 var(--font-sans);
+  letter-spacing: 0.02em;
+  text-wrap: pretty;
+  word-break: auto-phrase;
+}
+.concept-prose p + p {
+  margin-top: 1.6em;
+}
+@media (min-width: 768px) {
+  .concept-message {
+    padding-top: 72px;
+  }
+  .concept-message__body {
+    padding-top: 40px;
+  }
+  .concept-prose p {
+    font-size: 17px;
+  }
+}
+/* 広い画面では、原本どおり本文の右外に縦書きで置きます */
+@media (min-width: 1100px) {
+  .concept-message__label {
+    position: absolute;
+    top: 80px;
+    right: calc(var(--gutter) - 52px);
+    margin: 0;
+    writing-mode: vertical-rl;
+    letter-spacing: 0.34em;
+  }
+  .concept-message {
+    padding-top: 80px;
+  }
+  .concept-message__body {
+    padding-top: 44px;
+  }
+}
+
+/* ===== 写真 ===== */
+.concept-photos {
+  max-width: calc(1088px + var(--gutter) * 2);
+  margin: 40px auto 0;
+  padding-inline: var(--gutter);
+}
+.concept-photos__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.concept-photos__grid img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+.concept-photos__grid img:first-child {
+  grid-column: 1 / -1;
+  aspect-ratio: 16 / 9;
+}
+.concept-photos figcaption {
+  margin-top: 10px;
+  font: 400 13px/1.8 var(--font-sans);
+  letter-spacing: 0.02em;
+  color: var(--color-ink-mute);
+}
+@media (min-width: 768px) {
+  .concept-photos {
+    margin-top: 56px;
+  }
+  .concept-photos__grid {
+    grid-template-columns: 1.4fr 1fr 1fr;
+    gap: 10px;
+    height: 240px;
+  }
+  .concept-photos__grid img,
+  .concept-photos__grid img:first-child {
+    grid-column: auto;
+    aspect-ratio: auto;
+  }
+  .concept-photos figcaption {
+    margin-top: 12px;
+  }
+}
+@media (min-width: 1100px) {
+  .concept-photos__grid {
+    height: 300px;
+  }
+}
+
+/* ===== メッセージの続き・印象的な言葉 ===== */
+.concept-message--continued {
+  padding-top: 40px;
+}
+.concept-quote {
+  margin-top: 32px;
+  padding: 30px 12px;
+  border-top: 4px double var(--color-pink);
+  border-bottom: 4px double var(--color-pink);
+  text-align: center;
+}
+.concept-quote__main {
+  margin: 0;
+  font: 500 19px/1.8 var(--font-sans);
+  letter-spacing: 0.06em;
+}
+.concept-quote__sub {
+  margin: 16px 0 0;
+  font: 700 15px/1.8 var(--font-sans);
+  letter-spacing: 0.08em;
+}
+/* 句読点の区切りの途中では折り返さず、1〜2文字だけの行を作らない */
+.concept-quote__main span,
+.concept-quote__sub span,
+.concept-photos figcaption span,
+.concept-phrase {
+  display: inline-block;
+}
+.concept-quote .dots {
+  margin-top: 18px;
+}
+@media (min-width: 768px) {
+  .concept-message--continued {
+    padding-top: 72px;
+  }
+  .concept-quote {
+    margin-top: 52px;
+    padding: 44px 24px;
+  }
+  .concept-quote__main {
+    font-size: 23px;
+    letter-spacing: 0.08em;
+  }
+  .concept-quote__sub {
+    margin-top: 24px;
+    font-size: 18px;
+    letter-spacing: 0.12em;
+  }
+  .concept-quote .dots {
+    gap: 7px;
+    margin-top: 26px;
+  }
+  .concept-quote .dots span {
+    width: 7px;
+    height: 7px;
+  }
+}
+
+/* ===== この場所にあるもの・運営について・LINE ===== */
+.concept-section {
+  margin-top: 56px;
+}
+@media (min-width: 768px) {
+  .concept-section {
+    margin-top: 72px;
+  }
+}
+
+/* 3つの入口。PCは3列、タブレットは画像を左に置いた1列、SPは縦並びの1列 */
+.concept-entries {
+  display: grid;
+  gap: 40px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.concept-entry {
+  padding-top: 20px;
+  border-top: 4px solid var(--color-pink);
+}
+.concept-entry:nth-child(2) {
+  border-color: var(--color-yellow);
+}
+.concept-entry:nth-child(3) {
+  border-color: var(--color-green);
+}
+.concept-entry__link,
+.concept-entry__link:hover {
+  color: var(--color-ink);
+}
+.concept-entry__link {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}
+.concept-entry__image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+.concept-entry__body {
+  display: block;
+  min-width: 0;
+}
+.concept-entry__title {
+  margin: 0;
+  font: 700 18px/1.6 var(--font-sans);
+  letter-spacing: 0.1em;
+}
+.concept-entry__text {
+  display: block;
+  margin-top: 10px;
+  font: 400 15px/1.9 var(--font-sans);
+  color: var(--color-ink-sub);
+  text-wrap: pretty;
+  word-break: auto-phrase;
+}
+.concept-entry__more {
+  display: inline-block;
+  margin-top: 16px;
+  font: 500 14px/1.6 var(--font-sans);
+  letter-spacing: 0.08em;
+}
+.concept-entry__link:hover .concept-entry__more {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+@media (min-width: 600px) {
+  .concept-entry__link {
+    grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+}
+@media (min-width: 900px) {
+  .concept-entries {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 36px;
+    margin-top: 36px;
+  }
+  .concept-entry__link {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+}
+
+/* 運営について：3つの入口の下に置く控えめな補足 */
+.concept-org {
+  padding-top: 24px;
+  border-top: 1px solid var(--color-line);
+}
+.concept-org__label {
+  margin: 0;
+  font: 700 11px/1.6 var(--font-sans);
+  letter-spacing: 0.26em;
+  color: var(--color-link);
+}
+.concept-org__text {
+  margin: 8px 0 0;
+  font: 400 14px/1.9 var(--font-sans);
+  color: var(--color-ink-sub);
+  text-wrap: pretty;
+}
+
+.concept-line .line-cta__title {
+  font: 700 17px/1.8 var(--font-sans);
+  letter-spacing: 0.1em;
+}
+.concept-line .line-cta__text {
+  margin-top: 10px;
+  font: 400 15px/1.9 var(--font-sans);
+  color: var(--color-ink-sub);
+}
+.concept-line .line-button {
+  margin-top: 22px;
+  padding: 14px 32px;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+}
+.concept-line .line-button:hover {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ===== 私たちについて（/about） =====
+ * 写真・見出し・案内文は最大900px、メッセージ・運営者情報・末尾の案内は最大680pxで、どちらも同じ中心線に置きます（文章は左寄せ）。
+ * パンくずは共通コンテナの左端のままです。
+ */
+.operator__wide,
+.operator__column {
+  margin-inline: auto;
+}
+.operator__wide {
+  max-width: 900px;
+}
+.operator__column {
+  max-width: var(--article);
+}
+.operator__header {
+  margin-top: 32px;
+}
+.operator h1 {
+  margin: 12px 0 0;
+  font: 700 24px/1.6 var(--font-sans);
+  letter-spacing: 0.1em;
+}
+.operator__lead,
+.operator__more {
+  margin: 24px 0 0;
+  font: 400 16px/1.9 var(--font-sans);
+}
+/* 元画像が16:9のため、切り抜かずに幅に合わせて縮小します */
+.operator__photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 32px;
+  border-radius: 4px;
+}
+.operator .operator__list-title {
+  margin-top: 64px;
+}
+.operator__list {
+  margin: 20px 0 0;
+  border-top: 1px solid var(--color-line);
+}
+.operator__list > div {
+  display: grid;
+  gap: 4px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--color-line);
+}
+.operator__list dt {
+  font: 500 14px/1.8 var(--font-sans);
+  letter-spacing: 0.08em;
+  color: var(--color-ink-sub);
+}
+.operator__list dd {
+  margin: 0;
+  font: 400 16px/1.9 var(--font-sans);
+}
+.operator__more {
+  margin-top: 32px;
+}
+.operator__more + .operator__more {
+  margin-top: 8px;
+}
+
+/* メッセージ（1つ目は通常表示、2つ目は標準の details で開閉）。本文は左寄せで、原稿の改行だけを残し、それ以外は自然に折り返します */
+.operator-message {
+  margin-top: 48px;
+}
+.operator-message__title {
+  margin: 0;
+  font: 700 18px/1.7 var(--font-sans);
+  letter-spacing: 0.06em;
+}
+.operator-message__body {
+  margin-top: 20px;
+}
+.operator-message__body p {
+  margin: 0;
+  font: 400 16px/1.95 var(--font-sans);
+}
+.operator-message__body p + p {
+  margin-top: 0.9em;
+}
+
+/* 開閉する部分。summary 全体を淡い色の操作領域にし、リンクと見分けられるよう下線は付けません */
+.operator-story {
+  margin-top: 48px;
+}
+.operator-story summary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 18px 20px;
+  border-radius: 8px;
+  background: var(--color-cream);
+  cursor: pointer;
+  list-style: none;
+  transition: background-color 0.15s;
+}
+/* 見出しは句の切れ目で、行の長さをそろえて折り返します（未対応のブラウザでは通常の折り返し） */
+.operator-story summary .operator-message__title {
+  min-width: 0;
+  text-wrap: balance;
+  word-break: auto-phrase;
+}
+.operator-story summary::-webkit-details-marker {
+  display: none;
+}
+.operator-story summary:hover {
+  background: color-mix(in srgb, var(--color-cream) 80%, var(--color-yellow));
+}
+.operator-story__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 14px/1.6 var(--font-sans);
+  letter-spacing: 0.08em;
+  color: var(--color-link);
+  white-space: nowrap;
+}
+/*
+ * 「続きを読む」「閉じる」は open 属性に合わせて片方だけを見せます（visibility: hidden のため読み上げにも片方だけが入ります）。
+ * 2つを同じ位置に重ねて幅を長いほうにそろえ、開閉で見出しの折り返しが変わらないようにします。
+ */
+.operator-story__labels {
+  display: grid;
+  justify-items: start;
+}
+.operator-story__label {
+  grid-area: 1 / 1;
+}
+.operator-story[open] .operator-story__label--closed,
+.operator-story:not([open]) .operator-story__label--open {
+  visibility: hidden;
+}
+/* 開閉の印（＋／−）は線で描き、読み上げには含めません */
+.operator-story__icon {
+  position: relative;
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+.operator-story__icon::before,
+.operator-story__icon::after {
+  content: '';
+  position: absolute;
+  inset: 5px 0 auto;
+  height: 2px;
+  background: currentColor;
+}
+.operator-story__icon::after {
+  transform: rotate(90deg);
+}
+.operator-story[open] .operator-story__icon::after {
+  display: none;
+}
+/* 余白は段落・見出しの外側の余白で取り、閉じるアニメーションの最後に余白だけが残って跳ねないようにします */
+.operator-story .operator-message__body {
+  margin-top: 0;
+  overflow: hidden;
+}
+.operator-story .operator-message__body > :first-child {
+  margin-top: 24px;
+}
+.operator-story .operator-message__body > :last-child {
+  margin-bottom: 8px;
+}
+/* 長文は行間を少し詰め、段落の間（約0.75行）と話題の切り替わる小見出しの前（約2.5行）で余白に差をつけます */
+.operator-story .operator-message__body p {
+  line-height: 1.8;
+  text-wrap: pretty; /* 段落の最後に「た。」のような短い行を残しにくくします（未対応のブラウザでは通常の折り返し） */
+}
+.operator-story .operator-message__body p + p {
+  margin-top: 0.75em;
+}
+.operator-story__heading {
+  margin: 2.5em 0 0.5em;
+  font: 700 16px/1.7 var(--font-sans);
+  letter-spacing: 0.06em;
+  word-break: auto-phrase; /* 句の切れ目で折り返します（未対応のブラウザでは通常の折り返し） */
+}
+/* スマホでは原稿の改行を外して画面幅で折り返し、短い行が残らないようにします（PCは原稿の改行のまま） */
+@media (max-width: 767px) {
+  .operator-story .operator-message__body br {
+    display: none;
+  }
+}
+/*
+ * 開閉のアニメーション（約200ms）。::details-content をグリッドにし、行の高さを 0fr ↔ 1fr で変えます（Chrome・Safari の両方で動く書き方）。
+ * ::details-content に未対応のブラウザ・動きを減らす設定・JavaScript無効では、通常の details として即時に開閉します。
+ * 1fr は中身の高さに追従するため、開いた後に固定の高さは残りません。
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .operator-story::details-content {
+    display: grid;
+    grid-template-rows: 0fr;
+    overflow: clip;
+    transition:
+      grid-template-rows 0.2s ease,
+      content-visibility 0.2s allow-discrete;
+  }
+  .operator-story[open]::details-content {
+    grid-template-rows: 1fr;
+  }
+}
+@media (min-width: 768px) {
+  .operator-message__title {
+    font-size: 20px;
+  }
+  .operator__header {
+    margin-top: 48px;
+  }
+  .operator h1 {
+    font-size: 28px;
+  }
+  .operator__lead,
+  .operator__more,
+  .operator__list dd {
+    font-size: 17px;
+  }
+  .operator__photo {
+    margin-top: 40px;
+  }
+  .operator-message,
+  .operator-story {
+    margin-top: 56px;
+  }
+  .operator-story summary {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 20px 24px;
+  }
+  .operator-story__labels {
+    justify-items: end;
+  }
+  .operator__list > div {
+    grid-template-columns: 160px minmax(0, 1fr);
+    gap: 24px;
+  }
+  .operator__list dt {
+    padding-top: 2px;
+  }
+}

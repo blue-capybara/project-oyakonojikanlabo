@@ -1,0 +1,48 @@
+{
+  "type": "series",
+  "series": {
+    "databaseId": 900000,
+    "slug": "fixture-series",
+    "title": "【架空データ】検証用の連載",
+    "heroTitle": "",
+    "heroSubtitle": "",
+    "content": "<p>ローカル確認用の架空の連載紹介文です。実在する未公開の内容は含みません。</p>",
+    "excerpt": "",
+    "date": "2026-10-20T01:00:00Z",
+    "featuredImage": { "node": { "sourceUrl": null } },
+    "seriesStatus": "ongoing",
+    "totalEpisodes": 4,
+    "showInFeatured": false,
+    "publishedCount": 2,
+    "episodes": [
+      {
+        "databaseId": 900011,
+        "episodeNumber": 1,
+        "title": "第1回（公開済み）",
+        "path": "/series-toyota-kazuhiko-1",
+        "publishedAt": "2026-10-27T01:00:00Z",
+        "imageUrl": null,
+        "preview": false
+      },
+      {
+        "databaseId": 900012,
+        "episodeNumber": 2,
+        "title": "第2回（公開済み）",
+        "path": "/series-toyota-kazuhiko-2",
+        "publishedAt": "2026-11-10T01:00:00Z",
+        "imageUrl": null,
+        "preview": false
+      },
+      {
+        "databaseId": 900001,
+        "episodeNumber": 3,
+        "title": "第3回（下書き）",
+        "path": "https://stg.oyakonojikanlabo.jp/preview?p=900001&series_preview=1#token=fixture-token",
+        "publishedAt": "2026-11-24T01:00:00Z",
+        "imageUrl": null,
+        "preview": true
+      }
+    ],
+    "upcomingEpisodes": []
+  }
+}

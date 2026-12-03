@@ -19,7 +19,7 @@ const SERIES_CACHE_DIR = path.join(OUT_DIR, 'series-cache');
 const SERIES_PAGE_DIR = path.join(OUT_DIR, 'series-pages');
 const PAGE_SIZE = 20;
 const SCHEMA_VERSION = 1;
-const RESERVED_SINGLE_SEGMENT_PATHS = new Set([
+export const RESERVED_SINGLE_SEGMENT_PATHS = new Set([
   'about',
   'and-the-institute-of-time-for-parents',
   'archive',

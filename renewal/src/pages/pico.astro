@@ -1,0 +1,178 @@
+---
+/**
+ * PICO（/pico。現行と同じURL）。「絵本のような暮らし」の実店舗の紹介です。
+ * 店舗情報は現行React版（src/pages/PicoPage.tsx）の「営業時間・アクセス」と、CMSのイベント情報で照合できた内容だけを載せます。
+ * 現行版にあった架空の商品・価格・「1,000冊」などの数字は、確認できないため載せていません（release-plan.md の P7）。
+ * イベントは現行版と同じく、カテゴリー event-pico のうち開催中・今後のもの（スクールを除く）を、
+ * 既存の comparePicoEventSchedule（手動順位→次回開催の近い順）で並べます。
+ */
+import '../styles/events.css';
+import '../styles/places.css';
+import { Image } from 'astro:assets';
+import EventCard from '../components/EventCard.astro';
+import EventRefresh from '../components/EventRefresh.astro';
+import { PICO_EVENTS_PATH, PROVISIONAL, TITLE_SUFFIX, absoluteUrl } from '../config/site';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { eventStatus } from '../lib/content/events';
+import { getEvents } from '../lib/wp/data';
+import { comparePicoEventSchedule } from '../../../src/lib/eventSchedule.ts';
+import exhibition from '../assets/pico/pico-exhibition.jpg';
+import front from '../assets/pico/pico-front.jpg';
+import shelves from '../assets/pico/pico-shelves.jpg';
+import windowShelf from '../assets/pico/pico-window.jpg';
+
+const now = new Date();
+const events = (await getEvents())
+  .filter((event) => event.category?.slug === 'event-pico' && event.eventType !== 'school')
+  .filter((event) => eventStatus(event, now) !== 'past')
+  .sort(comparePicoEventSchedule)
+  .slice(0, 6);
+
+const photos = [
+  { image: front, caption: '店の入口', alt: '「CULTURE & BOOK Cafe PICO」の看板がある店の入口と、店頭に置かれた案内' },
+  // 縦長の写真のため、棚の絵本が入るよう下寄りで切り抜きます
+  { image: windowShelf, caption: '窓辺の本棚', alt: '窓辺の棚に、表紙を見せて並べた絵本', position: '50% 78%' },
+  { image: exhibition, caption: '作品展のようす', alt: '白い壁に飾られた額装の絵' },
+];
+const description = `「${PROVISIONAL.brandName}」の実店舗、カルチャー＆ブックカフェ PICO（大阪府豊中市）の紹介です。店内のようす、イベント、店舗情報とアクセスをご案内します。`;
+---
+
+<BaseLayout title={`PICO${TITLE_SUFFIX}`} ogTitle="PICO" description={description} canonicalPath="/pico" image={absoluteUrl(shelves.src)} currentPath="/pico">
+  <div class="container place">
+    <nav class="breadcrumb" aria-label="パンくず">
+      <a href="/">トップ</a>
+      <span aria-hidden="true">›</span>
+      <span aria-current="page">PICO</span>
+    </nav>
+
+    <header class="place-hero">
+      <Image class="place-hero__image" src={shelves} alt="絵本や児童書が並ぶ木の棚と、表紙を見せて並べた絵本" widths={[720, 1200]} sizes="(min-width: 1120px) 1088px, 100vw" loading="eager" />
+      <div class="place-hero__text">
+        <span class="eyebrow eyebrow--gold">「{PROVISIONAL.brandName}」の実店舗</span>
+        <h1 class="place-hero__title">PICO</h1>
+        <p class="place-hero__name">カルチャー＆ブックカフェ PICO（大阪府豊中市）</p>
+      </div>
+    </header>
+
+    <section class="place-section place-intro" aria-label="PICOについて">
+      <p>
+        PICOは、「{PROVISIONAL.brandName}」の実店舗です。絵本と暮らしの道具を、実際に手に取ってご覧いただけます。
+      </p>
+      <p>絵本とアートがまじわる場所で、子どもも、大人も、それぞれのたのしみ方を見つけられる。そんな、ちょっとふしぎでたのしい文化のよりどころです。</p>
+      <p>作家さんの原画展やトークなどのイベントのほか、講座や教室もひらいています。</p>
+    </section>
+
+    <section class="place-section" aria-labelledby="pico-inside-heading">
+      <div class="section-heading">
+        <span class="eyebrow eyebrow--gold">INSIDE</span>
+        <h2 id="pico-inside-heading">店内のようす</h2>
+      </div>
+      <ul class="place-photos">
+        {
+          photos.map((photo) => (
+            <li>
+              <figure>
+                <Image
+                  src={photo.image}
+                  alt={photo.alt}
+                  widths={[400, 720]}
+                  sizes="(min-width: 768px) 33vw, 100vw"
+                  loading="lazy"
+                  style={photo.position ? `object-position:${photo.position}` : undefined}
+                />
+                <figcaption>{photo.caption}</figcaption>
+              </figure>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section class="place-section" aria-labelledby="pico-events-heading">
+      <div class="section-heading">
+        <span class="eyebrow eyebrow--gold">EVENTS</span>
+        <h2 id="pico-events-heading">PICOのイベント</h2>
+      </div>
+      {
+        events.length > 0 ? (
+          <ul class="ev-list ev-list--related">
+            {events.map((event) => (
+              <li>
+                <EventCard event={event} now={now} compact sizes="112px" />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="place-empty">現在、ご案内できる開催中・開催予定のイベントはありません。これまでのイベントは一覧からご覧いただけます。</p>
+        )
+      }
+      <p class="place-links">
+        <a class="more-link" href={PICO_EVENTS_PATH}>
+          PICOのイベントをすべて見る　→
+        </a>
+        <a class="more-link" href="/culture-school">
+          講座・教室（カルチャースクール）を見る　→
+        </a>
+      </p>
+    </section>
+
+    <section class="place-section" aria-labelledby="pico-access-heading">
+      <div class="section-heading">
+        <span class="eyebrow eyebrow--gold">ACCESS</span>
+        <h2 id="pico-access-heading">店舗情報・アクセス</h2>
+      </div>
+      <dl class="place-info">
+        <div>
+          <dt>店名</dt>
+          <dd>カルチャー＆ブックカフェ PICO</dd>
+        </div>
+        <div>
+          <dt>住所</dt>
+          <dd>
+            〒560-0012 大阪府豊中市上野坂2丁目3-3 エルベラーノ1F
+            <a class="place-info__link" href="https://maps.app.goo.gl/sPreNhwogKR3nYRKA" target="_blank" rel="noopener noreferrer">
+              Googleマップで見る<span class="visually-hidden">（新しいタブで開きます）</span>
+            </a>
+          </dd>
+        </div>
+        <div>
+          <dt>営業時間</dt>
+          <dd>
+            季節や時期によって異なります。最新の営業時間はGoogleマップでご確認ください。
+          </dd>
+        </div>
+        <div>
+          <dt>アクセス</dt>
+          <dd>
+            <span class="place-info__line">大阪モノレール「少路駅」から徒歩8分</span>
+            <span class="place-info__line">阪急宝塚線「豊中駅」から車で7分</span>
+          </dd>
+        </div>
+        <div>
+          <dt>駐車場</dt>
+          <dd>近隣にコインパーキングがあります（有料）</dd>
+        </div>
+        <div>
+          <dt>お問い合わせ</dt>
+          <dd>
+            <a class="place-info__link place-info__line" href="tel:0676547069">電話 06-7654-7069</a>
+            <a class="place-info__link place-info__line" href="/contact-pico">お問い合わせフォーム</a>
+            <span class="place-info__note">レンタルスペースやイベント開催のご相談も、お問い合わせフォームから受け付けています。</span>
+          </dd>
+        </div>
+        <div>
+          <dt>Instagram</dt>
+          <dd>
+            <a class="place-info__link place-info__line" href="https://www.instagram.com/ehon_salon_pico/" target="_blank" rel="noopener noreferrer">
+              @ehon_salon_pico（絵本・イベント情報）<span class="visually-hidden">（新しいタブで開きます）</span>
+            </a>
+            <a class="place-info__link place-info__line" href="https://www.instagram.com/culture_bookcafe_pico/" target="_blank" rel="noopener noreferrer">
+              @culture_bookcafe_pico（スクール・イベント情報）<span class="visually-hidden">（新しいタブで開きます）</span>
+            </a>
+          </dd>
+        </div>
+      </dl>
+    </section>
+  </div>
+  <EventRefresh events={events} />
+</BaseLayout>

@@ -1,0 +1,502 @@
+/*
+ * プライバシーポリシー（/privacy-policy）・特定商取引法に基づく表記（/notationbased）・お問い合わせ（/contact）。
+ * 見出しの大きさ・罫線・余白は運営者情報（/about、info.css の .operator）にそろえます。
+ * 本文は読みやすい幅（--article）に収め、長いURL・メールアドレスは body の overflow-wrap: anywhere で折り返します。
+ */
+.doc {
+  --color-error: #a63d3a;
+  padding-bottom: 8px;
+}
+.doc__header {
+  max-width: var(--article);
+  margin-top: 32px;
+}
+.doc h1 {
+  margin: 12px 0 0;
+  font: 700 24px/1.6 var(--font-sans);
+  letter-spacing: 0.1em;
+  word-break: auto-phrase;
+}
+.doc__date {
+  margin: 8px 0 0;
+  font: 400 13px/1.8 var(--font-sans);
+  letter-spacing: 0.06em;
+  color: var(--color-ink-mute);
+}
+.doc__lead {
+  margin: 20px 0 0;
+  font: 400 16px/1.9 var(--font-sans);
+  color: var(--color-ink-sub);
+}
+.doc__section {
+  max-width: 720px;
+  margin-top: 56px;
+}
+.doc__heading {
+  margin: 0 0 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-line);
+  font: 700 18px/1.6 var(--font-sans);
+  letter-spacing: 0.08em;
+}
+@media (min-width: 768px) {
+  .doc__header {
+    margin-top: 48px;
+  }
+  .doc h1 {
+    font-size: 28px;
+  }
+  .doc__lead {
+    font-size: 17px;
+  }
+  .doc__section {
+    margin-top: 72px;
+  }
+  .doc__heading {
+    font-size: 20px;
+  }
+}
+
+/* 本文中のテキストリンク（共通の a:hover の色の変化を打ち消し、下線で示す。/about と同じ） */
+.legal a,
+.contact-form a,
+.doc__lead a {
+  color: var(--color-link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+.legal a:hover,
+.contact-form a:hover {
+  color: var(--color-link);
+  text-decoration-thickness: 2px;
+}
+
+/* ===== 法務文書の本文（WordPressの原稿をそのまま表示） ===== */
+.legal {
+  max-width: var(--article);
+  margin-top: 32px;
+  font: 400 16px/1.95 var(--font-sans);
+  letter-spacing: 0.02em;
+}
+.legal > :first-child,
+.legal section > :first-child {
+  margin-top: 0;
+}
+.legal p,
+.legal ul,
+.legal ol,
+.legal dl {
+  margin: 1.2em 0 0;
+}
+.legal ul,
+.legal ol {
+  padding-left: 1.6em;
+}
+.legal ul {
+  list-style: disc;
+}
+/* 入れ子の番号（lower-roman など）は原稿のインライン指定のまま表示します */
+.legal li + li,
+.legal li > ol,
+.legal li > ul {
+  margin-top: 0.6em;
+}
+.legal li::marker {
+  color: var(--color-ink-sub);
+}
+.legal h2 {
+  margin: 48px 0 0;
+  padding-left: 14px;
+  border-left: 3px solid var(--color-pink);
+  font: 700 18px/1.6 var(--font-sans);
+  letter-spacing: 0.04em;
+  word-break: auto-phrase;
+}
+.legal hr {
+  margin: 48px 0;
+  border: 0;
+  border-top: 1px solid var(--color-line);
+}
+.legal hr + section > h2,
+.legal hr + h2 {
+  margin-top: 0;
+}
+/* 原稿内の定義リスト（お問い合わせ窓口など） */
+.legal dl {
+  border-top: 1px solid var(--color-line);
+}
+.legal dt {
+  padding-top: 14px;
+  font: 500 14px/1.8 var(--font-sans);
+  letter-spacing: 0.08em;
+  color: var(--color-ink-sub);
+}
+.legal dd {
+  margin: 0;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--color-line);
+}
+@media (min-width: 768px) {
+  .legal {
+    margin-top: 40px;
+    font-size: 17px;
+  }
+  .legal h2 {
+    font-size: 20px;
+  }
+  .legal dl {
+    display: grid;
+    grid-template-columns: 8em minmax(0, 1fr);
+  }
+  .legal dt,
+  .legal dd {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .legal dt {
+    padding-right: 16px;
+  }
+}
+
+/* 特定商取引法に基づく表記：見出しごとの項目名と内容。SPは縦、PCは2列（/about の一覧と同じ） */
+.legal-terms {
+  max-width: 820px;
+  margin: 32px 0 0;
+  border-top: 1px solid var(--color-line);
+}
+.legal-terms > div {
+  display: grid;
+  gap: 6px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--color-line);
+}
+.legal-terms dt {
+  font: 700 15px/1.7 var(--font-sans);
+  letter-spacing: 0.06em;
+  word-break: auto-phrase;
+}
+.legal-terms dd.legal {
+  margin: 0;
+  max-width: none;
+  font-size: 16px;
+}
+@media (min-width: 768px) {
+  .legal-terms {
+    margin-top: 40px;
+  }
+  .legal-terms > div {
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 32px;
+    padding: 26px 0;
+  }
+  .legal-terms dd.legal {
+    font-size: 16px;
+  }
+}
+
+/* ===== お問い合わせフォーム ===== */
+.contact-form {
+  max-width: 720px;
+}
+.field {
+  margin-top: 28px;
+}
+.field__label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font: 700 15px/1.6 var(--font-sans);
+  letter-spacing: 0.06em;
+}
+/* 必須・任意は色だけでなく文字で示します */
+.field__badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 3px;
+  font: 700 11px/1.5 var(--font-sans);
+  letter-spacing: 0.08em;
+  color: var(--color-ink-sub);
+  background: var(--color-card);
+}
+.field__badge--required {
+  /* 白文字とのコントラストを確保するため、リンク色より濃い色にします */
+  border-color: #9b5753;
+  color: #fff;
+  background: #9b5753;
+}
+.field__hint {
+  margin: 0 0 8px;
+  font: 400 13px/1.7 var(--font-sans);
+  color: var(--color-ink-sub);
+}
+.field__hint .is-over {
+  font-weight: 700;
+  color: var(--color-error);
+}
+/* 16px未満だとiOSで入力時に拡大されるため16pxにします。枠の太さは変えず、状態は色と outline で示します（レイアウトを動かさない） */
+.field__input {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 4px;
+  background: #fff;
+  font: 400 16px/1.6 var(--font-sans);
+  color: var(--color-ink);
+}
+.field__input::placeholder {
+  color: var(--color-ink-mute);
+}
+.field__input:hover {
+  border-color: var(--color-ink-mute);
+}
+.field__input:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 1px;
+  border-color: var(--color-gold);
+}
+.field__input[aria-invalid='true'] {
+  border-color: var(--color-error);
+  background: #fff8f7;
+}
+.field__select {
+  appearance: none;
+  padding-right: 44px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236e635c' stroke-width='1.6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+  cursor: pointer;
+}
+.field__textarea {
+  min-height: 200px;
+  resize: vertical;
+}
+.field__error {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 0;
+  font: 500 14px/1.7 var(--font-sans);
+  color: var(--color-error);
+}
+.field__error::before {
+  content: '!';
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  border-radius: 50%;
+  background: var(--color-error);
+  font: 700 12px/18px var(--font-sans);
+  text-align: center;
+  color: #fff;
+}
+
+/* 画像添付：枠全体がファイル選択のラベル。入力欄にフォーカスがあるときは枠に outline を出します */
+.dropzone {
+  display: grid;
+  gap: 4px;
+  padding: 28px 16px;
+  border: 1.5px dashed var(--color-line-strong);
+  border-radius: 4px;
+  background: var(--color-card);
+  text-align: center;
+  cursor: pointer;
+}
+.dropzone:hover,
+.dropzone.is-dragging {
+  border-color: var(--color-link);
+  background: var(--color-pink-soft);
+}
+.visually-hidden:focus-visible + .dropzone {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+.dropzone__main {
+  font: 500 15px/1.7 var(--font-sans);
+}
+.dropzone__sub {
+  font: 400 13px/1.7 var(--font-sans);
+  color: var(--color-ink-sub);
+}
+.dropzone + .field__error,
+.dropzone ~ .field__hint {
+  margin-top: 10px;
+}
+.usage {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--color-line);
+}
+.usage span {
+  display: block;
+  height: 100%;
+  background: var(--color-link);
+}
+.previews {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.previews li {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--color-line);
+}
+.previews img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.previews__remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(40, 32, 28, 0.78);
+  font: 700 16px/32px var(--font-sans);
+  color: #fff;
+  cursor: pointer;
+}
+.previews__remove:hover {
+  background: rgba(40, 32, 28, 0.95);
+}
+@media (min-width: 600px) {
+  .previews {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+/* 同意：チェックボックスとラベルの文字の大きさをそろえ、押せる範囲を広げます */
+.field--consent {
+  margin-top: 36px;
+}
+.consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.consent input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 3px 0 0;
+  accent-color: var(--color-link);
+  cursor: pointer;
+}
+.consent label {
+  font: 400 16px/1.8 var(--font-sans);
+  cursor: pointer;
+}
+.consent label .field__badge {
+  margin-left: 8px;
+  vertical-align: 2px;
+}
+.consent input[aria-invalid='true'] {
+  outline: 2px solid var(--color-error);
+  outline-offset: 2px;
+}
+
+.contact-form__submit {
+  margin-top: 40px;
+}
+.submit-button {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  padding: 16px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--color-ink);
+  font: 700 16px/1.5 var(--font-sans);
+  letter-spacing: 0.2em;
+  color: var(--color-paper);
+  cursor: pointer;
+}
+.submit-button:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.submit-button:disabled {
+  background: var(--color-ink-mute);
+  text-decoration: none;
+  cursor: not-allowed;
+}
+@media (min-width: 768px) {
+  .submit-button {
+    max-width: 360px;
+  }
+}
+.form-status {
+  margin: 20px 0 0;
+  padding: 16px 18px;
+  border-left: 4px solid;
+  font: 500 15px/1.8 var(--font-sans);
+}
+.form-status:focus {
+  outline: none;
+}
+.form-status:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+.form-status--done {
+  border-color: var(--color-green-deep);
+  background: var(--color-green-soft);
+}
+.form-status--error {
+  border-color: var(--color-error);
+  background: #fbeceb;
+  color: var(--color-error);
+}
+
+/* ===== よくある質問（開閉は標準の details。キーボードでも開閉できます）。上の罫線は見出しの下線を使います ===== */
+.faq__item {
+  border-bottom: 1px solid var(--color-line);
+}
+.faq__item summary {
+  position: relative;
+  display: block;
+  padding: 18px 40px 18px 0;
+  font: 700 15px/1.7 var(--font-sans);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  list-style: none;
+}
+.faq__item summary::-webkit-details-marker {
+  display: none;
+}
+.faq__item summary::after {
+  content: '＋';
+  position: absolute;
+  top: 18px;
+  right: 8px;
+  color: var(--color-link);
+}
+.faq__item[open] summary::after {
+  content: '−';
+}
+.faq__item summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.faq__item p {
+  margin: 0;
+  padding: 0 0 20px;
+  font: 400 15px/1.9 var(--font-sans);
+  color: var(--color-ink-sub);
+}

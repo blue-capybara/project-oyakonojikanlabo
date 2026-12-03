@@ -1,0 +1,45 @@
+---
+/**
+ * 特定商取引法に基づく表記（/notationbased。現行と同じURL）。
+ * 原稿は現行と同じWordPressの固定ページ（/notationbased）からビルド時に取得します。
+ * 見出し（h2）ごとに項目名と内容の一覧にして表示します。文言は変えません（lib/content/legal.ts）。
+ */
+import '../styles/support.css';
+import { TITLE_SUFFIX } from '../config/site';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { splitByHeading } from '../lib/content/legal';
+import { describe, formatDotDate } from '../lib/content/text';
+import { getPage } from '../lib/wp/data';
+
+const path = '/notationbased';
+const page = await getPage(path);
+const { leadHtml, sections } = splitByHeading(page.contentHtml);
+---
+
+<BaseLayout title={`${page.title}${TITLE_SUFFIX}`} ogTitle={page.title} description={describe('', page.contentHtml)} canonicalPath={path} currentPath={path}>
+  <div class="container doc">
+    <nav class="breadcrumb" aria-label="パンくず">
+      <a href="/">トップ</a>
+      <span aria-hidden="true">›</span>
+      <span aria-current="page">{page.title}</span>
+    </nav>
+    <header class="doc__header">
+      <div class="eyebrow" lang="en">LEGAL NOTICE</div>
+      <h1>{page.title}</h1>
+      {page.date && <p class="doc__date"><time datetime={page.date}>{formatDotDate(page.date)}</time></p>}
+    </header>
+    {leadHtml && <div class="legal" set:html={leadHtml} />}
+    {
+      sections.length > 0 && (
+        <dl class="legal-terms">
+          {sections.map((section) => (
+            <div>
+              <dt set:html={section.headingHtml} />
+              <dd class="legal" set:html={section.bodyHtml} />
+            </div>
+          ))}
+        </dl>
+      )
+    }
+  </div>
+</BaseLayout>

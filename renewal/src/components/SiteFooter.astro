@@ -1,0 +1,17 @@
+---
+import { FOOTER_NAV, OPERATOR_NAME } from '../config/site';
+
+interface Props {
+  brandName: string;
+}
+
+const { brandName } = Astro.props;
+---
+
+<footer class="site-footer">
+  <a href="/"><img class="site-footer__logo" src="/logo-color.webp" alt={brandName} width="408" height="81" loading="lazy" /></a>
+  <ul class="site-footer__nav" aria-label="サイト情報">
+    {FOOTER_NAV.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+  </ul>
+  <div class="site-footer__copyright">© {OPERATOR_NAME}</div>
+</footer>

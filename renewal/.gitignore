@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.astro/
+# ビルド時にCMSから取得・変換する本文用CSS（プラグインのCSSを複製して管理しないため）
+src/styles/generated/
+# 検証スクリプトのスクリーンショット（生成物）
+.verify/

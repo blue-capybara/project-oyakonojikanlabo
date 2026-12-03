@@ -1,0 +1,857 @@
+/*
+ * イベント一覧・詳細（/event、/event/<slug>）。デザイン原本 event-list.html・event-detail.html の
+ * 生成り地・カード・罫線・黄色の差し色・開催情報欄を引き継ぎます（原本の min-width:1280px は使いません）。
+ * 日付は画像に重ねず、画像の下の専用の欄に置きます。チラシは切り抜かず、枠の中に全体を収めます。
+ * hover は下線だけにし、画像の拡大や位置・寸法の変化はしません。
+ */
+.events__lead {
+  margin: 12px 0 0;
+  max-width: var(--article);
+  font: 400 15px/1.9 var(--font-sans);
+  color: var(--color-ink-sub);
+}
+
+/* ===== 絞り込み ===== */
+.events__tools {
+  display: grid;
+  gap: 14px;
+  margin-top: 28px;
+  padding: 18px 16px;
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
+}
+.events__tools[hidden],
+.events__active[hidden],
+.events__section[hidden],
+.ev-list > li[hidden] {
+  display: none;
+}
+.events__tool,
+.events__selects,
+.events__active {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 0;
+}
+.events__selects {
+  gap: 12px 24px;
+}
+.events__tool-label {
+  margin-right: 4px;
+  font: 500 12px/1.6 var(--font-sans);
+  color: var(--color-ink-sub);
+}
+.events__chip {
+  min-height: 36px;
+  padding: 6px 16px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 999px;
+  background: transparent;
+  font: 500 13px/1.5 var(--font-sans);
+  letter-spacing: 0.08em;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.events__chip[aria-pressed='true'] {
+  background: var(--color-green-deep);
+  border-color: var(--color-green-deep);
+  color: var(--color-paper);
+  font-weight: 700;
+}
+.events__chip:hover,
+.events__clear:hover,
+.events__more-button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.events__select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.events__select select {
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 4px;
+  background: var(--color-paper);
+  font: 400 13px/1.5 var(--font-sans);
+  color: var(--color-ink);
+}
+.events__active {
+  font: 400 13px/1.6 var(--font-sans);
+}
+.events__clear {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--color-link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.events__result {
+  margin: 0;
+  font: 500 13px/1.6 var(--font-sans);
+  color: var(--color-ink-sub);
+}
+
+/* ===== 区分（これから・これまで） ===== */
+.events__section {
+  margin-top: 48px;
+}
+.events__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-line);
+}
+.events__heading h2 {
+  margin: 0;
+  font: 700 20px/1.5 var(--font-sans);
+  letter-spacing: 0.08em;
+}
+.events__more {
+  margin-top: 28px;
+  text-align: center;
+}
+.events__more-button {
+  min-height: 44px;
+  padding: 10px 32px;
+  border: 1.5px solid var(--color-green-deep);
+  background: transparent;
+  font: 500 13px/1.5 var(--font-sans);
+  letter-spacing: 0.2em;
+  color: var(--color-green-deep);
+  cursor: pointer;
+}
+.events__more-button[hidden] {
+  display: none;
+}
+
+/* ===== カード ===== */
+.ev-list {
+  display: grid;
+  gap: 28px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ev-card,
+.ev-card:hover {
+  color: var(--color-ink);
+}
+.ev-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+}
+.ev-card__image {
+  display: block;
+  aspect-ratio: 4 / 5;
+  background: #f5efe4;
+}
+.ev-card__image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ev-card__image--empty {
+  aspect-ratio: 16 / 5;
+  background: var(--color-pink-soft);
+}
+.ev-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  padding: 0 20px 22px;
+}
+.ev-card .ev-date {
+  margin: 0 -20px;
+  padding: 14px 20px 0;
+  border-top: 3px solid var(--color-yellow);
+}
+.ev-card__title {
+  margin: 0;
+  font: 700 16px/1.7 var(--font-sans);
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+  word-break: auto-phrase;
+}
+.ev-card:hover .ev-card__title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+.ev-card__venue {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px dotted #dcd3c4;
+  font: 400 12.5px/1.7 var(--font-sans);
+  color: var(--color-ink-sub);
+  overflow-wrap: anywhere;
+}
+.ev-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ===== 日付 ===== */
+.ev-date {
+  display: block;
+  margin: 0;
+}
+.ev-date__visual {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.ev-date__lead {
+  font: 700 11px/1.6 var(--font-sans);
+  letter-spacing: 0.16em;
+  color: var(--color-gold-deep);
+}
+.ev-date__year,
+.ev-date__y {
+  font: 500 12px/1.5 var(--font-sans);
+  letter-spacing: 0.08em;
+  color: var(--color-ink-mute);
+}
+.ev-date__y {
+  margin-right: 4px;
+}
+.ev-date__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  font: 500 26px/1.3 var(--font-sans);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+/* 期間は「〜」の前で折り返し、日付と曜日の途中では折り返しません */
+.ev-date__part {
+  white-space: nowrap;
+}
+.ev-date__wd {
+  margin-left: 1px;
+  font-size: 14px;
+  color: var(--color-ink-sub);
+}
+.ev-date__main--text {
+  font-size: 18px;
+  font-weight: 700;
+}
+.ev-date__time {
+  font: 500 15px/1.5 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.ev-date__note {
+  font: 400 12.5px/1.6 var(--font-sans);
+  color: var(--color-ink-sub);
+}
+
+/* ===== これまでのイベント（同じカードを行の形にします） ===== */
+.ev-list--past {
+  gap: 0;
+  margin-top: 4px;
+}
+.ev-list--past > li {
+  border-bottom: 1px solid var(--color-line);
+}
+.ev-list--past .ev-card {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px 0;
+  background: none;
+  border: 0;
+}
+.ev-list--past .ev-card__image {
+  flex: none;
+  width: 88px;
+}
+.ev-list--past .ev-card__image img {
+  filter: saturate(0.8);
+}
+.ev-list--past .ev-card__image--empty {
+  aspect-ratio: 4 / 5;
+}
+.ev-list--past .ev-card__body {
+  gap: 6px;
+  padding: 0;
+}
+.ev-list--past .ev-date {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ev-list--past .ev-date__visual {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+.ev-list--past .ev-date__main {
+  font-size: 16px;
+}
+.ev-list--past .ev-date__wd {
+  font-size: 12px;
+}
+.ev-list--past .ev-date__time {
+  font-size: 13px;
+}
+.ev-list--past .ev-card__title {
+  font-size: 15px;
+}
+.ev-list--past .ev-card__venue {
+  margin-top: 0;
+  padding-top: 0;
+  border: 0;
+}
+
+/* ===== 詳細の「ほかのイベント」（関連イベントの一覧として小さく） =====
+   正方形の画像枠にチラシ・写真の全体を収め（切り抜かない）、右に日付・状態・タイトルを置きます。
+   768px以上は既存と同じく複数列（768〜1023pxは2列、1024px以上は3列）にします。 */
+.ev-list--related {
+  gap: 0;
+  margin-top: 4px;
+}
+.ev-list--related > li {
+  border-bottom: 1px solid var(--color-line);
+}
+.ev-list--related .ev-card {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 0;
+  background: none;
+  border: 0;
+}
+.ev-list--related .ev-card__image,
+.ev-list--related .ev-card__image--empty {
+  flex: none;
+  width: 96px;
+  aspect-ratio: 1 / 1;
+}
+.ev-list--related .ev-card__body {
+  gap: 6px;
+  padding: 0;
+}
+.ev-list--related .ev-date {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ev-list--related .ev-date__visual {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+.ev-list--related .ev-date__lead,
+.ev-list--related .ev-date__year {
+  font-size: 11px;
+}
+.ev-list--related .ev-date__main {
+  font-size: 15px;
+}
+.ev-list--related .ev-date__wd,
+.ev-list--related .ev-date__time,
+.ev-list--related .ev-date__note {
+  font-size: 12px;
+}
+.ev-list--related .ev-card__title {
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+@media (min-width: 600px) {
+  .ev-list--related .ev-card__image,
+  .ev-list--related .ev-card__image--empty {
+    width: 112px;
+  }
+}
+@media (min-width: 768px) {
+  .ev-list--related {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+  }
+}
+@media (min-width: 1024px) {
+  .ev-list--related {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ===== 詳細 ===== */
+.event-detail {
+  padding-bottom: 96px;
+  font-family: var(--font-sans);
+}
+.event-detail .breadcrumb a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ev-hero {
+  display: grid;
+  gap: 24px;
+  margin-top: 24px;
+}
+.ev-hero__image {
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  background: #f5efe4;
+  border: 1px solid var(--color-line);
+}
+/* 縦長のチラシも全体が見えるよう、高さに上限を設けて縮小します（切り抜きはしません） */
+.ev-hero__image img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: min(64vh, 640px);
+}
+.ev-hero__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.ev-date--large .ev-date__main {
+  font-size: 32px;
+}
+.ev-date--large .ev-date__wd {
+  font-size: 16px;
+}
+.ev-date--large .ev-date__time {
+  font-size: 17px;
+}
+.ev-date--large .ev-date__year {
+  font-size: 13px;
+}
+.ev-date--large .ev-date__note {
+  font-size: 13px;
+}
+.ev-hero__title {
+  margin: 0;
+  font: 700 23px/1.6 var(--font-sans);
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+  word-break: auto-phrase;
+}
+.ev-hero__venue {
+  margin: 0;
+  font: 400 14px/1.7 var(--font-sans);
+  color: var(--color-ink-sub);
+}
+.ev-cta,
+.ev-cta:hover {
+  color: var(--color-paper);
+}
+.ev-cta {
+  display: block;
+  padding: 16px;
+  background: var(--color-green-deep);
+  border-radius: 2px;
+  font: 700 15px/1.5 var(--font-sans);
+  letter-spacing: 0.2em;
+  text-align: center;
+}
+.ev-cta:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.ev-cta-note {
+  margin: 8px 0 0;
+  font: 400 12px/1.7 var(--font-sans);
+  color: var(--color-ink-sub);
+}
+.ev-cta-closed {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px dashed var(--color-line-strong);
+  font: 700 14px/1.6 var(--font-sans);
+  color: var(--color-ink-sub);
+  text-align: center;
+}
+.ev-main {
+  display: grid;
+  gap: 40px;
+  margin-top: 48px;
+}
+.ev-info {
+  padding: 22px 20px;
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+}
+.ev-info__title {
+  margin: 6px 0 0;
+  font: 700 18px/1.5 var(--font-sans);
+  letter-spacing: 0.08em;
+}
+.ev-info__list {
+  margin: 12px 0 0;
+}
+.ev-info__list > div {
+  display: grid;
+  grid-template-columns: 6em minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px dotted #dcd3c4;
+  font: 400 14px/1.8 var(--font-sans);
+}
+.ev-info__list dt {
+  font-weight: 500;
+  color: var(--color-ink-mute);
+}
+.ev-info__list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ev-info__line {
+  display: block;
+}
+.ev-info__link,
+.ev-info__link:hover,
+.ev-artist__links a,
+.ev-artist__links a:hover {
+  color: var(--color-link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ev-info__pre {
+  white-space: pre-line;
+}
+.ev-info__items {
+  margin: 0;
+  padding-left: 1.2em;
+}
+.ev-info__cta .ev-cta,
+.ev-info__cta .ev-cta:hover {
+  padding: 11px 12px;
+  background: transparent;
+  border: 1.5px solid var(--color-green-deep);
+  font-size: 13px;
+  color: var(--color-green-deep);
+}
+.ev-section + .ev-section {
+  margin-top: 48px;
+}
+.ev-section__title {
+  margin: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-line);
+  font: 700 20px/1.5 var(--font-sans);
+  letter-spacing: 0.08em;
+}
+.ev-body .wp-content {
+  margin-top: 24px;
+}
+.ev-schedule {
+  margin-top: 20px;
+}
+.ev-schedule__date {
+  margin: 0 0 6px;
+  font: 700 15px/1.6 var(--font-sans);
+}
+.ev-schedule__list {
+  margin: 0;
+}
+.ev-schedule__list > div {
+  display: grid;
+  grid-template-columns: 8.5em minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px dotted #dcd3c4;
+  font: 400 14px/1.8 var(--font-sans);
+}
+.ev-schedule__list dt {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ev-schedule__list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ev-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ev-gallery img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #f5efe4;
+}
+.ev-artist {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 20px;
+  padding: 22px 20px;
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+}
+/* 作家の写真は切り抜かず、元の縦横比のまま表示します。幅は240px（横並びでは200px）までで、
+   元画像がそれより小さいときは元の大きさのまま（拡大しない）にします（width・height属性が元の寸法） */
+.ev-artists {
+  container-type: inline-size;
+}
+.ev-artist__photo {
+  display: block;
+  flex: none;
+  align-self: center;
+  width: auto;
+  max-width: min(100%, 240px);
+  height: auto;
+  background: #f5efe4;
+}
+@container (min-width: 540px) {
+  .ev-artist {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 24px;
+  }
+  .ev-artist__photo {
+    align-self: flex-start;
+    max-width: 200px;
+  }
+  .ev-artist__body {
+    flex: 1;
+  }
+}
+.ev-artist__body {
+  min-width: 0;
+}
+.ev-artist__name {
+  margin: 0;
+  font: 700 18px/1.5 var(--font-sans);
+  letter-spacing: 0.08em;
+}
+.ev-artist__role {
+  margin: 4px 0 0;
+  font: 400 13px/1.6 var(--font-sans);
+  color: var(--color-ink-mute);
+}
+.ev-artist__text {
+  margin: 12px 0 0;
+  font: 400 14px/1.9 var(--font-sans);
+  color: var(--color-ink-sub);
+}
+.ev-artist__books {
+  margin-top: 14px;
+  font: 400 13px/1.8 var(--font-sans);
+}
+.ev-artist__books h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+.ev-artist__books ul {
+  margin: 4px 0 0;
+  padding-left: 1.2em;
+}
+.ev-artist__books span {
+  color: var(--color-ink-mute);
+}
+.ev-artist__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 14px 0 0;
+  font: 500 13px/1.6 var(--font-sans);
+}
+.ev-artist__works {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ev-artist__works img {
+  display: block;
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  background: #f5efe4;
+}
+.ev-others {
+  margin-top: 72px;
+}
+.ev-others__heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-line);
+}
+.ev-others__heading h2 {
+  margin: 0;
+  font: 700 20px/1.5 var(--font-sans);
+  letter-spacing: 0.08em;
+}
+.ev-others__heading .more-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ===== スマートフォンの固定予約ボタン（767px以下の詳細ページだけ） =====
+   縦長のチラシで最初の画面に本文の予約ボタンが入らないため、画面下部に同じボタンを置きます。
+   - 受け付けていないときは hidden で帯ごと消えます（client/eventRefresh.ts）
+   - 「ほかのイベント」（なければフッター）が帯にかかる位置より先では、下へ隠します（is-away。client/eventSticky.ts）
+   - メニューを開いている間は隠します
+   帯は関連イベントとフッターに入る前に隠れるため、ページの下に余白は足しません（表示の切り替えで本文の位置が動かないように）。 */
+.ev-sticky {
+  display: none;
+}
+@media (max-width: 767px) {
+  :root {
+    /* 実際の高さは eventSticky.ts が帯の大きさから設定します（補足文の有無・折り返しで変わるため） */
+    --ev-sticky-height: calc(86px + env(safe-area-inset-bottom, 0px));
+  }
+  .ev-sticky:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    /* ヘッダーのメニュー（z-index: 20）と確認用一覧（50）より下 */
+    z-index: 15;
+    padding: 8px var(--gutter) calc(8px + env(safe-area-inset-bottom, 0px));
+    background: var(--color-paper);
+    border-top: 1px solid var(--color-line);
+    font-family: var(--font-sans);
+    transition:
+      transform 0.2s ease-out,
+      visibility 0s linear 0s;
+  }
+  /* 隠すときは下へずらしてから見えなくし（クリック・Tab・読み上げの対象外。eventSticky.ts が inert も付けます）、戻すときは下から上げます */
+  .ev-sticky.is-away {
+    transform: translateY(100%);
+    visibility: hidden;
+    transition:
+      transform 0.2s ease-in,
+      visibility 0s linear 0.2s;
+  }
+  body:has(.site-header.is-menu-open) .ev-sticky {
+    display: none;
+  }
+  .ev-sticky .ev-sticky__button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0 16px;
+  }
+  .ev-sticky__note {
+    font: 500 11.5px/1.5 var(--font-sans);
+    color: var(--color-ink-sub);
+    text-align: center;
+  }
+  /* Tabで移動した要素が帯に隠れないようにします（余白ではないため、本文の位置は動きません） */
+  html:has(.ev-sticky:not([hidden]):not(.is-away)) {
+    scroll-padding-bottom: calc(var(--ev-sticky-height) + 16px);
+  }
+  /* ローカルの「確認用一覧」（ReviewTools.astro）は帯が出ている間だけ帯の上へ。確認サイト・本番には要素自体がありません */
+  body:not(:has(.site-header.is-menu-open)):has(.ev-sticky:not([hidden]):not(.is-away))
+    .review-entry {
+    bottom: calc(var(--ev-sticky-height) + 12px);
+  }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  .ev-sticky:not([hidden]),
+  .ev-sticky.is-away {
+    transition: none;
+  }
+}
+
+@media (min-width: 600px) {
+  .ev-list--upcoming {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ev-gallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ev-list--past .ev-card__image {
+    width: 112px;
+  }
+}
+@media (min-width: 768px) {
+  .events__tools {
+    padding: 22px 28px;
+  }
+  .ev-list--past .ev-date__main {
+    font-size: 17px;
+  }
+  .ev-list--past .ev-card__title {
+    font-size: 16px;
+  }
+}
+@media (min-width: 1024px) {
+  .ev-list--upcoming {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 36px;
+  }
+  .events__section {
+    margin-top: 56px;
+  }
+  .ev-hero {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 56px;
+    margin-top: 32px;
+  }
+  .ev-hero--no-image {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: var(--article);
+  }
+  .ev-hero__image img {
+    max-height: 720px;
+  }
+  .ev-hero__body {
+    padding-top: 8px;
+  }
+  .ev-date--large .ev-date__main {
+    font-size: 40px;
+  }
+  .ev-hero__title {
+    font-size: 27px;
+  }
+  /* PCは本文の右に開催情報。狭い画面では開催情報を本文より前（DOMの順）に置きます */
+  .ev-main {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-areas: 'body info';
+    align-items: start;
+    gap: 56px;
+    margin-top: 72px;
+  }
+  .ev-info {
+    grid-area: info;
+    padding: 28px 30px;
+  }
+  .ev-body {
+    grid-area: body;
+  }
+}

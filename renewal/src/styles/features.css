@@ -1,0 +1,121 @@
+/*
+ * 特集・連載の一覧（/features）。デザイン原本 feature-list.html の罫線区切り・横長の画像・余白を引き継ぎます。
+ * PC（900px以上）は画像を左・文章を右、それより狭い画面は画像→ラベル→タイトル→紹介文の縦並び（左右交互にはしない）。
+ * hover では画像の拡大・位置や文字色の変化はせず、タイトルの下線で反応を示します。
+ */
+.features__lead {
+  margin: 12px 0 0;
+  max-width: var(--article);
+  font: 400 15px/1.9 var(--font-sans);
+  color: var(--color-ink-sub);
+}
+.features .listing__count {
+  margin-top: 6px;
+}
+
+.features__list {
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--color-line);
+}
+.features__list > li {
+  border-top: 1px solid var(--color-line);
+}
+
+.feature-row,
+.feature-row:hover {
+  color: var(--color-ink);
+}
+.feature-row {
+  display: grid;
+  gap: 18px;
+  /* 縦並びのときは、読みやすい幅で中央に置きます */
+  max-width: 680px;
+  margin-inline: auto;
+  padding: 32px 0;
+}
+.feature-row__image {
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--color-pink-soft);
+}
+/* アイキャッチは比率がまちまちで、端まで文字や人物が入るものが多いため、切り抜かずに枠へ収めます */
+.feature-row__image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.feature-row__body {
+  display: block;
+  min-width: 0;
+}
+.feature-row__labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.feature-row__title {
+  margin: 0;
+  font: 700 18px/1.65 var(--font-sans);
+  letter-spacing: 0.04em;
+  word-break: auto-phrase;
+}
+.feature-row__text {
+  display: block;
+  margin-top: 12px;
+  font: 400 15px/1.9 var(--font-sans);
+  color: var(--color-ink-sub);
+}
+.feature-row__more {
+  display: inline-block;
+  margin-top: 16px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--color-yellow);
+  font: 500 13px/1.6 var(--font-sans);
+  letter-spacing: 0.16em;
+}
+.feature-row:hover .feature-row__title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+
+@media (min-width: 900px) {
+  .features__list {
+    margin-top: 36px;
+  }
+  .feature-row {
+    grid-template-columns: minmax(0, 46%) minmax(0, 1fr);
+    align-items: center;
+    gap: 44px;
+    max-width: none;
+    padding: 44px 0;
+  }
+  .feature-row--no-image {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: var(--article);
+    margin-inline: 0;
+  }
+  .feature-row__title {
+    font-size: 21px;
+  }
+  .feature-row__text {
+    margin-top: 14px;
+  }
+  .feature-row__more {
+    margin-top: 20px;
+  }
+}
+@media (min-width: 1100px) {
+  .feature-row {
+    gap: 56px;
+    padding: 48px 0;
+  }
+  .feature-row__title {
+    font-size: 22px;
+  }
+}

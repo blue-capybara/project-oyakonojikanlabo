@@ -9,17 +9,23 @@ const DEPLOY_MARKER_FILE = '.ojl-deploy-root';
 const DEPLOY_MARKER_VALUE = 'oyakonojikanlabo.jp';
 export const HTACCESS_BEGIN_MARKER = '# BEGIN OJL FRONTEND';
 export const HTACCESS_END_MARKER = '# END OJL FRONTEND';
+// Astro版の成果物（renewal の assemble:prod が作る dist/release）で、このプロジェクトが所有するディレクトリ。
+// アセットを先に置くため、アセットのディレクトリを先に並べる。
+// post-cache・series-cache（React版の記事JSON）は管理から外し、サーバー上には残す（切り戻し時にReact版が再同期する）。
 export const MANAGED_DIRECTORIES = Object.freeze([
+  '_astro',
   'assets',
   'fonts',
   'icons',
   'images',
-  'post-cache',
+  'event-pages',
+  'list-pages',
   'post-pages',
-  'series-cache',
+  'preview',
   'series-pages',
+  'tag-pages',
 ]);
-const PROTECTED_SOURCE_DIRECTORIES = new Set(['lp']);
+const PROTECTED_SOURCE_DIRECTORIES = new Set(['lp', 'oyako-brands']);
 
 const required = (env, name) => {
   const value = String(env[name] ?? '').trim();
@@ -64,7 +70,7 @@ export const readDeployConfig = (env = process.env, cwd = process.cwd()) => {
     user,
     remotePath,
     port,
-    sourceDir: path.resolve(cwd, env.DEPLOY_SOURCE_DIR ?? 'dist/prod'),
+    sourceDir: path.resolve(cwd, env.DEPLOY_SOURCE_DIR ?? 'dist/release'),
     excludeFile: path.resolve(cwd, env.DEPLOY_EXCLUDE_FILE ?? 'deploy/rsync-excludes.txt'),
     dryRun: String(env.DEPLOY_DRY_RUN ?? '').toLowerCase() === 'true',
   };
@@ -114,30 +120,45 @@ const buildCommonRsyncArgs = (config) => {
 };
 
 // public_html直下ではファイルだけを更新し、未知のディレクトリは削除しない。
+// .htaccess と index.html は配信ルールの切り替え順を守るため、別に置く（deployProduction の順序を参照）。
 export const buildRootFileRsyncArgs = (config) => [
   ...buildCommonRsyncArgs(config),
   '--exclude=*/',
   '--exclude=.htaccess',
+  '--exclude=/index.html',
   `--exclude-from=${config.excludeFile}`,
   `${config.sourceDir}/`,
   `${remoteTarget(config)}:${config.remotePath}/`,
 ];
 
-export const buildHtaccessRsyncArgs = (config, localPath) => [
-  ...buildCommonRsyncArgs(config),
-  localPath,
-  `${remoteTarget(config)}:${config.remotePath}/.htaccess`,
-];
+export const buildRootSingleFileRsyncArgs = (config, localPath, name) => {
+  if (!['.htaccess', 'index.html'].includes(name)) {
+    throw new Error(`個別に置けるのは .htaccess と index.html だけです: ${name}`);
+  }
+  return [
+    ...buildCommonRsyncArgs(config),
+    localPath,
+    `${remoteTarget(config)}:${config.remotePath}/${name}`,
+  ];
+};
 
-// 削除同期は、このプロジェクトが所有するディレクトリの内部だけに限定する。
-export const buildManagedDirectoryRsyncArgs = (config, directory) => {
+export const buildHtaccessRsyncArgs = (config, localPath) =>
+  buildRootSingleFileRsyncArgs(config, localPath, '.htaccess');
+
+// 管理ディレクトリの同期。削除（deleteExtraneous）は、このプロジェクトが所有するディレクトリの内部だけに限定し、
+// 新しいHTMLと .htaccess に切り替えた後で行う（切り替え前の画面が参照する古いアセットを先に消さない）。
+export const buildManagedDirectoryRsyncArgs = (
+  config,
+  directory,
+  { deleteExtraneous = true } = {},
+) => {
   if (!MANAGED_DIRECTORIES.includes(directory)) {
     throw new Error(`管理対象外のディレクトリは削除同期できません: ${directory}`);
   }
 
   return [
     ...buildCommonRsyncArgs(config),
-    '--delete-delay',
+    ...(deleteExtraneous ? ['--delete-delay'] : []),
     `${config.sourceDir}/${directory}/`,
     `${remoteTarget(config)}:${config.remotePath}/${directory}/`,
   ];
@@ -164,8 +185,13 @@ export const validateExcludeRules = (content) => {
       .filter((line) => line && !line.startsWith('#')),
   );
 
-  if (!rules.has('/lp') || !rules.has('/lp/***') || !rules.has('/.ojl-deploy-root')) {
-    throw new Error('rsync除外設定に /lp/ またはデプロイ先マーカーの保護がありません');
+  for (const directory of PROTECTED_SOURCE_DIRECTORIES) {
+    if (!rules.has(`/${directory}`) || !rules.has(`/${directory}/***`)) {
+      throw new Error(`rsync除外設定に /${directory}/ の保護がありません`);
+    }
+  }
+  if (!rules.has('/.ojl-deploy-root')) {
+    throw new Error('rsync除外設定にデプロイ先マーカーの保護がありません');
   }
 };
 
@@ -323,7 +349,9 @@ export async function deployProduction(env = process.env) {
     sourceEntries.filter((entry) => entry.isDirectory()).map((entry) => entry.name),
   );
   await Promise.all(
-    MANAGED_DIRECTORIES.map((directory) => access(path.join(config.sourceDir, directory))),
+    [...MANAGED_DIRECTORIES, 'index.html', '.htaccess'].map((name) =>
+      access(path.join(config.sourceDir, name)),
+    ),
   );
 
   const target = remoteTarget(config);
@@ -342,21 +370,36 @@ export async function deployProduction(env = process.env) {
   await writeFile(mergedHtaccessPath, mergedHtaccess, 'utf8');
 
   try {
-    console.log(
-      config.dryRun
-        ? 'deploy: 管理対象ディレクトリだけでdry-runを実行します'
-        : 'deploy: 管理対象ディレクトリだけを本番同期します',
-    );
+    if (config.dryRun) console.log('deploy: dry-runのため、サーバーのファイルは変更しません');
+    // 1. 新しいアセットとページを追加・更新する（まだ削除しない）
     for (const directory of MANAGED_DIRECTORIES) {
-      console.log(`deploy: ${directory}/ を同期します`);
-      await run('rsync', buildManagedDirectoryRsyncArgs(config, directory));
+      console.log(`deploy: ${directory}/ を追加・更新します`);
+      await run(
+        'rsync',
+        buildManagedDirectoryRsyncArgs(config, directory, { deleteExtraneous: false }),
+      );
     }
 
+    // 2. ルート直下のファイル（react-app.html・404.html・410.html など）。index.html はまだ置かない
     console.log('deploy: ルート直下のファイルを更新します（未管理ディレクトリは保持します）');
     await run('rsync', buildRootFileRsyncArgs(config));
 
+    // 3. 配信ルールを切り替える
     console.log('deploy: XServer設定を保持して.htaccessのOJL管理部分だけを更新します');
     await run('rsync', buildHtaccessRsyncArgs(config, mergedHtaccessPath));
+
+    // 4. トップを切り替える（3より前に置くと、旧ルールでReactのURLにAstro版のトップが返る）
+    console.log('deploy: index.html を更新します');
+    await run(
+      'rsync',
+      buildRootSingleFileRsyncArgs(config, path.join(config.sourceDir, 'index.html'), 'index.html'),
+    );
+
+    // 5. 管理ディレクトリから、新しい成果物にないファイルを削除する
+    for (const directory of MANAGED_DIRECTORIES) {
+      console.log(`deploy: ${directory}/ の不要なファイルを削除します`);
+      await run('rsync', buildManagedDirectoryRsyncArgs(config, directory));
+    }
 
     console.log('deploy: 同期後のデプロイ先を再確認します');
     await run('ssh', [...sshBaseArgs(config), target, preflight]);

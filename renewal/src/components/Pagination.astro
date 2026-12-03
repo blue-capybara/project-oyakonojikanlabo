@@ -1,0 +1,61 @@
+---
+/**
+ * ページ送り（静的な一覧用）。検索結果は同じ見た目をブラウザー側の client/search.ts で作ります。
+ * 前後のリンクと、全ページ番号（現在地の前後と先頭・末尾。間は「…」）を出します。
+ */
+import { listPagePath } from '../lib/content/listing';
+
+interface Props {
+  basePath: string;
+  page: number;
+  total: number;
+}
+
+const { basePath, page, total } = Astro.props;
+const numbers = Array.from({ length: total }, (_, i) => i + 1).filter(
+  (n) => n === 1 || n === total || Math.abs(n - page) <= 1,
+);
+---
+
+{
+  total > 1 && (
+    <nav class="pagination" aria-label="ページ送り">
+      {page > 1 ? (
+        <a class="pagination__step" href={listPagePath(basePath, page - 1)} rel="prev">
+          ← 前へ
+        </a>
+      ) : (
+        <span class="pagination__step" aria-hidden="true" />
+      )}
+      <ol class="pagination__pages">
+        {numbers.map((n, index) => (
+          <>
+            {index > 0 && n - numbers[index - 1] > 1 && (
+              <li class="pagination__gap" aria-hidden="true">
+                …
+              </li>
+            )}
+            <li>
+              {n === page ? (
+                <span class="pagination__page" aria-current="page">
+                  {n}
+                </span>
+              ) : (
+                <a class="pagination__page" href={listPagePath(basePath, n)} aria-label={`${n}ページ目`}>
+                  {n}
+                </a>
+              )}
+            </li>
+          </>
+        ))}
+      </ol>
+      {page < total ? (
+        <a class="pagination__step pagination__step--next" href={listPagePath(basePath, page + 1)} rel="next">
+          次へ →
+        </a>
+      ) : (
+        <span class="pagination__step" aria-hidden="true" />
+      )}
+    </nav>
+  )
+}

@@ -1,0 +1,760 @@
+/* ===== トップ：ヒーロー ===== */
+.hero {
+  position: relative;
+  min-height: 560px;
+  height: 88svh;
+  max-height: 900px;
+  overflow: hidden;
+  color: var(--color-paper);
+  background: #3b322c;
+}
+.hero__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    /* 白文字の読みやすさは、タイトルの背面（左下）だけを局所的に暗くして確保します */
+    radial-gradient(
+      ellipse 1100px 420px at 0% 100%,
+      rgba(48, 38, 30, 0.6),
+      rgba(48, 38, 30, 0.36) 50%,
+      rgba(48, 38, 30, 0) 88%
+    ),
+    linear-gradient(90deg, rgba(56, 44, 34, 0.3), rgba(56, 44, 34, 0) 45%),
+    linear-gradient(180deg, rgba(28, 28, 32, 0.18), rgba(28, 28, 32, 0) 380px),
+    /* 写真全体に文字色のブラウンをごく薄く重ね、白いロゴ・ナビを読みやすくします（写真の明るさ・色はほぼ保ちます。2026-11-30 B案を採用） */
+    linear-gradient(rgba(74, 63, 58, 0.15), rgba(74, 63, 58, 0.15));
+}
+.hero__copy {
+  position: absolute;
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: 40px;
+  z-index: 2;
+  max-width: 640px;
+  color: inherit;
+  text-shadow: 0 1px 14px rgba(40, 30, 22, 0.35);
+}
+.hero__issue {
+  font: 400 12px/1.6 var(--font-latin);
+  letter-spacing: 0.18em;
+  /* 文字はブラウザーで入れます。入る前・JavaScriptが動かないときも1行分の高さを取り、タイトルの位置を変えません */
+  min-height: 1.6em;
+  visibility: hidden;
+}
+.hero__issue.is-ready {
+  visibility: visible;
+}
+.hero__title {
+  margin: 12px 0 0;
+  /* 写真の上で弱く見えないよう、見出しはゴシック体700（比較の結果、B案を採用） */
+  font: 700 20px/1.5 var(--font-sans);
+  letter-spacing: 0.05em;
+  /* 1〜2文字だけが次の行に残らないよう、行の長さをそろえ、文節で折り返します（対応ブラウザーのみ） */
+  text-wrap: balance;
+  word-break: auto-phrase;
+}
+.hero__lead {
+  margin: 10px 0 0;
+  font: 500 13px/1.7 var(--font-sans);
+  letter-spacing: 0.06em;
+}
+.hero__title .provisional {
+  vertical-align: middle;
+  margin-left: 8px;
+  text-shadow: none;
+}
+/* 共通の a:hover で色が変わらないよう、通常・hover・visited とも白のままにします。反応は細い下線だけ */
+.hero__copy a,
+.hero__copy a:hover,
+.hero__copy a:visited {
+  color: inherit;
+}
+.hero__title a:hover {
+  text-decoration: underline 1px;
+  text-decoration-color: rgba(253, 250, 242, 0.7);
+  text-underline-offset: 0.3em;
+}
+@media (min-width: 768px) {
+  .hero {
+    min-height: 620px;
+    height: 90vh;
+  }
+  .hero__copy {
+    left: 72px;
+    bottom: 68px;
+  }
+  .hero__issue {
+    font-size: 13px;
+  }
+  .hero__title {
+    margin-top: 16px;
+    font-size: clamp(24px, 2.4vw, 30px);
+  }
+  .hero__lead {
+    margin-top: 12px;
+    font-size: 15px;
+  }
+}
+
+.top-section {
+  margin-top: var(--section-gap);
+}
+.top-section:first-of-type {
+  margin-top: 64px;
+}
+@media (min-width: 768px) {
+  .top-section:first-of-type {
+    margin-top: 88px;
+  }
+}
+
+/* ===== 特集・連載 ===== */
+/* カテゴリーが複数ある記事はラベルを並べます */
+.feature-main__body .pill + .pill,
+.feature-sub .pill + .pill {
+  margin-left: 6px;
+}
+.feature-main,
+.feature-main:hover,
+.feature-main:visited {
+  color: var(--color-ink);
+}
+.feature-main {
+  display: grid;
+  margin-top: 32px;
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  box-shadow: 0 2px 16px rgba(120, 90, 70, 0.08);
+  color: var(--color-ink);
+}
+.feature-main__image {
+  aspect-ratio: 660 / 460;
+  overflow: hidden;
+  background: var(--color-line);
+}
+.feature-main__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.feature-main__body {
+  padding: 28px 22px 32px;
+}
+.feature-main__title {
+  margin: 16px 0 0;
+  /* ヒーローと同じゴシック体。紹介文（400・薄い色）とは太さと色で区別します */
+  font: 500 18px/1.5 var(--font-sans);
+  letter-spacing: 0.04em;
+  /* ヒーローと同じく、行の長さをそろえて文節で折り返します（対応ブラウザーのみ） */
+  text-wrap: balance;
+  word-break: auto-phrase;
+}
+.feature-main__text {
+  margin: 18px 0 0;
+  font: 400 14px/2.05 var(--font-sans);
+  color: var(--color-ink-sub);
+  letter-spacing: 0.04em;
+}
+.feature-main .button-line {
+  margin-top: 26px;
+  transition: border-color 0.2s;
+}
+/* hoverの反応は「この頁をひらく」の下線の色だけ。タイトルの色は変えません */
+.feature-main:hover .button-line {
+  border-bottom-color: var(--color-gold);
+}
+@media (min-width: 900px) {
+  .feature-main {
+    grid-template-columns: minmax(0, 600fr) minmax(0, 520fr);
+    margin-top: 44px;
+  }
+  .feature-main__image {
+    aspect-ratio: auto;
+    min-height: 460px;
+  }
+  .feature-main__body {
+    padding: 44px 44px 40px;
+    background: linear-gradient(90deg, rgba(120, 90, 70, 0.06), rgba(120, 90, 70, 0) 30px);
+  }
+  .feature-main__title {
+    margin-top: 20px;
+    font-size: clamp(19px, 1.6vw, 20px);
+  }
+}
+
+.feature-subs {
+  display: grid;
+  gap: 24px;
+  margin: 36px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.feature-sub {
+  display: grid;
+  grid-template-columns: 136px minmax(0, 1fr);
+  gap: 16px;
+  color: var(--color-ink);
+}
+.feature-sub__image {
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  background: var(--color-line);
+}
+.feature-sub__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.feature-sub__title {
+  margin-top: 8px;
+  font: 700 13.5px/1.9 var(--font-sans);
+}
+.feature-more {
+  margin-top: 28px;
+  text-align: right;
+}
+@media (min-width: 900px) {
+  .feature-subs-row {
+    display: flex;
+    align-items: center;
+    gap: 40px;
+    margin-top: 52px;
+  }
+  .feature-subs {
+    grid-template-columns: repeat(2, minmax(0, 460px));
+    gap: 40px;
+    margin: 0;
+  }
+  .feature-sub {
+    grid-template-columns: 180px minmax(0, 1fr);
+    gap: 20px;
+  }
+  .feature-subs {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .feature-more {
+    flex: none;
+    margin: 0 0 0 auto;
+  }
+}
+
+/* ===== この場所について ===== */
+.about-band {
+  display: grid;
+  gap: 24px;
+  padding: 36px 0;
+  border-top: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-line);
+}
+.about-band__title {
+  margin-top: 12px;
+  font: 700 18px/1.6 var(--font-sans);
+  letter-spacing: 0.14em;
+}
+.about-band .dots {
+  justify-content: flex-start;
+  margin-top: 16px;
+}
+.about-band__lead {
+  font: 500 16px/1.9 var(--font-serif);
+  letter-spacing: 0.04em;
+}
+.about-band__text {
+  margin: 16px 0 0;
+  max-width: 620px;
+  font: 400 14px/2 var(--font-sans);
+  color: var(--color-ink-sub);
+}
+.about-band .button-line {
+  justify-self: start;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+}
+@media (min-width: 1000px) {
+  .about-band {
+    grid-template-columns: 200px minmax(0, 1fr) auto;
+    gap: 56px;
+    align-items: center;
+    padding: 44px 48px;
+  }
+  .about-band__lead {
+    font-size: 17px;
+  }
+}
+
+/* ===== 絵本と暮らしの道具（Shopifyのコレクション） ===== */
+/* 背景だけを画面の全幅へ広げます（box-shadowは横スクロールを生まない）。中身はコンテナの幅のまま */
+.goods-band {
+  padding-block: 0 48px;
+  background: var(--color-green-soft);
+  box-shadow: 0 0 0 100vmax var(--color-green-soft);
+  clip-path: inset(0 -100vmax);
+}
+.goods-band,
+.goods-band h2 {
+  font-family: var(--font-sans);
+}
+.goods-intro {
+  display: grid;
+}
+.goods-intro--text {
+  padding-top: 40px;
+}
+/* SPでは写真を画面の端まで出し、下端だけ背景色へなじませます。高さを抑えて商品までの距離を縮めます */
+.goods-intro__photo {
+  margin-inline: calc(var(--gutter) * -1);
+}
+.goods-intro__photo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 8;
+  object-fit: cover;
+  -webkit-mask-image: linear-gradient(180deg, #000 84%, transparent);
+  mask-image: linear-gradient(180deg, #000 84%, transparent);
+}
+.goods-intro__text {
+  padding-top: 14px;
+}
+.goods-intro__label {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  font: 700 13px/1.6 var(--font-sans);
+  letter-spacing: 0.12em;
+}
+.goods-intro__title {
+  margin: 8px 0 0;
+  font: 700 20px/1.55 var(--font-sans);
+  letter-spacing: 0.06em;
+  text-wrap: balance;
+  word-break: auto-phrase;
+}
+/* 説明文は通常ウェイトで、見出しより一段控えめにします。段落の区切りは保ちます。
+   SPでは商品までの距離を縮めるため表示せず、タブレット以上で表示します（原文はShopifyのまま） */
+.goods-intro__desc {
+  display: none;
+  margin: 10px 0 0;
+  max-width: 38em;
+  font: 400 14px/1.85 var(--font-sans);
+  letter-spacing: 0.02em;
+  color: var(--color-ink-sub);
+}
+.goods-intro__desc p {
+  margin: 0;
+}
+.goods-intro__desc p + p {
+  margin-top: 0.5em;
+}
+.goods__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 16px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.goods__list[data-count='1'] {
+  grid-template-columns: minmax(0, 220px);
+}
+.goods-item a {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--color-ink);
+}
+/* hoverでは文字色・寸法を変えず、商品名の下線と画像の枠線だけで反応します */
+.goods-item a:hover,
+.goods-item a:visited {
+  color: var(--color-ink);
+}
+.goods-item__image {
+  display: block;
+  margin-bottom: 6px;
+  aspect-ratio: 1;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(126, 145, 99, 0.16);
+  transition: box-shadow 0.2s ease;
+}
+.goods-item a:hover .goods-item__image {
+  box-shadow: 0 0 0 2px var(--color-green);
+}
+/* 商品画像は切り抜かず、全体を収めます */
+.goods-item__image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* 正式商品名をそのまま全文表示します（省略しない）。長い名前でも詰まらないよう行間を取ります */
+.goods-item__name {
+  font: 500 12.5px/1.75 var(--font-sans);
+  letter-spacing: 0.02em;
+  word-break: auto-phrase;
+  overflow-wrap: anywhere;
+}
+.goods-item a:hover .goods-item__name {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.goods-item__price {
+  font: 500 14px/1.6 var(--font-sans);
+  letter-spacing: 0.04em;
+}
+.goods-item__price small {
+  margin-left: 4px;
+  font-size: 10px;
+  color: var(--color-ink-mute);
+}
+.goods__more {
+  margin: 36px 0 0;
+  text-align: center;
+}
+/* タブレット〜小さめのPC：導入は縦並び（写真→文章）のまま、写真をコンテナ幅に収めます */
+@media (min-width: 768px) {
+  .goods-band {
+    padding-block: 56px 64px;
+  }
+  .goods-intro--text {
+    padding-top: 0;
+  }
+  .goods-intro__photo {
+    margin-inline: 0;
+  }
+  /* 幅が広がっても写真が商品を押し下げすぎないよう、高さに上限を設けます（上下を切り落とします） */
+  .goods-intro__photo img {
+    aspect-ratio: 16 / 7;
+    max-height: 380px;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .goods-intro__text {
+    padding-top: 24px;
+  }
+  .goods-intro__title {
+    font-size: 24px;
+  }
+  .goods-intro__desc {
+    display: block;
+    margin-top: 14px;
+    font-size: 15px;
+  }
+  /* 先頭の商品だけ少し大きくします。写真の左端に揃え、件数が少ないときは各商品の幅を保って詰めます */
+  .goods__list {
+    gap: 28px;
+    margin: 44px 0 0;
+    align-items: start;
+  }
+  .goods__list[data-count='4'] {
+    grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr));
+  }
+  .goods__list[data-count='3'] {
+    grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr));
+    max-width: 760px;
+  }
+  .goods__list[data-count='2'] {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    max-width: 520px;
+  }
+  .goods__list[data-count='1'] {
+    grid-template-columns: minmax(0, 280px);
+  }
+  .goods-item__name {
+    font-size: 13px;
+  }
+  .goods-item--lead .goods-item__name {
+    font-size: 14px;
+  }
+  .goods__more {
+    margin-top: 44px;
+    text-align: left;
+  }
+}
+@media (min-width: 1024px) {
+  .goods-band {
+    padding-block: 80px;
+  }
+  .goods__list {
+    gap: 40px;
+    margin-top: 64px;
+  }
+}
+/* PC：写真と文章を横に並べます。説明文の全文が写真より大きく伸びない幅（1200px以上）だけで切り替えます。
+   写真は右端と下端だけを背景色へなじませ、被写体は薄めません */
+@media (min-width: 1200px) {
+  .goods-intro {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 56px;
+    align-items: center;
+  }
+  .goods-intro--text {
+    grid-template-columns: minmax(0, 640px);
+  }
+  .goods-intro__photo img {
+    aspect-ratio: 16 / 9;
+    max-height: none;
+    -webkit-mask-image:
+      linear-gradient(90deg, #000 78%, transparent), linear-gradient(180deg, #000 88%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(90deg, #000 78%, transparent), linear-gradient(180deg, #000 88%, transparent);
+    mask-composite: intersect;
+  }
+  .goods-intro__text {
+    padding-top: 0;
+  }
+  .goods-intro__title {
+    font-size: 28px;
+  }
+  .goods-intro__desc {
+    font-size: 14px;
+  }
+}
+
+/* ===== イベント ===== */
+.event-grid {
+  display: grid;
+  gap: 28px;
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.event-card {
+  display: block;
+  height: 100%;
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  color: var(--color-ink);
+}
+.event-card__image {
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: var(--color-line);
+}
+.event-card__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  display: block;
+}
+.event-card__body {
+  padding: 20px 22px 26px;
+}
+.event-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  font: 400 10.5px/1.6 var(--font-sans);
+  color: var(--color-ink-mute);
+  letter-spacing: 0.08em;
+}
+.event-card__title {
+  margin-top: 12px;
+  font: 700 14.5px/1.9 var(--font-sans);
+  letter-spacing: 0.04em;
+}
+.event-card__summary {
+  margin-top: 8px;
+  font: 400 12.5px/1.9 var(--font-sans);
+  color: var(--color-ink-mute);
+}
+.event-archive {
+  display: grid;
+  gap: 18px;
+  margin: 28px 0 0;
+  padding: 24px 0 0;
+  border-top: 1px solid var(--color-line);
+  list-style: none;
+}
+.event-archive a {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  color: var(--color-ink);
+}
+.event-archive img {
+  width: 92px;
+  height: 64px;
+  object-fit: cover;
+  object-position: top;
+  flex: none;
+}
+.event-archive__title {
+  margin-top: 7px;
+  font: 700 12px/1.7 var(--font-sans);
+}
+.event-more {
+  margin-top: 24px;
+  text-align: right;
+}
+@media (min-width: 768px) {
+  .event-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    margin-top: 40px;
+  }
+}
+@media (min-width: 1100px) {
+  .event-grid {
+    gap: 36px;
+  }
+  .event-archive {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 44px;
+  }
+}
+
+/* ===== LETTER・ブランド ===== */
+.letter {
+  text-align: center;
+}
+.letter h2 {
+  margin: 22px 0 0;
+  font: 500 20px/1.8 var(--font-serif);
+  letter-spacing: 0.16em;
+}
+.letter p {
+  margin: 20px auto 0;
+  max-width: 640px;
+  font: 400 14px/2 var(--font-sans);
+  color: var(--color-ink-sub);
+}
+.letter .line-button {
+  margin-top: 30px;
+  padding: 14px 38px;
+  font-size: 12px;
+  letter-spacing: 0.24em;
+}
+@media (min-width: 768px) {
+  .letter h2 {
+    font-size: 22px;
+  }
+}
+
+/* ===== トップ末尾の案内（PICO・親子の時間研究所・えほんやさんMOE） =====
+   実店舗、並行する商品ブランド、書店での売場への案内の3項目。傘下関係を示す見出しや図は付けません。
+   背景色は画面の全幅に広げ（商品欄と同じ方法）、ページ末尾のフッターまでつなげます。
+   hover はリンク文言の下線だけにし、画像の拡大や寸法の変化はしません。 */
+.guides {
+  padding-block: 48px 56px;
+  background: var(--color-cream);
+  box-shadow: 0 0 0 100vmax var(--color-cream);
+  clip-path: inset(0 -100vmax);
+  /* フッターの上の余白（--section-gap）と重ならないよう、帯をフッターに接続します */
+  margin-bottom: calc(var(--section-gap) * -1);
+}
+.guide-cards {
+  display: grid;
+  gap: 32px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+/* 小さめの写真と文章を並べる案内（ベージュの上に直接置き、枠や影は付けません）。
+   3項目を縦に並べ、狭い画面（480px未満）は各項目を写真→文章の縦並び、それ以上は写真を左・文章を右にします */
+.guide-card,
+.guide-card:hover {
+  color: var(--color-ink);
+}
+.guide-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.guide-card__image {
+  display: block;
+  width: 160px;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+.guide-card__body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-family: var(--font-sans);
+}
+.guide-card__eyebrow {
+  font: 700 11px/1.6 var(--font-sans);
+  letter-spacing: 0.2em;
+  color: var(--color-gold-deep);
+}
+.guide-card__title {
+  margin: 4px 0 0;
+  font: 700 18px/1.5 var(--font-sans);
+  letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+  word-break: auto-phrase;
+}
+.guide-card__text {
+  display: block;
+  margin-top: 8px;
+  font: 400 14px/1.85 var(--font-sans);
+  color: var(--color-ink-sub);
+  word-break: auto-phrase;
+}
+.guide-card__text > span {
+  display: block;
+}
+.guide-card__more {
+  margin-top: 10px;
+  font: 500 13px/1.6 var(--font-sans);
+  letter-spacing: 0.12em;
+  color: var(--color-link);
+}
+.guide-card:hover .guide-card__more {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (min-width: 480px) {
+  .guide-card {
+    grid-template-columns: min(38%, 240px) minmax(0, 1fr);
+    gap: 20px;
+  }
+  .guide-card__image {
+    width: 100%;
+  }
+}
+/* PCでは写真を少し大きくし、文章は写真の高さに合わせて縦中央に置きます。一覧の幅は文章が長くなりすぎない範囲に収めます */
+@media (min-width: 768px) {
+  .guides {
+    padding-block: 64px 72px;
+  }
+  .guide-cards {
+    max-width: 880px;
+    margin-top: 40px;
+    gap: 40px;
+  }
+  .guide-card {
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 36px;
+    align-items: center;
+  }
+  .guide-card__title {
+    font-size: 20px;
+  }
+  .guide-card__text {
+    font-size: 15px;
+  }
+}
+
+.hero-frame {
+  position: relative;
+}

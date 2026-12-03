@@ -127,7 +127,8 @@ const fetchLifecycleRules = async () => {
 
 async function main() {
   const projectRoot = process.cwd();
-  const source = path.join(projectRoot, '.htaccess');
+  // Astro版（renewal/scripts/assemble-production.mjs）は renewal/deploy/htaccess-production.conf を元にする
+  const source = path.resolve(projectRoot, process.env.HTACCESS_SOURCE ?? '.htaccess');
   const outDir = process.env.BUILD_OUT_DIR ?? 'dist';
   const distDir = path.resolve(projectRoot, outDir);
   const destination = path.join(distDir, '.htaccess');

@@ -15,8 +15,13 @@ on:
         default: 手動で本番を再生成
         type: string
       dry_run:
-        description: サーバーを変更せず同期内容だけ確認する
+        description: サーバーを変更せず同期内容だけ確認する（mainではなく選んだブランチをビルドする）
         required: true
+        default: false
+        type: boolean
+      verify_only:
+        description: サーバーに接続せず、選んだブランチで成果物の生成と検査だけ行う（実データ検証用。mainではなく選んだブランチをビルドする）
+        required: false
         default: false
         type: boolean
 
@@ -28,24 +33,40 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  shopify-articles:
+    name: 公開結果に応じて関連記事を同期
+    needs: build-and-deploy
+    if: ${{ !cancelled() && vars.SHOPIFY_ARTICLES_ENABLED == 'true' && !(github.event_name == 'workflow_dispatch' && (inputs.dry_run || inputs.verify_only)) && (needs.build-and-deploy.result == 'success' || needs.build-and-deploy.result == 'failure') }}
+    uses: ./.github/workflows/shopify-articles.yml
+    with:
+      mode: ${{ needs.build-and-deploy.result == 'success' && 'sync' || 'deactivate' }}
+    secrets: inherit
+
   build-and-deploy:
     name: 本番成果物を生成して同期
-    if: ${{ vars.PRODUCTION_DEPLOY_ENABLED == 'true' || (github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+    if: ${{ vars.PRODUCTION_DEPLOY_ENABLED == 'true' || (github.event_name == 'workflow_dispatch' && (inputs.dry_run || inputs.verify_only)) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     environment: production
+    env:
+      VERIFY_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_only }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
 
     steps:
-      - name: mainブランチを取得
+      # 公開はmainだけ。手動実行の verify_only・dry_run のときだけ、選んだブランチ（github.sha）を取得する（サーバーは変更しない）
+      - name: 対象ブランチを取得
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ (github.event_name == 'workflow_dispatch' && (inputs.verify_only || inputs.dry_run)) && github.sha || 'main' }}
 
       - name: Node.jsを準備
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            renewal/package-lock.json
 
       - name: 必須設定を確認
         env:
@@ -57,13 +78,11 @@ jobs:
           DEPLOY_SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
         run: |
           missing=0
-          for variable_name in \
-            URL_LIFECYCLE_API_TOKEN \
-            DEPLOY_HOST \
-            DEPLOY_USER \
-            DEPLOY_PATH \
-            DEPLOY_SSH_PRIVATE_KEY \
-            DEPLOY_SSH_KNOWN_HOSTS
+          required_names="URL_LIFECYCLE_API_TOKEN"
+          if [ "$VERIFY_ONLY" != 'true' ]; then
+            required_names="$required_names DEPLOY_HOST DEPLOY_USER DEPLOY_PATH DEPLOY_SSH_PRIVATE_KEY DEPLOY_SSH_KNOWN_HOSTS"
+          fi
+          for variable_name in $required_names
           do
             if [ -z "${!variable_name}" ]; then
               echo "::error::${variable_name} がGitHubのproduction環境に設定されていません"
@@ -73,7 +92,9 @@ jobs:
           exit "$missing"
 
       - name: 依存パッケージをインストール
-        run: npm ci
+        run: |
+          npm ci
+          npm ci --prefix renewal
 
       - name: 既存テストを実行
         run: npm test
@@ -81,16 +102,72 @@ jobs:
       - name: TypeScriptを検査
         run: npx tsc --noEmit
 
-      - name: 本番成果物を生成
+      # React版は、Astro版に移行していないページ（react-app.html）として同梱する。記事JSON・.htaccess は作らない
+      - name: React版をビルド
+        run: BUILD_OUT_DIR=dist/prod npx vite build --mode production
+
+      - name: Astro版をビルド
+        env:
+          RENEWAL_ENV: production
+        run: npm --prefix renewal run build
+
+      # 単体テストと、ビルド直後の成果物検査（SEO情報・noindex・GTM・プレビューの器など。renewal/tests/dist.test.mjs）
+      - name: Astro版のテストと成果物検査
+        run: npm --prefix renewal test
+
+      # URLライフサイクル（301・410）を取得して .htaccess を作る。取得失敗・空・Astro版のURLとの衝突で停止する
+      - name: 本番成果物をまとめる
         env:
           URL_LIFECYCLE_API_TOKEN: ${{ secrets.URL_LIFECYCLE_API_TOKEN }}
-          URL_LIFECYCLE_REQUIRED: 'true'
-        run: npm run build:prod
+        run: npm --prefix renewal run assemble:prod
 
       - name: 本番成果物を検査
         run: npm run validate:prod
 
+      # 本番と同じApache 2.4で dist/release を配信し、実際の .htaccess（URLライフサイクルを含む）が動くことを確かめる
+      - name: ローカルのApacheで配信を確認
+        run: |
+          if ! command -v apache2 > /dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends apache2
+          fi
+          apache_dir="$RUNNER_TEMP/apache"
+          mkdir -p "$apache_dir"
+          modules=/usr/lib/apache2/modules
+          {
+            echo "ServerRoot /etc/apache2"
+            echo "DefaultRuntimeDir $apache_dir"
+            echo "PidFile $apache_dir/httpd.pid"
+            echo "ErrorLog $apache_dir/error.log"
+            echo "Listen 127.0.0.1:8099"
+            echo "ServerName localhost"
+            for module in mpm_event authz_core mime dir alias rewrite headers setenvif; do
+              echo "<IfModule !${module}_module>"
+              echo "  LoadModule ${module}_module $modules/mod_${module}.so"
+              echo "</IfModule>"
+            done
+            echo "TypesConfig /etc/mime.types"
+            echo "DocumentRoot $GITHUB_WORKSPACE/dist/release"
+            echo "DirectoryIndex index.html"
+            echo "<Directory />"
+            echo "  AllowOverride None"
+            echo "</Directory>"
+            echo "<Directory $GITHUB_WORKSPACE/dist/release>"
+            echo "  AllowOverride All"
+            echo "  Options FollowSymLinks"
+            echo "  Require all granted"
+            echo "</Directory>"
+          } > "$apache_dir/httpd.conf"
+          apache2 -f "$apache_dir/httpd.conf" -k start
+          sleep 2
+          status=0
+          node renewal/scripts/smoke-release.mjs http://127.0.0.1:8099 || status=$?
+          if [ "$status" != 0 ]; then tail -n 20 "$apache_dir/error.log"; fi
+          apache2 -f "$apache_dir/httpd.conf" -k stop
+          exit "$status"
+
       - name: SSHを準備
+        if: ${{ env.VERIFY_ONLY != 'true' }}
         env:
           DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
           DEPLOY_SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
@@ -102,27 +179,26 @@ jobs:
           chmod 600 "$HOME/.ssh/known_hosts"
 
       - name: 本番サーバーへ同期
+        if: ${{ env.VERIFY_ONLY != 'true' }}
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
           DEPLOY_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+          DEPLOY_SOURCE_DIR: dist/release
         run: npm run deploy:prod
 
+      # 配置直後は前段のキャッシュで古い応答が返ることがあるため、間隔をあけて3回まで試す
       - name: 公開結果を確認
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        if: ${{ env.VERIFY_ONLY != 'true' && env.DRY_RUN != 'true' }}
         run: |
-          curl --fail --silent --show-error --location --retry 3 --max-time 30 \
-            https://oyakonojikanlabo.jp/ > /dev/null
-          curl --fail --silent --show-error --location --retry 3 --max-time 30 \
-            https://oyakonojikanlabo.jp/sitemap.xml > /dev/null
-
-          post_json="$(find dist/prod/post-cache -type f -name '*.json' -print -quit)"
-          post_slug="$(basename "$post_json" .json)"
-          curl --fail --silent --show-error --location --retry 3 --max-time 30 \
-            "https://oyakonojikanlabo.jp/${post_slug}" \
-            | grep -F 'data-prerendered-article="true"' > /dev/null
+          for attempt in 1 2 3; do
+            node renewal/scripts/smoke-release.mjs https://oyakonojikanlabo.jp && exit 0
+            echo "公開結果の確認に失敗しました（${attempt}回目）"
+            sleep 30
+          done
+          exit 1
 
       - name: 実行内容を記録
         if: always()
@@ -130,6 +206,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           MANUAL_REASON: ${{ inputs.reason }}
           WORDPRESS_REASON: ${{ github.event.client_payload.reason }}
+          TARGET_REF: ${{ (github.event_name == 'workflow_dispatch' && (inputs.verify_only || inputs.dry_run)) && github.ref_name || 'main' }}
         run: |
           reason="$EVENT_NAME"
           if [ -n "$MANUAL_REASON" ]; then
@@ -138,12 +215,22 @@ jobs:
             reason="$WORDPRESS_REASON"
           fi
 
+          mode='本番同期'
+          if [ "$VERIFY_ONLY" = 'true' ]; then
+            mode='検証のみ（サーバーに接続しない）'
+          elif [ "$DRY_RUN" = 'true' ]; then
+            mode='dry-run（サーバーを変更しない）'
+          fi
+          managed="$(node --input-type=module -e "import { MANAGED_DIRECTORIES } from './scripts/deploy-production.mjs'; console.log(MANAGED_DIRECTORIES.map((d) => '\`' + d + '/\`').join('、'))" 2>/dev/null || echo '（取得できませんでした）')"
+
           {
             echo '## 本番ビルド・デプロイ'
             echo
             echo "- トリガー: \`$EVENT_NAME\`"
+            echo "- 実行内容: $mode"
             echo "- 理由: $reason"
-            echo "- 対象コミット: \`$(git rev-parse HEAD)\`"
-            echo '- `/lp/` と未管理ディレクトリは同期・削除対象から除外'
-            echo '- 削除同期は `assets/`、`fonts/`、`icons/`、`images/`、`post-cache/`、`post-pages/`、`series-cache/`、`series-pages/` の内部だけで実行'
+            echo "- 対象コミット: \`$(git rev-parse HEAD)\`（$TARGET_REF）"
+            echo '- 配置元: `dist/release/`（Astro版＋React版の `react-app.html`）'
+            echo '- `/lp/`・`/oyako-brands/` と未管理ディレクトリは同期・削除対象から除外。`post-cache/`・`series-cache/` は管理から外し、サーバーに残す'
+            echo "- 削除同期は次の内部だけで、HTMLと .htaccess の切り替え後に実行: $managed"
           } >> "$GITHUB_STEP_SUMMARY"

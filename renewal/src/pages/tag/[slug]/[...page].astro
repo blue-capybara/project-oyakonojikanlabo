@@ -1,0 +1,62 @@
+---
+/**
+ * タグ別の記事一覧（現行と同じURL /tag/<slug>）。公開記事のあるタグだけを、12件ずつ静的に生成します
+ * （2ページ目以降は /tag/<slug>/page/<n>）。URLごとに別のページなので、直接アクセス・再読み込み・戻る/進むでも表示と一致します。
+ */
+import ArticleCard from '../../../components/ArticleCard.astro';
+import ListingFrame from '../../../components/ListingFrame.astro';
+import Pagination from '../../../components/Pagination.astro';
+import { TITLE_SUFFIX, tagPath } from '../../../config/site';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { listPagePath, pageParam, paginate } from '../../../lib/content/listing';
+import type { ArticleModel } from '../../../lib/content/models';
+import { collectTags, type TagEntry } from '../../../lib/content/tags';
+import { getSnapshot } from '../../../lib/wp/data';
+
+export async function getStaticPaths() {
+  const { articles } = await getSnapshot();
+  const tags = collectTags(articles);
+  return tags.flatMap((tag) =>
+    paginate(tag.articles).map((page) => ({
+      params: { slug: tag.slug, page: pageParam(page.page) },
+      props: { ...page, tag, tags },
+    })),
+  );
+}
+
+interface Props {
+  page: number;
+  total: number;
+  items: ArticleModel[];
+  from: number;
+  to: number;
+  tag: TagEntry;
+  tags: TagEntry[];
+}
+
+const { page, total, items, from, to, tag, tags } = Astro.props;
+const basePath = tagPath(tag.slug);
+const suffix = page > 1 ? `（${page}ページ目）` : '';
+---
+
+<BaseLayout
+  title={`${tag.name}のタグ一覧${suffix}${TITLE_SUFFIX}`}
+  ogTitle={`${tag.name}のタグ一覧${suffix}`}
+  description={`${tag.name}のタグ記事一覧です。`}
+  canonicalPath={listPagePath(basePath, page)}
+>
+  <ListingFrame eyebrow="KEYWORD" title={`#${tag.name}`} crumb={tag.name} tags={tags} currentTag={tag.slug}>
+    <p class="listing__count" slot="status">
+      {tag.articles.length}件<span>{from}〜{to}件目を表示</span>
+    </p>
+    <p class="listing__filter" slot="filter">
+      <span class="listing__filter-label">選択中のキーワード</span>
+      <span class="listing__chip">#{tag.name}</span>
+      <a class="listing__clear" href="/archive">絞り込みを外す（読み物一覧へ）</a>
+    </p>
+    <ul class="card-grid card-grid--list">
+      {items.map((article, index) => <li><ArticleCard article={article} tone={index} /></li>)}
+    </ul>
+    <Pagination basePath={basePath} page={page} total={total} />
+  </ListingFrame>
+</BaseLayout>

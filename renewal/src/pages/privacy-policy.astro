@@ -1,0 +1,32 @@
+---
+/**
+ * プライバシーポリシー（/privacy-policy。現行と同じURL）。
+ * 原稿は現行と同じWordPressの固定ページ（/privacy-policy）からビルド時に取得し、文言は変えずに表示します。
+ * ただし第9条の担当部署は社内で承認済みの表記に置き換え、第2条・第3条の例示から「運転免許証番号」を削除します（lib/content/legal.ts の applyPrivacyPolicyCorrections）。
+ */
+import '../styles/support.css';
+import { PRIVACY_POLICY_PATH, TITLE_SUFFIX } from '../config/site';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { applyPrivacyPolicyCorrections } from '../lib/content/legal';
+import { describe, formatDotDate } from '../lib/content/text';
+import { getPage } from '../lib/wp/data';
+
+const source = await getPage(PRIVACY_POLICY_PATH);
+const page = { ...source, contentHtml: applyPrivacyPolicyCorrections(source.contentHtml) };
+---
+
+<BaseLayout title={`${page.title}${TITLE_SUFFIX}`} ogTitle={page.title} description={describe('', page.contentHtml)} canonicalPath={PRIVACY_POLICY_PATH} currentPath={PRIVACY_POLICY_PATH}>
+  <div class="container doc">
+    <nav class="breadcrumb" aria-label="パンくず">
+      <a href="/">トップ</a>
+      <span aria-hidden="true">›</span>
+      <span aria-current="page">{page.title}</span>
+    </nav>
+    <header class="doc__header">
+      <div class="eyebrow" lang="en">PRIVACY POLICY</div>
+      <h1>{page.title}</h1>
+      {page.date && <p class="doc__date"><time datetime={page.date}>{formatDotDate(page.date)}</time></p>}
+    </header>
+    <div class="legal" set:html={page.contentHtml} />
+  </div>
+</BaseLayout>

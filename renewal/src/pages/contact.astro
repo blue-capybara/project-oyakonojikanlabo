@@ -1,0 +1,81 @@
+---
+/**
+ * お問い合わせ（/contact。現行と同じURL）。見出し・案内文・よくある質問は現行の ContactPage.tsx・ContactForm.tsx と同じ文言です。
+ * ただし、よくある質問のサイト・オンラインショップの呼び名は「絵本のような暮らし」に変えています（2026-11-27 確定）
+ * （tests/dist.test.mjs で現行の原稿と照合）。フォームだけをReactで動かします（components/react/ContactForm.tsx）。
+ */
+import '../styles/support.css';
+import ContactForm from '../components/react/ContactForm';
+import { CONTACT_PATH, TITLE_SUFFIX } from '../config/site';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const title = '総合お問い合わせ窓口';
+const lead = '絵本アート系イベントの掲載、商品について、取材のご依頼など、様々なお問い合わせに対応しています。お気軽にご相談ください。画像の添付も可能です。';
+
+const faqs = [
+  {
+    question: '絵本アート系イベントの掲載について教えてください',
+    answer:
+      '現在、このサービスはまだ開始しておりません。ですが、「うちのイベントを紹介してもいいよ」「気になっている」というお声が集まれば、本格的にスタートする予定です。絵本専門店の方や絵本カフェの運営者の方などにも、無理のない形でご参加いただければうれしく思います。掲載は無料の予定です。イベントの規模やジャンルも問いません。今後、よりスムーズに情報掲載ができるよう、双方にとってやりやすい仕組みを模索してまいります。ご興味をお持ちの方は、ぜひご連絡ください。こちらから折り返しご連絡のうえ、ご相談させていただきます。',
+  },
+  {
+    question: '絵本のくつしたはどこで購入できますか？',
+    answer:
+      '「絵本のくつした」は、オンラインショップ「絵本のような暮らし」、直営店「PICO豊中」、そして全国のお取り扱い書店でご購入いただけます。ときどき、期間限定のポップアップショップにも登場します。最新の販売情報は、SNSでもおしらせしていますので、よかったら、そちらもチェックしてみてくださいね。',
+  },
+  {
+    question: '商品に不具合があった場合',
+    answer:
+      'ご迷惑をおかけして申し訳ございません。お問い合わせフォームにて、種別「商品の不良について」を選択し、以下の情報をご記入ください。・商品名・ご購入日・不具合の内容　不具合の状況がわかる写真も添付していただけますと、より迅速な対応が可能です。',
+  },
+  {
+    question: '取材や撮影の依頼はどのように行えばよいですか？',
+    answer:
+      '取材や撮影をご希望の際は、お問い合わせフォームで「取材、メディア関係のご相談」を選び、以下の情報をご記入ください。・媒体名・取材・撮影の内容・ご希望の日時・ご連絡先　企画書や参考資料などがございましたら、画像添付機能にてあわせてご提出ください。',
+  },
+  {
+    question: '画像添付機能の使い方を教えてください',
+    answer:
+      '画像を添付する場合は、該当のエリアにファイルをドラッグ＆ドロップするか、クリックしてファイルを選択してください。対応形式：JPG、PNG、GIF　アップロード可能数：最大5枚　合計ファイルサイズ：最大5MBまで　アップロード後にはプレビューが表示されます。不要な画像はその場で削除することも可能です。',
+  },
+  {
+    question: '絵本作家や出版社とのコラボレーションは可能ですか？',
+    answer:
+      'ご相談ください。「絵本のような暮らし」では、絵本作家さんや出版社さんと、イベントや商品づくり、コンテンツ制作など、いろいろな形でご一緒しています。「こんなことできるかな？」というご相談も、大歓迎です。お問い合わせフォームから、またはメールにてお気軽にご連絡くださいね。',
+  },
+];
+---
+
+<BaseLayout title={`${title}${TITLE_SUFFIX}`} ogTitle={title} description={lead} canonicalPath={CONTACT_PATH} currentPath={CONTACT_PATH}>
+  <div class="container doc doc--form">
+    <nav class="breadcrumb" aria-label="パンくず">
+      <a href="/">トップ</a>
+      <span aria-hidden="true">›</span>
+      <span aria-current="page">お問い合わせ</span>
+    </nav>
+    <header class="doc__header">
+      <div class="eyebrow" lang="en">CONTACT</div>
+      <h1>{title}</h1>
+      <p class="doc__lead">{lead}</p>
+    </header>
+
+    <section class="doc__section" aria-labelledby="contact-form-heading">
+      <h2 id="contact-form-heading" class="doc__heading">お問い合わせフォーム</h2>
+      <ContactForm client:load />
+    </section>
+
+    <section class="doc__section" aria-labelledby="contact-faq-heading">
+      <h2 id="contact-faq-heading" class="doc__heading">よくある質問</h2>
+      <div class="faq">
+        {
+          faqs.map((faq) => (
+            <details class="faq__item">
+              <summary>{faq.question}</summary>
+              <p>{faq.answer}</p>
+            </details>
+          ))
+        }
+      </div>
+    </section>
+  </div>
+</BaseLayout>

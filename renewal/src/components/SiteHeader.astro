@@ -1,0 +1,88 @@
+---
+import { MAIN_NAV, PROVISIONAL, SEARCH_PATH, SHOP_NAV } from '../config/site';
+
+interface Props {
+  variant?: 'default' | 'overlay';
+  currentPath?: string;
+  brandName: string;
+}
+
+const { variant = 'default', currentPath, brandName } = Astro.props;
+const isCurrent = (href: string) => !!currentPath && href !== '/' && currentPath.startsWith(href);
+---
+
+<!--
+  スマートフォン（899px以下）では、メニューを全画面で開き、下へ読み進めるとヘッダーを隠します（client/site.ts）。
+  アイコンの下の文字（「メニュー」「閉じる」「検索」）は画面に出し、ボタンの名前も兼ねます。
+-->
+<header class:list={['site-header', variant === 'overlay' && 'site-header--overlay']}>
+  <div class="site-header__bar">
+    <button class="site-menu-button" type="button" aria-expanded="false" aria-controls="site-nav">
+      <span class="site-menu-button__lines" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span class="site-header__icon-label">
+        <span class="site-menu-button__label--closed">メニュー</span>
+        <span class="site-menu-button__label--open">閉じる</span>
+      </span>
+    </button>
+    <a class="site-header__brand" href="/" data-nav-item="logo">
+      {
+        variant === 'overlay' ? (
+          <>
+            <img class="site-header__logo site-header__logo--house" src="/logo-house.webp" alt="" width="289" height="218" />
+            <img class="site-header__logo site-header__logo--text" src="/logo-text.webp" alt={brandName} width="1064" height="108" />
+            {/* スマートフォンでスクロール後・メニューを開いたときは、下層ページと同じロゴにします */}
+            <img class="site-header__logo site-header__logo--solid" src="/logo-color.webp" alt={brandName} width="408" height="81" />
+          </>
+        ) : (
+          <img class="site-header__logo" src="/logo-color.webp" alt={brandName} width="408" height="81" />
+        )
+      }
+      {variant === 'overlay' && <div class="site-header__presented">{PROVISIONAL.tagline}</div>}
+    </a>
+    {/* PCでは右上に「オンラインショップ｜検索」と並べます。スマートフォンのショップへの案内は全画面メニューの中です */}
+    <div class="site-header__actions">
+      <a class="site-header__shop" href={SHOP_NAV.href} data-nav-item={SHOP_NAV.navId}>
+        {SHOP_NAV.label}<span class="visually-hidden">（外部サイト）</span>
+        <svg class="site-nav__external" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+          <path d="M4 2h6v6M10 2 2 10" />
+        </svg>
+      </a>
+      <a class="site-header__search" href={SEARCH_PATH} data-nav-item="search">
+        <svg class="search-icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+          <circle cx="8.5" cy="8.5" r="6" />
+          <path d="m13 13 5 5" />
+        </svg>
+        <span class="site-header__search-label site-header__icon-label">検索</span>
+        <span class="visually-hidden">記事を検索</span>
+      </a>
+    </div>
+  </div>
+  <nav id="site-nav" class="site-nav" aria-label="メインメニュー">
+    {
+      MAIN_NAV.map((item) => (
+        <a
+          href={item.href}
+          data-nav-item={item.navId}
+          aria-current={isCurrent(item.href) ? 'page' : undefined}
+          data-provisional={item.provisional ? 'true' : undefined}
+        >
+          <span class="site-nav__label">{item.label}</span>
+          {item.en && <span class="site-nav__en" aria-hidden="true">{item.en}</span>}
+        </a>
+      ))
+    }
+    {/* 別サイトへの移動は矢印と読み上げで示し、新しいタブでは開きません */}
+    <a class="site-nav__shop" href={SHOP_NAV.href} data-nav-item={SHOP_NAV.navId}>
+      <span class="site-nav__label">{SHOP_NAV.label}</span>
+      <span class="site-nav__en" aria-hidden="true">{SHOP_NAV.en}</span>
+      <span class="visually-hidden">（外部サイト）</span>
+      <svg class="site-nav__external" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+        <path d="M4 2h6v6M10 2 2 10" />
+      </svg>
+    </a>
+    <button class="site-nav__close" type="button">
+      <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="m2 2 8 8M10 2l-8 8" /></svg>
+      閉じる
+    </button>
+  </nav>
+</header>

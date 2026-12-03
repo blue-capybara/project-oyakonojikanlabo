@@ -1,0 +1,54 @@
+---
+/**
+ * イベントのカード（一覧・詳細の「ほかのイベント」）。画像の下に日付専用の欄を置き、チラシに日付を重ねません。
+ * 一覧の「これまでのイベント」では、同じDOMをCSSで横並びの行にします。
+ * data-event-* は、ビルド後に日付と状態を更新する client/eventRefresh.ts が使います。
+ */
+import { buildEventDate, eventBadgesHtml, eventDateHtml } from '../lib/content/events';
+import type { EventEntry } from '../lib/wp/data';
+
+interface Props {
+  event: EventEntry;
+  now: Date;
+  headingLevel?: 'h2' | 'h3';
+  eager?: boolean;
+  sizes?: string;
+  /** 詳細の「ほかのイベント」用。会場を出さず、小さな正方形の画像枠と小さな日付にします（CSSは events.css） */
+  compact?: boolean;
+}
+
+const {
+  event,
+  now,
+  headingLevel: Heading = 'h3',
+  eager = false,
+  sizes = '(min-width: 1024px) 340px, (min-width: 600px) 45vw, 100vw',
+  compact = false,
+} = Astro.props;
+const image = event.image;
+---
+
+<a class="ev-card" href={event.path} data-event-id={event.id}>
+  <span class:list={['ev-card__image', !image && 'ev-card__image--empty']}>
+    {
+      image && (
+        <img
+          src={image.src}
+          srcset={image.srcSet ?? undefined}
+          sizes={image.srcSet ? sizes : undefined}
+          width={image.width ?? undefined}
+          height={image.height ?? undefined}
+          alt=""
+          loading={eager ? 'eager' : 'lazy'}
+          decoding="async"
+        />
+      )
+    }
+  </span>
+  <span class="ev-card__body">
+    <span class="ev-date" data-event-date set:html={eventDateHtml(buildEventDate(event))} />
+    <span class="ev-badges" data-event-badges set:html={eventBadgesHtml(event, now)} />
+    <Heading class="ev-card__title">{event.title}</Heading>
+    {!compact && event.venue && <span class="ev-card__venue">{event.venue}</span>}
+  </span>
+</a>

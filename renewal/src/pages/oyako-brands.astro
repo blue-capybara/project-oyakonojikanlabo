@@ -1,0 +1,171 @@
+---
+/**
+ * 親子の時間研究所について（/oyako-brands/。現行と同じURL）。親子向けの商品ブランドとしての、親子の時間研究所の商品と活動の紹介です。
+ * 「絵本のような暮らし」とは並行する位置づけで、上下関係を示す説明は書きません（release-plan.md「サイトとブランドの位置づけ」）。
+ * PICOと、えほんやさんMOE（どちらも「絵本のような暮らし」側の店舗ブランド。MOEはトップ末尾から公式サイトへ案内）はここには並べません。
+ *
+ * 説明文の出典：CMSの固定ページ「親子の時間研究所とは」、各商品・活動の記事、各公式サイト、親子の時間研究所STOREのコレクション。
+ * 写真の出典：CMSの公開記事（触れる図鑑・サンサンキッズヴィレッジ・ママサポーター）。
+ *
+ * 公開中の /oyako-brands/ はサーバー上の別管理のページです。このページは post-pages/oyako-brands.html に出力し、
+ * 公開時に配信ルールを切り替えます（release-plan.md）。
+ */
+import '../styles/places.css';
+import { Image } from 'astro:assets';
+import { LABO_PATH, TITLE_SUFFIX, absoluteUrl } from '../config/site';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import zukan from '../assets/labo/sawareru-zukan.jpg';
+import sunsun from '../assets/labo/sunsun-kids-village.jpg';
+import supporter from '../assets/labo/mama-supporter.jpg';
+
+const STORE = 'https://shop.oyakonojikanlabo.jp/collections/';
+interface Link {
+  label: string;
+  href: string;
+  external?: boolean;
+}
+interface Item {
+  id: string;
+  latin: string;
+  kind: string;
+  name: string;
+  catch: string;
+  text: string;
+  image: ImageMetadata;
+  alt: string;
+  /** contain：周囲をぼかした写真などを、切らずに全体で見せる */
+  fit?: 'contain';
+  color: string;
+  links: Link[];
+}
+
+const products: Item[] = [
+  {
+    id: 'sawareru-zukan',
+    latin: 'SAWARERU ZUKAN',
+    kind: '知育玩具',
+    name: '触れる図鑑',
+    catch: '体験しながら学ぶ、知育玩具のシリーズ。',
+    text: '「化石発掘」「石磨き」「紙ヒコーキ」や、2026年に加わった「クリスタル育成研究所」など、手を動かして体験しながら、子どもの「知りたい」を育てるシリーズです。',
+    image: zukan,
+    alt: '「クリスタル育成研究所」のキットで、結晶づくりに取り組む子ども',
+    color: 'var(--color-blue-deep)',
+    links: [{ label: 'オンラインショップで見る', href: `${STORE}sawareruzukan`, external: true }],
+  },
+  {
+    id: 'sunsun-kids-village',
+    latin: 'SUNSUN KIDS VILLAGE',
+    kind: '知育工作キット',
+    name: 'サンサンキッズヴィレッジ',
+    catch: 'サンサンたちと、作って遊ぶ。',
+    text: '動画「サンサンキッズTV」のキャラクターと一緒に、作って遊べる知育工作キットです。書店での販売のほか、実際に体験できるワークショップも各地でひらいています。',
+    image: sunsun,
+    alt: '工作キットで作ったパトカーで遊ぶ子どもと、そばで見守る大人',
+    color: 'var(--color-gold-deep)',
+    links: [
+      { label: 'サンサンキッズヴィレッジのページを見る', href: '/lp/sunsunkidsvillage/' },
+      { label: 'オンラインショップで見る', href: `${STORE}sunsunkids-village`, external: true },
+    ],
+  },
+];
+
+const activities: Item[] = [
+  {
+    id: 'mama-supporter',
+    latin: 'MAMA SUPPORTER',
+    kind: '書店での売場づくりのサポート',
+    name: 'ママサポーター',
+    catch: '書店の絵本グッズ売場を、一緒につくる。',
+    text: 'えほんやさんMOEのコーナーがある書店で、コーナーの清掃や整理整頓、商品の配置換え、在庫の確認などを手伝うパートタイムの取り組みです。子育て中でも、都合のよい時間に無理のない範囲で関われるようにしています。',
+    image: supporter,
+    alt: '書店の絵本グッズの売場で、商品を整える人',
+    color: 'var(--color-pink)',
+    links: [{ label: '書店でのサポートの内容を読む', href: '/recruitment-of-staff-of-the-picture-book-section' }],
+  },
+];
+
+const groups = [
+  { id: 'products', latin: 'PRODUCTS', title: '商品', items: products },
+  { id: 'activities', latin: 'ACTIVITIES', title: '活動', items: activities },
+];
+// 先方指定の文言（2026-11-27）。改行は入れず、画面幅で折り返します
+const lead =
+  '「親子の時間研究所」は、親子に向けたモノづくりをご提案している、商品ブランドです。親子の体験をテーマに開発された「触れる図鑑」シリーズなど、オリジナル商品を企画開発しています。';
+---
+
+<BaseLayout
+  title={`親子の時間研究所について${TITLE_SUFFIX}`}
+  ogTitle="親子の時間研究所について"
+  description={lead}
+  canonicalPath={LABO_PATH}
+  image={absoluteUrl(zukan.src)}
+  currentPath={LABO_PATH}
+>
+  <div class="container place labo">
+    <nav class="breadcrumb" aria-label="パンくず">
+      <a href="/">トップ</a>
+      <span aria-hidden="true">›</span>
+      <span aria-current="page">親子の時間研究所について</span>
+    </nav>
+
+    <header class="labo-header">
+      <span class="eyebrow eyebrow--gold">OYAKO NO JIKAN LABO</span>
+      <h1 class="labo-header__title">親子の時間研究所について</h1>
+      <p class="labo-header__lead">{lead}</p>
+      <nav class="labo-index" aria-label="このページの項目">
+        {
+          groups.flatMap((group) => group.items).map((item) => (
+            <a href={`#${item.id}`} style={`--accent:${item.color}`}>
+              {item.name}
+            </a>
+          ))
+        }
+      </nav>
+    </header>
+
+    {
+      groups.map((group) => (
+        <section class="place-section labo-group" aria-labelledby={`${group.id}-heading`}>
+          <div class="section-heading">
+            <span class="eyebrow eyebrow--gold">{group.latin}</span>
+            <h2 id={`${group.id}-heading`}>{group.title}</h2>
+          </div>
+          {group.items.map((item) => (
+            <article class="labo-item" id={item.id} style={`--accent:${item.color}`} aria-labelledby={`${item.id}-name`}>
+              <div class:list={['labo-item__media', item.fit === 'contain' && 'labo-item__media--contain']}>
+                <Image src={item.image} alt={item.alt} widths={[480, 800]} sizes="(min-width: 768px) 45vw, 100vw" loading="lazy" />
+              </div>
+              <div class="labo-item__body">
+                <p class="labo-item__label">
+                  <span lang="en">{item.latin}</span>
+                  <span class="labo-item__kind">{item.kind}</span>
+                </p>
+                <h3 id={`${item.id}-name`} class="labo-item__name">
+                  {item.name}
+                </h3>
+                <p class="labo-item__catch">{item.catch}</p>
+                <p class="labo-item__text">{item.text}</p>
+                <p class="labo-item__links">
+                  {item.links.map((link) =>
+                    link.external ? (
+                      <a href={link.href} target="_blank" rel="noopener noreferrer">
+                        {link.label}
+                        <span aria-hidden="true">　↗</span>
+                        <span class="visually-hidden">（新しいタブで開きます）</span>
+                      </a>
+                    ) : (
+                      <a href={link.href}>
+                        {link.label}
+                        <span aria-hidden="true">　→</span>
+                      </a>
+                    ),
+                  )}
+                </p>
+              </div>
+            </article>
+          ))}
+        </section>
+      ))
+    }
+  </div>
+</BaseLayout>

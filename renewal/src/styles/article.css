@@ -1,0 +1,710 @@
+/* ===== 記事詳細 ===== */
+.article__hero {
+  margin: 0;
+  aspect-ratio: 16 / 10;
+  max-height: 560px;
+  width: 100%;
+  overflow: hidden;
+  background: var(--color-line);
+}
+.article__hero img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+@media (min-width: 900px) {
+  .article__hero {
+    aspect-ratio: auto;
+    height: min(560px, 60vw);
+  }
+}
+
+.article__column {
+  max-width: calc(var(--article) + var(--gutter) * 2);
+  margin: 0 auto;
+  padding: 40px var(--gutter) 0;
+}
+@media (min-width: 768px) {
+  .article__column {
+    padding-top: 56px;
+  }
+}
+
+.article__header {
+  text-align: center;
+}
+.article__header .pill {
+  color: var(--color-ink);
+}
+.article__series {
+  margin: 12px 0 0;
+  font: 500 12px/1.8 var(--font-sans);
+  letter-spacing: 0.06em;
+}
+.article__title {
+  margin: 22px 0 0;
+  font: 700 22px/1.6 var(--font-sans);
+  letter-spacing: 0.04em;
+  text-wrap: pretty;
+  word-break: auto-phrase;
+}
+@media (min-width: 768px) {
+  .article__title {
+    margin-top: 26px;
+    font-size: 28px;
+    line-height: 1.65;
+  }
+}
+.article__meta {
+  margin: 16px 0 0;
+  font: 400 13px/1.6 var(--font-sans);
+  letter-spacing: 0.06em;
+  color: var(--color-ink-sub);
+}
+.article__header .dots {
+  margin-top: 22px;
+}
+
+.article__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 48px 0 0;
+  padding: 20px 0 0;
+  border-top: 1px solid var(--color-line);
+  list-style: none;
+  font: 500 12px/1.6 var(--font-sans);
+}
+
+.article-after {
+  max-width: calc(var(--article) + var(--gutter) * 2);
+  margin: 52px auto 0;
+  padding-inline: var(--gutter);
+}
+
+.related {
+  padding-top: 72px;
+}
+.related .section-heading .eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.26em;
+}
+.related .section-heading h2 {
+  font: 700 17px/1.6 var(--font-sans);
+  letter-spacing: 0.16em;
+}
+
+/* ===== 本文（WordPress） ===== */
+.wp-content {
+  margin-top: 40px;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.85;
+}
+@media (min-width: 768px) {
+  .wp-content {
+    margin-top: 48px;
+    font-size: 17px;
+    line-height: 1.9;
+  }
+}
+
+/* 共通の a { text-decoration: none } はレイヤー外で本文用のレイヤーより強いため、ここで文中のリンクに下線を戻します。
+   ボタンやカードなどクラス付きのリンクは対象外です。 */
+.wp-content :is(p, li, dd, td, th, figcaption, blockquote) a:not([class]) {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+/* 旧Shadow DOMの基本スタイルを引き継ぎ、固定幅の画像・埋め込みが画面からはみ出さないようにします。 */
+.wp-content img,
+.wp-content video,
+.wp-content canvas,
+.wp-content svg {
+  max-width: 100%;
+  height: auto;
+}
+.wp-content img[style*='width'] {
+  max-width: 100% !important;
+  height: auto !important;
+}
+.wp-content iframe {
+  max-width: 100%;
+}
+.wp-content figure {
+  max-width: 100%;
+}
+.wp-content [data-okjl-campaign-slot],
+.wp-content [data-okjl-campaign-root] {
+  display: block;
+  margin: 2rem 0;
+}
+.wp-content .okjl-campaign-banner[hidden] {
+  display: none !important;
+}
+.wp-content .table-wrap,
+.wp-content .wp-block-table {
+  overflow-x: auto;
+}
+
+@layer wp-prose {
+  .wp-content > p,
+  .wp-content > ul,
+  .wp-content > ol {
+    margin: 32px 0 0;
+    letter-spacing: 0.01em;
+    text-wrap: pretty;
+  }
+  .wp-content > :first-child {
+    margin-top: 0;
+  }
+  /* 見出し内の強調やリンクが列に分かれないよう、flexにせず印を絶対配置します（1行目の中央に置く） */
+  .wp-content > h2 {
+    position: relative;
+    margin: 56px 0 0;
+    padding-left: 24px;
+    word-break: auto-phrase;
+    font: 700 18px/1.6 var(--font-sans);
+    letter-spacing: 0.04em;
+  }
+  .wp-content > h2::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: calc(0.8em - 6px);
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    background: var(--color-yellow);
+  }
+  .wp-content > h2:nth-of-type(4n + 2)::before {
+    background: var(--color-pink);
+  }
+  .wp-content > h2:nth-of-type(4n + 3)::before {
+    background: var(--color-green);
+  }
+  .wp-content > h2:nth-of-type(4n + 4)::before {
+    background: var(--color-blue);
+  }
+  .wp-content > h3 {
+    margin: 44px 0 0;
+    padding-left: 14px;
+    border-left: 3px solid var(--color-line-strong);
+    word-break: auto-phrase;
+    font: 700 17px/1.6 var(--font-sans);
+    letter-spacing: 0.03em;
+  }
+  .wp-content > h4,
+  .wp-content > h5,
+  .wp-content > h6 {
+    margin: 36px 0 0;
+    font: 700 16px/1.7 var(--font-sans);
+  }
+  .wp-content > figure,
+  .wp-content > .wp-block-image,
+  .wp-content > .wp-block-gallery,
+  .wp-content > .wp-block-embed,
+  .wp-content > div {
+    margin-top: 28px;
+  }
+  .wp-content > blockquote,
+  .wp-content > .wp-block-quote {
+    margin: 48px 0 0;
+    padding: 30px 20px;
+    border: 1px solid var(--color-pink);
+    outline: 1px solid var(--color-pink);
+    outline-offset: 4px;
+    text-align: center;
+    font: 500 17px/1.9 var(--font-sans);
+    letter-spacing: 0.04em;
+  }
+  /* ギャラリーのキャプションは画像に重ねた白文字（WordPress側の指定）なので対象外です */
+  .wp-content figcaption:not(.wp-block-gallery *, .blocks-gallery-grid *) {
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--color-ink-sub);
+  }
+  .wp-content hr {
+    border: 0;
+    border-top: 1px solid var(--color-line);
+    margin: 48px 0;
+  }
+  .wp-content table {
+    border-collapse: collapse;
+    font: 400 13.5px/1.9 var(--font-sans);
+  }
+  .wp-content th,
+  .wp-content td {
+    border: 1px solid var(--color-line);
+    padding: 0.6em 0.9em;
+  }
+  .wp-content th {
+    background: var(--color-cream);
+  }
+  @media (min-width: 768px) {
+    .wp-content > h2 {
+      font-size: 21px;
+    }
+  }
+}
+
+/*
+ * 本文中の開閉（標準の details / summary）。開閉はブラウザーに任せます（JS不要・キーボード操作可）。
+ * CMSに依存しない見た目のため、Markdownなどで書いた素の details にも同じように効きます。
+ */
+.wp-content details {
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: var(--color-card);
+}
+.wp-content details > summary {
+  padding: 14px 18px;
+  background: var(--color-cream);
+  font: 700 15px/1.6 var(--font-sans);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.wp-content details > summary:hover {
+  background: color-mix(in srgb, var(--color-cream) 80%, var(--color-yellow));
+}
+.wp-content details > summary:focus-visible {
+  outline: 2px solid var(--color-link);
+  outline-offset: -2px;
+}
+.wp-content details[open] > summary ~ * {
+  margin-block: 16px;
+  padding-inline: 18px;
+}
+
+/*
+ * WordPress互換：Arkheのアコーディオン。ArkheのCSSは同梱JS（Astro版では読み込まない）が付ける .is-opened で
+ * だけ本文を表示するため、[open] で本文を表示します（本文の余白は上の details の指定で付きます。
+ * Arkhe側の上下paddingは !important の0のため、余白はmarginです）。Arkheは独自の＋/−印を持つため、標準の三角印は消します。
+ */
+.wp-content .ark-block-accordion__title {
+  gap: 12px;
+  list-style: none;
+}
+.wp-content .ark-block-accordion__title::-webkit-details-marker {
+  display: none;
+}
+.wp-content .ark-block-accordion__icon {
+  width: 12px;
+  height: 12px;
+  color: var(--color-link);
+}
+.wp-content
+  .ark-block-accordion__item[open]
+  > .ark-block-accordion__title
+  .ark-block-accordion__icon {
+  transform: rotate(180deg);
+}
+.wp-content
+  .ark-block-accordion__item[open]
+  > .ark-block-accordion__title
+  .ark-block-accordion__icon::after {
+  opacity: 0;
+}
+.wp-content .ark-block-accordion__item[open] > .ark-block-accordion__body {
+  height: auto;
+  overflow-x: auto;
+  opacity: 1;
+  visibility: visible;
+}
+/* 店舗一覧など、地方ごとに分かれた表の幅をそろえます */
+.wp-content .ark-block-accordion__body table {
+  width: 100%;
+}
+
+/*
+ * WordPress互換：Arkheのスライダー。Swiper（JS）は読み込まず、横スクロールの一覧として表示します。
+ * JSなしでは動かない前後ボタン・ページ送りの点は隠します（tabIndex付きのため、残すとキーボードで空振りします）。
+ */
+.wp-content .ark-block-slider .swiper-wrapper {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  scroll-snap-type: x mandatory;
+}
+.wp-content .ark-block-slider__slide {
+  flex: 0 0 min(42%, 240px);
+  height: auto;
+  scroll-snap-align: start;
+}
+.wp-content .ark-block-slider__media {
+  position: relative;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.wp-content .ark-block-slider__color,
+.wp-content .ark-block-slider__nav,
+.wp-content .ark-block-slider .swiper-pagination {
+  display: none;
+}
+/* 題名は画像の下に置き、クリック範囲（リンクボックス）だけを画像を含むスライド全体へ広げます */
+.wp-content .ark-block-slider__body {
+  position: static;
+  height: auto;
+  cursor: pointer;
+}
+.wp-content .ark-block-slider__body::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+/* キーボード操作時の枠もスライド全体に付けます（横スクロールの枠で切れないよう内側に描きます） */
+.wp-content .ark-block-slider__body:focus-visible {
+  outline: none;
+}
+.wp-content .ark-block-slider__body:focus-visible::before {
+  border-radius: 8px;
+  outline: 2px solid var(--color-gold);
+  outline-offset: -2px;
+}
+.wp-content .ark-block-slider__bodyInner {
+  padding: 8px 0 0;
+  font: 700 14px/1.6 var(--font-sans);
+}
+
+/* Shopify商品カード（WordPressがHTML化したもの）を新デザインの色に合わせます */
+.wp-content .shopify-product-card {
+  background: var(--color-card);
+  border-color: var(--color-line);
+}
+.wp-content .shopify-product-card__title {
+  font-family: var(--font-sans);
+  line-height: 1.7;
+}
+
+/* ===== 連載目次（記事内） ===== */
+.series-toc {
+  margin: 56px 0 0;
+  padding: 28px 20px;
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.9;
+  letter-spacing: 0.02em;
+}
+@media (min-width: 768px) {
+  .series-toc {
+    padding: 32px 36px;
+  }
+}
+.series-toc__label {
+  font: 700 11px/1.4 var(--font-sans);
+  letter-spacing: 0.28em;
+  color: var(--color-gold);
+}
+.series-toc__title {
+  margin: 10px 0 0;
+  font: 700 17px/1.7 var(--font-sans);
+  letter-spacing: 0.08em;
+}
+.series-toc__title a {
+  color: var(--color-ink);
+  text-decoration: none;
+}
+.series-toc__list {
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-line);
+}
+.series-toc__item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 12px 0;
+  border-bottom: 1px dotted var(--color-line-strong);
+}
+.series-toc__number {
+  flex: none;
+  min-width: 4em;
+  font-weight: 700;
+  color: var(--color-gold-deep);
+}
+.series-toc__item.is-current {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+.series-toc__item.is-upcoming {
+  color: var(--color-ink-mute);
+}
+.series-toc__badge {
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--color-yellow);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+}
+.series-toc a {
+  text-decoration: none;
+}
+.series-toc__pager {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 16px;
+  font: 500 12px/1.6 var(--font-sans);
+  letter-spacing: 0.12em;
+}
+.series-toc__more {
+  display: inline-block;
+  margin-top: 16px;
+  font: 500 12px/1.6 var(--font-sans);
+  letter-spacing: 0.18em;
+}
+
+/* ===== 連載紹介ページ ===== */
+/* SP：パンくず → ラベル → タイトル → 画像 → 状態 → 紹介文 → 第1回から読む の順に縦に並べます */
+.series__header {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 24px;
+}
+.series__title {
+  margin: 0;
+  font: 700 23px/1.55 var(--font-sans);
+  letter-spacing: 0.03em;
+  text-wrap: pretty;
+  word-break: auto-phrase;
+}
+.series__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 0;
+  font: 500 13px/1.6 var(--font-sans);
+  color: var(--color-ink-sub);
+}
+.series__status .pill {
+  padding: 5px 12px;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+}
+.series__sep {
+  color: var(--color-line-strong);
+}
+.series__lead.wp-content {
+  margin-top: 0;
+  font: 400 16px/1.85 var(--font-sans);
+  color: var(--color-ink);
+}
+.series__header .button-line {
+  align-self: flex-start;
+}
+/* SPは元の比率のまま表示します（固定比率で切り抜かない）。縦長の画像だけ高さを抑えます */
+.series__visual {
+  margin: 4px 0 0;
+  background: var(--color-line);
+}
+.series__visual img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(70vh, 480px);
+  object-fit: cover;
+}
+@media (min-width: 768px) {
+  .series__header {
+    gap: 18px;
+    padding-top: 40px;
+  }
+  .series__title {
+    font-size: 26px;
+    line-height: 1.5;
+  }
+  .series__lead.wp-content {
+    font-size: 17px;
+    line-height: 1.9;
+  }
+}
+/* 900px以上（変更前と同じ切り替え）：左列に文字、右列に画像。上下の 1fr で文字のまとまりを画像の中央にそろえます */
+@media (min-width: 900px) {
+  .series__header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: 1fr repeat(5, auto) 1fr;
+    column-gap: clamp(32px, 6vw, 72px);
+    row-gap: 0;
+    padding-top: 48px;
+  }
+  .series__header > * {
+    grid-column: 1;
+  }
+  .series__header > .eyebrow {
+    grid-row: 2;
+  }
+  .series__header > .series__title {
+    grid-row: 3;
+  }
+  .series__header > .series__status {
+    grid-row: 4;
+  }
+  .series__header > .series__lead {
+    grid-row: 5;
+  }
+  .series__header > .series__cta {
+    grid-row: 6;
+    justify-self: start;
+  }
+  .series__header > :not(.eyebrow, .series__visual) {
+    margin-top: 18px;
+  }
+  .series__title {
+    font-size: clamp(26px, 2.5vw, 32px);
+  }
+  .series__visual {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    align-self: center;
+    margin: 0;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+  }
+  .series__visual img {
+    height: 100%;
+    max-height: none;
+  }
+}
+.series__episodes {
+  padding-top: 64px;
+}
+@media (min-width: 900px) {
+  .series__episodes {
+    padding-top: 88px;
+  }
+}
+
+.episode-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.episode {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 12px 14px;
+  align-items: center;
+  padding: 28px 0;
+  border-bottom: 1px solid var(--color-line);
+  color: var(--color-ink);
+}
+.episode__number {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font: 700 10px/1.4 var(--font-sans);
+  letter-spacing: 0.24em;
+  color: var(--color-ink-mute);
+}
+.episode__digits {
+  font: 400 40px/1 var(--font-latin);
+  letter-spacing: 0;
+  color: var(--color-gold);
+}
+.episode__image {
+  grid-column: 2;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--color-line);
+}
+.episode__image:empty {
+  display: none;
+}
+.episode__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.episode__body {
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+.episode__date {
+  font: 400 13px/1.5 var(--font-sans);
+  letter-spacing: 0.04em;
+  color: var(--color-ink-sub);
+}
+.episode__title {
+  font: 700 16px/1.6 var(--font-sans);
+  letter-spacing: 0.02em;
+  text-underline-offset: 0.2em;
+}
+/* hoverは下線だけで示します（文字色・画像の大きさは変えない） */
+.episode:hover .episode__title {
+  text-decoration: underline;
+}
+.episode__more {
+  display: none;
+  font: 500 11.5px/1.6 var(--font-sans);
+  letter-spacing: 0.2em;
+  color: var(--color-link);
+}
+.episode--upcoming .episode__body {
+  color: var(--color-ink-sub);
+  font: 500 14px/1.8 var(--font-sans);
+}
+@media (min-width: 900px) {
+  .episode {
+    grid-template-columns: 120px 320px minmax(0, 1fr) auto;
+    gap: 36px;
+    padding: 36px 0;
+  }
+  .episode__digits {
+    font-size: 56px;
+  }
+  .episode__image,
+  .episode__body {
+    grid-column: auto;
+  }
+  .episode__image:empty {
+    display: block;
+    visibility: hidden;
+  }
+  .episode__title {
+    font-size: 18px;
+  }
+  .episode__more {
+    display: inline;
+  }
+  .episode--upcoming .episode__body {
+    grid-column: 2 / -1;
+  }
+}
+
+/* ===== プレビュー ===== */
+.preview-banner {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  padding: 10px var(--gutter);
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font: 500 12px/1.6 var(--font-sans);
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+.preview-status {
+  max-width: 640px;
+  margin: 80px auto;
+  padding: 0 var(--gutter);
+  text-align: center;
+  font: 400 14px/2 var(--font-sans);
+  color: var(--color-ink-sub);
+}
