@@ -7,17 +7,18 @@ import ReviewTools from '../components/ReviewTools.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import { IS_PRODUCTION, SHOW_REVIEW_MARKS } from '../config/env';
-import { GTM_ID, PROVISIONAL, PUBLISHER_NAME, absoluteUrl } from '../config/site';
+import { DEFAULT_OG_IMAGE, GTM_ID, PROVISIONAL, SITE_NAME, absoluteUrl } from '../config/site';
 import { serializeJsonLd } from '../lib/content/text';
 
 interface Props {
-  /** 「｜親子の時間研究所」を含む完成形のtitle */
+  /** 「｜絵本のような暮らし」を含む完成形のtitle */
   title: string;
   description?: string;
   /** 公開パス（例：/pandorobou-202611）。プレビューなど正規URLを持たないページは null */
   canonicalPath: string | null;
   ogType?: 'website' | 'article';
   ogTitle?: string;
+  /** 省略時（null含む）はブランド共通のOGP画像 */
   image?: string | null;
   jsonLd?: unknown[];
   /** 環境に関係なく常にnoindexにするページ（プレビュー・404） */
@@ -45,6 +46,7 @@ const {
 const robotsNoindex = noindex || !IS_PRODUCTION;
 const useGtm = IS_PRODUCTION && analytics;
 const canonical = canonicalPath ? absoluteUrl(canonicalPath) : null;
+const ogImage = image || DEFAULT_OG_IMAGE;
 ---
 
 <!doctype html>
@@ -72,13 +74,13 @@ const canonical = canonicalPath ? absoluteUrl(canonicalPath) : null;
     {description && <meta name="description" content={description} />}
     {robotsNoindex && <meta name="robots" content="noindex, nofollow" />}
     {canonical && !noindex && <link rel="canonical" href={canonical} />}
-    <meta property="og:site_name" content={PUBLISHER_NAME} />
+    <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:type" content={ogType} />
     <meta property="og:title" content={ogTitle ?? title} />
     {description && <meta property="og:description" content={description} />}
     {canonical && !noindex && <meta property="og:url" content={canonical} />}
-    {image && <meta property="og:image" content={image} />}
-    <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/webp" href="/favicon.webp" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

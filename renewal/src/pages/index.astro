@@ -5,7 +5,7 @@ import { Image } from 'astro:assets';
 import laboPhoto from '../assets/top/labo-tsumiki.jpg';
 import moePhoto from '../assets/top/moe-shop.png';
 import picoPhoto from '../assets/top/pico-shop.jpg';
-import { FEATURES_PATH, GOODS_COLLECTION, LABO_PATH, LINE_URL, PICO_PATH, PUBLISHER_NAME, SHOP_URL, TOP_KEYWORD_TAGS, postPath, tagPath } from '../config/site';
+import { FEATURES_PATH, GOODS_COLLECTION, LABO_PATH, LINE_URL, PICO_PATH, SHOP_URL, SITE_DESCRIPTION, SITE_NAME, TOP_KEYWORD_TAGS, postPath, tagPath } from '../config/site';
 import { ABOUT_COPY } from '../data/provisional';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import EventRefresh from '../components/EventRefresh.astro';
@@ -78,10 +78,9 @@ const badgeClass = { green: 'pill--green', pink: 'pill--pink', outline: 'pill--o
 ---
 
 <BaseLayout
-  title={`${PUBLISHER_NAME}`}
-  description="絵本と暮らしのあいだにある物語を届ける、親子の時間研究所のメディアです。"
+  title={SITE_NAME}
+  description={SITE_DESCRIPTION}
   canonicalPath="/"
-  image={hero?.image?.src}
   headerVariant="overlay"
   currentPath="/"
 >

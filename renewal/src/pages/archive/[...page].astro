@@ -40,7 +40,7 @@ const suffix = page > 1 ? `（${page}ページ目）` : '';
 <BaseLayout
   title={`読み物${suffix}${TITLE_SUFFIX}`}
   ogTitle={`読み物${suffix}`}
-  description="親子の時間研究所の読み物の一覧です。絵本や作家、暮らしの道具にまつわる記事を新しい順にご覧いただけます。"
+  description="絵本のような暮らしの読み物の一覧です。絵本や作家、暮らしの道具にまつわる記事を新しい順にご覧いただけます。"
   canonicalPath={listPagePath('/archive', page)}
 >
   <ListingFrame eyebrow="ARCHIVE" title="読み物" crumb={page > 1 ? `${page}ページ目` : undefined} tags={tags}>

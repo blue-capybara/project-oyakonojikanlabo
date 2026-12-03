@@ -37,7 +37,7 @@ test('記事ページの初期HTMLにtitle・canonical・OGP・JSON-LD・本文�
     const html = read(`post-pages/${file}`);
     const slug = file.replace(/\.html$/, '');
     const canonical = `https://oyakonojikanlabo.jp/${encodeURIComponent(slug)}`;
-    assert.match(html, /<title>[^<]+｜親子の時間研究所<\/title>/, file);
+    assert.match(html, /<title>[^<]+｜絵本のような暮らし<\/title>/, file);
     assert.ok(html.includes(`<link rel="canonical" href="${canonical}">`), `${file}: canonical`);
     assert.ok(html.includes(`<meta property="og:url" content="${canonical}">`), `${file}: og:url`);
     assert.match(html, /<meta property="og:type" content="article">/);
@@ -120,7 +120,7 @@ test('私たちについて：写真と確定原稿のメッセージを欠落�
   const { ABOUT_MESSAGE, ABOUT_STORY, ABOUT_STORY_HEADINGS } = await import('../src/data/aboutMessages.ts');
   const html = read('post-pages/about.html');
   const text = (s) => s.replace(/<[^>]+>/g, '').replace(/\s+/g, '');
-  assert.match(html, /<title>私たちについて｜親子の時間研究所<\/title>/);
+  assert.match(html, /<title>私たちについて｜絵本のような暮らし<\/title>/);
   assert.match(html, /<meta property="og:title" content="私たちについて">/);
   const lead = '「絵本のような暮らし」に込めた想いと、運営者についてご紹介します。';
   assert.ok(html.includes(`<meta name="description" content="${lead}">`), 'description');
@@ -167,7 +167,7 @@ test('プライバシーポリシー・特商法・お問い合わせを現行�
     const canonical = `https://oyakonojikanlabo.jp/${file.replace(/\.html$/, '')}`;
     assert.ok(html.includes(`<link rel="canonical" href="${canonical}">`), `${file}: canonical`);
     assert.ok(html.includes(`<meta property="og:url" content="${canonical}">`), `${file}: og:url`);
-    assert.match(html, new RegExp(`<title>${h1.replace(/[()（）]/g, '.')}｜親子の時間研究所</title>`), file);
+    assert.match(html, new RegExp(`<title>${h1.replace(/[()（）]/g, '.')}｜絵本のような暮らし</title>`), file);
     assert.match(html, /<meta property="og:type" content="website">/, file);
     assert.match(html, /<meta name="description" content="[^"]{20,}">/, file);
     assert.match(html, new RegExp(`<h1[^>]*>${h1.replace(/[()（）]/g, '.')}</h1>`), file);
