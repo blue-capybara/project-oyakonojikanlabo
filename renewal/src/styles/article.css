@@ -155,7 +155,6 @@
   .wp-content > ol {
     margin: 32px 0 0;
     letter-spacing: 0.01em;
-    text-wrap: pretty;
   }
   .wp-content > :first-child {
     margin-top: 0;
