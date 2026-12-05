@@ -96,12 +96,13 @@ const toNavigation = (navigation: any, localize: Localize): SeriesNavigationMode
 };
 
 export type PreviewResult =
-  | { type: 'post'; article: ArticleModel; status: string }
+  | { type: 'post'; article: ArticleModel; status: string; postType: 'post' | 'page' }
   | { type: 'series'; series: SeriesModel };
 
 /**
- * 応答を表示用モデルに変換します。CMS側が未対応の項目（date・tags・customCss・customJs・heroTitle・heroSubtitle）は
+ * 応答を表示用モデルに変換します。CMS側が未対応の項目（date・tags・customCss・heroTitle・heroSubtitle）は
  * 届いた場合だけ使い、届かない場合は空として扱います（docs/renewal/cms-preview-changes.md 参照）。
+ * 固定ページは、旧プレビュー画面も読めるよう type: 'post' に postType: 'page' を付けた形で届きます。
  */
 export const toPreviewResult = (data: any, localize: Localize): PreviewResult => {
   if (data?.type === 'series' && data.series) {
@@ -138,6 +139,7 @@ export const toPreviewResult = (data: any, localize: Localize): PreviewResult =>
     return {
       type: 'post',
       status: str(data.status),
+      postType: data.postType === 'page' ? 'page' : 'post',
       article: {
         databaseId: num(data.id) ?? 0,
         slug: str(data.slug),
@@ -147,7 +149,6 @@ export const toPreviewResult = (data: any, localize: Localize): PreviewResult =>
         excerpt: str(data.excerpt),
         contentHtml: str(data.content),
         customCss: str(data.customCss) || null,
-        customJs: str(data.customJs) || null,
         image: str(data.featured_image_url)
           ? { src: data.featured_image_url, alt: str(data.title) }
           : null,

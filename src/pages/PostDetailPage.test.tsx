@@ -62,7 +62,6 @@ const post = {
   content: '<p>初期表示する記事本文</p>',
   excerpt: '<p>記事の説明</p>',
   customCss: null,
-  customJs: null,
   featuredImage: null,
   tags: { nodes: [] },
 };

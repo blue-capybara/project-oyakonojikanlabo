@@ -37,7 +37,6 @@ interface PostData {
   content: string;
   excerpt?: string | null;
   customCss?: string | null;
-  customJs?: string | null;
   featuredImage?: {
     node?: {
       sourceUrl?: string | null;
@@ -103,7 +102,6 @@ const GET_POST_BY_SLUG = gql`
       content
       excerpt
       customCss
-      customJs
       ${SERIES_NAVIGATION_FIELDS}
       featuredImage {
         node {
@@ -572,7 +570,6 @@ const PostDetailPage: React.FC = () => {
           <WordPressContent
             html={post.content}
             customCss={post.customCss}
-            customJs={post.customJs}
             inlineSeriesNavigation={
               post.seriesNavigation && hasSeriesNavigationSlot(post.content) ? (
                 <SeriesArticleNavigation

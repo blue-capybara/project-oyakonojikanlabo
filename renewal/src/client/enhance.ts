@@ -2,9 +2,8 @@
  * 記事本文（.wp-content）の初期化。公開版・プレビュー版の両方で、本文を表示した後に1回呼びます。
  *
  * 本文中のscriptはここでは実行しません。公開版ではブラウザーが静的HTMLのscriptを通常どおり実行し、
- * プレビュー版では activateScripts（activateScripts.ts）が1回だけ実行します。
- * そのため、記事自身のscriptが担う処理（[data-okjl-campaign-root] の描画、コピーボタン等）は
- * ここで重ねて行いません。
+ * プレビュー版では本文のJavaScriptを実行しません（lib/preview/sanitize.ts）。
+ * 記事自身のscriptが担う処理（[data-okjl-campaign-root] の描画、コピーボタン等）は、ここで重ねて行いません。
  */
 import { addUtmToLinkUrl } from '../../../src/utils/utm';
 

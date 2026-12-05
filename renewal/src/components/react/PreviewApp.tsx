@@ -1,13 +1,14 @@
 /**
  * /preview/ の本体（ブラウザーだけで動くReactアイランド）。WordPressの「プレビュー」から開かれ、
- * 署名付きAPIで下書き・自動保存・予約投稿・連載を取得し、公開版と同じ部品・CSSで表示します。
+ * 署名付きAPIで下書き・自動保存・予約投稿・連載・固定ページを取得し、公開版と同じ部品・CSSで表示します。
  * 公開ビルドを待たず、取得した内容はどこにも保存しません。
+ * URLに署名トークンがあるため、本文のJavaScriptは実行しません（sanitizePreviewHtml）。
  */
 import { useEffect, useRef, useState } from 'react';
-import { activateScripts } from '../../client/activateScripts';
 import { enhanceWpContent } from '../../client/enhance';
 import { PREVIEW_ENDPOINT, TITLE_SUFFIX } from '../../config/site';
 import { buildArticleBodyHtml } from '../../lib/content/articleBody';
+import { rewriteInternalLinks } from '../../lib/content/links';
 import { escapeStyleText, scopeCustomCss } from '../../lib/content/scopeCss';
 import {
   fetchPreview,
@@ -17,6 +18,7 @@ import {
   toPreviewResult,
   type PreviewResult,
 } from '../../lib/preview/api';
+import { sanitizePreviewHtml } from '../../lib/preview/sanitize';
 import ArticleView from './ArticleView';
 import SeriesView from './SeriesView';
 
@@ -26,7 +28,7 @@ const STATUS_LABELS: Record<string, string> = {
   pending: 'レビュー待ち',
   future: '予約投稿',
   private: '非公開',
-  publish: '公開済みの記事（保存前・自動保存の内容を含む）',
+  publish: '公開済み（保存前・自動保存の内容を含む）',
 };
 
 type State =
@@ -102,7 +104,7 @@ export default function PreviewApp() {
       banner.textContent =
         result.type === 'series'
           ? 'プレビュー表示中：連載の紹介（未公開の内容を含みます）'
-          : `プレビュー表示中：${STATUS_LABELS[result.status] ?? '未公開の内容'}`;
+          : `プレビュー表示中${result.postType === 'page' ? '（固定ページ）' : ''}：${STATUS_LABELS[result.status] ?? '未公開の内容'}`;
     }
     let style: HTMLStyleElement | null = null;
     if (result.type === 'post') {
@@ -113,14 +115,8 @@ export default function PreviewApp() {
         style.textContent = escapeStyleText(css);
         document.head.append(style);
       }
-      if (result.article.customJs?.trim()) {
-        const script = document.createElement('script');
-        script.textContent = result.article.customJs;
-        root.querySelector('.article')?.append(script);
-      }
     }
     root.querySelectorAll<HTMLElement>('.wp-content').forEach(enhanceWpContent);
-    activateScripts(root);
     return () => style?.remove();
   }, [state]);
 
@@ -132,10 +128,19 @@ export default function PreviewApp() {
     <div ref={rootRef}>
       {result.type === 'series' ? (
         <div className="container">
-          <SeriesView series={result.series} />
+          {/* SeriesView もリンクを書き換えますが、書き換え済みのため変化しません（サニタイズを最後に行うため先に済ませます） */}
+          <SeriesView
+            series={{
+              ...result.series,
+              contentHtml: sanitizePreviewHtml(rewriteInternalLinks(result.series.contentHtml)),
+            }}
+          />
         </div>
       ) : (
-        <ArticleView article={result.article} bodyHtml={buildArticleBodyHtml(result.article)} />
+        <ArticleView
+          article={result.article}
+          bodyHtml={sanitizePreviewHtml(buildArticleBodyHtml(result.article))}
+        />
       )}
     </div>
   );
