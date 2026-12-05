@@ -7,7 +7,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { buildArticleBodyHtml } from '../lib/content/articleBody';
 import type { ArticleModel } from '../lib/content/models';
 import { escapeStyleText, scopeCustomCss } from '../lib/content/scopeCss';
-import { describe, escapeScriptText } from '../lib/content/text';
+import { describe } from '../lib/content/text';
 import { getSnapshot } from '../lib/wp/data';
 
 export async function getStaticPaths() {
@@ -61,7 +61,6 @@ const jsonLd = [
 >
   {customCss && <style slot="head" is:inline data-custom-css set:html={escapeStyleText(customCss)} />}
   <ArticleView article={article} bodyHtml={buildArticleBodyHtml(article)} />
-  {article.customJs?.trim() && <script is:inline data-custom-js set:html={escapeScriptText(article.customJs)} />}
   <div class="article-after">
     <LineCta />
   </div>

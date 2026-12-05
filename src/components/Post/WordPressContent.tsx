@@ -6,7 +6,6 @@ interface WordPressContentProps {
   html: string;
   className?: string;
   customCss?: string | null;
-  customJs?: string | null;
   inlineSeriesNavigation?: React.ReactNode;
 }
 
@@ -416,7 +415,6 @@ const WordPressContent: React.FC<WordPressContentProps> = ({
   html,
   className,
   customCss,
-  customJs,
   inlineSeriesNavigation,
 }) => {
   const hasInlineSeriesNavigation = !!inlineSeriesNavigation;
@@ -976,13 +974,6 @@ const WordPressContent: React.FC<WordPressContentProps> = ({
           shadow.appendChild(styleEl);
           customStyleRef.current = styleEl;
         }
-
-        // カスタムJS
-        if (customJs) {
-          const customScript = document.createElement('script');
-          customScript.textContent = customJs;
-          executeScripts([customScript], shadow);
-        }
       }
     }
 
@@ -1213,7 +1204,7 @@ const WordPressContent: React.FC<WordPressContentProps> = ({
       detachCopyHandlers.forEach((fn) => fn());
       cleanupCampaignSlots();
     };
-  }, [html, customCss, customJs, hasInlineSeriesNavigation]);
+  }, [html, customCss, hasInlineSeriesNavigation]);
 
   return (
     <div ref={hostRef} className={className}>

@@ -19,7 +19,6 @@ type PageData = {
   date?: string;
   content?: string | null;
   customCss?: string | null;
-  customJs?: string | null;
   featuredImage?: {
     node?: {
       sourceUrl?: string | null;
@@ -38,7 +37,6 @@ const GET_PAGE_BY_URI = gql`
       date
       content
       customCss
-      customJs
       featuredImage {
         node {
           sourceUrl
@@ -268,7 +266,6 @@ const StaticWpPage: React.FC<StaticWpPageProps> = ({
           <WordPressContent
             html={page.content}
             customCss={page.customCss}
-            customJs={page.customJs}
             className="post-content"
           />
         ) : (

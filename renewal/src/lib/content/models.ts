@@ -56,7 +56,6 @@ export interface ArticleModel {
   excerpt: string;
   contentHtml: string;
   customCss: string | null;
-  customJs: string | null;
   image: ImageModel | null;
   tags: TagModel[];
   /** WordPressのカテゴリー（取得順のまま。表示の優先順位は決めていません） */

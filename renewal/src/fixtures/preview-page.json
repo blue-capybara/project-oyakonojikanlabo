@@ -1,0 +1,12 @@
+{
+  "type": "post",
+  "postType": "page",
+  "id": 900010,
+  "slug": "fixture-preview-page",
+  "title": "【架空データ】固定ページの下書き",
+  "status": "draft",
+  "excerpt": "",
+  "featured_image_url": null,
+  "seriesNavigation": null,
+  "content": "<p class=\"wp-block-paragraph\">これはローカル確認用の架空データです。</p><p data-fixture-page-script>page script: 未実行</p><script>document.querySelector('[data-fixture-page-script]').textContent = 'page script: 実行済み';</script>"
+}

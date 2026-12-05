@@ -64,7 +64,7 @@ test('記事の応答を表示用モデルへ変換する', () => {
   assert.equal(navigation.series.upcomingEpisodes[0]?.episodeNumber, 4);
 });
 
-test('CMSが未対応の項目（date・tags・customCss・customJs）が無くても表示できる', () => {
+test('CMSが未対応の項目（date・tags・customCss）が無くても表示できる', () => {
   const result = toPreviewResult(
     {
       type: 'post',
@@ -83,7 +83,8 @@ test('CMSが未対応の項目（date・tags・customCss・customJs）が無く�
   assert.equal(result.article.date, null);
   assert.deepEqual(result.article.tags, []);
   assert.equal(result.article.customCss, null);
-  assert.equal(result.article.customJs, null);
+  assert.equal(result.postType, 'post');
+  assert.equal('customJs' in result.article, false);
   assert.equal(result.article.seriesNavigation, null);
   // CMS未反映の応答（heroTitle・heroSubtitle なし）は空文字
   assert.equal(result.article.heroTitle, '');
@@ -121,4 +122,29 @@ test('連載の応答を変換し、未公開回のリンクを付け替える',
 test('想定外の応答は例外にする', () => {
   assert.throws(() => toPreviewResult({ type: 'page' }, localize));
   assert.throws(() => toPreviewResult(null, localize));
+});
+
+test('固定ページ：type post に postType page が付いた応答を受け入れる', () => {
+  const result = toPreviewResult(
+    {
+      type: 'post',
+      postType: 'page',
+      id: 7,
+      title: '固定ページ',
+      content: '<p>本文</p>',
+      excerpt: '',
+      status: 'draft',
+      featured_image_url: null,
+      seriesNavigation: null,
+      customJs: 'alert(1)',
+    },
+    localize,
+  );
+  assert.equal(result.type, 'post');
+  if (result.type !== 'post') return;
+  assert.equal(result.postType, 'page');
+  assert.equal(result.article.contentHtml, '<p>本文</p>');
+  assert.equal(result.article.seriesNavigation, null);
+  // customJs が届いても表示用モデルには入れません（廃止済み）
+  assert.equal('customJs' in result.article, false);
 });

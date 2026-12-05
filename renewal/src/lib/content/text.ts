@@ -65,6 +65,3 @@ export const serializeJsonLd = (value: unknown) =>
     .replace(/&/g, '\\u0026')
     .replace(/\u2028/g, '\\u2028')
     .replace(/\u2029/g, '\\u2029');
-
-/** 記事固有のJavaScriptを<script>内に置いても要素が閉じられないようにします。 */
-export const escapeScriptText = (code: string) => code.replace(/<\/script/gi, '<\\/script');

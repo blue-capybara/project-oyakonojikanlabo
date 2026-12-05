@@ -921,15 +921,30 @@ const main = async () => {
     // 7. プレビュー（開発サーバー・架空データ）
     const previewErrors = [];
     page.on('pageerror', (error) => previewErrors.push(error.message));
+    // 残すべき外部iframeは属性だけを確かめ、外部へは通信しません
+    await page.route(/youtube\.com|google\.com\/maps|example\.com/, (route) => route.abort());
     await page.goto(`${DEV}/preview/?fixture=post`, { waitUntil: 'networkidle' });
     await page.waitForSelector('.article');
     const preview = await page.evaluate(() => ({
       banner: document.getElementById('preview-banner')?.textContent,
       inline: document.querySelector('[data-fixture-inline]')?.textContent,
       dcl: document.querySelector('[data-fixture-dcl]')?.textContent,
-      customJs: document.querySelector('[data-fixture-customjs]')?.textContent,
       inlineRuns: window.__fixtureInlineRuns,
       dclRuns: window.__fixtureDclRuns,
+      xss: window.__fixtureXss ?? [],
+      // #preview-root の直下にはAstroが島の読み込み用scriptを置くため、記事の要素の中だけを数えます
+      scripts: document.querySelectorAll('#preview-root .article script').length,
+      handlers: Array.from(document.querySelectorAll('#preview-root *')).filter((element) => Array.from(element.attributes).some((attribute) => attribute.name.startsWith('on'))).length,
+      jsUrls: Array.from(document.querySelectorAll('#preview-root *')).filter((element) => Array.from(element.attributes).some((attribute) => /^\s*j\s*a\s*v\s*a\s*s\s*c\s*r\s*i\s*p\s*t:/i.test(attribute.value))).length,
+      srcdoc: document.querySelectorAll('#preview-root iframe[srcdoc]').length,
+      sameOrigin: document.querySelectorAll('#preview-root [data-fixture-same-origin]').length,
+      external: document.querySelector('#preview-root [data-fixture-external]')?.getAttribute('src'),
+      maps: document.querySelector('#preview-root [data-fixture-maps]')?.getAttribute('src'),
+      blocked: document.querySelectorAll('#preview-root [data-fixture-blocked]').length,
+      link: ((a) => a && [a.className, a.dataset.utmPropagation, a.target, a.rel].join('|'))(document.querySelector('#preview-root [data-fixture-target]')),
+      animate: document.querySelectorAll('#preview-root animate').length,
+      jsonLd: document.querySelectorAll('#preview-root .article script[type="application/ld+json"]').length,
+      vectorsText: document.querySelector('#preview-root [data-fixture-jsurl]')?.textContent,
       tocs: document.querySelectorAll('.series-toc').length,
       slotLeft: document.querySelectorAll('[data-ojl-series-navigation]').length,
       seriesLink: document.querySelector('.series-toc__title a')?.getAttribute('href'),
@@ -939,16 +954,30 @@ const main = async () => {
       title: document.title,
     }));
     record('プレビュー：記事を表示し状態を示す', preview.banner?.includes('下書き') === true, preview.banner);
-    record('プレビュー：本文のinline scriptを1回だけ実行', preview.inline?.includes('実行済み') && preview.inlineRuns === 1, `runs=${preview.inlineRuns}`);
-    record('プレビュー：DOMContentLoadedの処理を1回だけ実行', preview.dcl?.includes('実行済み') && preview.dclRuns === 1, `runs=${preview.dclRuns}`);
-    record('プレビュー：customJsを実行', preview.customJs?.includes('実行済み') === true);
+    record('プレビュー：本文のinline scriptを実行しない', preview.inline?.includes('未実行') && preview.inlineRuns === undefined, `runs=${preview.inlineRuns}`);
+    record('プレビュー：DOMContentLoadedの処理を実行しない', preview.dcl?.includes('未実行') && preview.dclRuns === undefined, `runs=${preview.dclRuns}`);
+    record(
+      'プレビュー：script・イベント属性・javascript: ・srcdoc・同一オリジンのiframe・SVGのhrefアニメーションを除く',
+      preview.xss.length === 0 && preview.scripts === 0 && preview.handlers === 0 && preview.jsUrls === 0 && preview.srcdoc === 0 && preview.sameOrigin === 0 && preview.animate === 0 && preview.jsonLd === 0,
+      JSON.stringify({ xss: preview.xss, scripts: preview.scripts, handlers: preview.handlers, jsUrls: preview.jsUrls, srcdoc: preview.srcdoc, sameOrigin: preview.sameOrigin, animate: preview.animate }),
+    );
+    record('プレビュー：YouTube・Googleマップのiframeとリンクの文字は残す', preview.external === 'https://www.youtube.com/embed/fixture' && preview.maps?.startsWith('https://www.google.com/maps/embed') === true && preview.vectorsText?.includes('javascript:') === true, `${preview.external} ${preview.maps}`);
+    record('プレビュー：許可していない配信元・http・埋め込み以外のパスのiframeを除く', preview.blocked === 0, `blocked=${preview.blocked}`);
+    record('プレビュー：class・data属性・target・relを残す', preview.link === 'fixture-link|off|_blank|noopener', preview.link);
     record('プレビュー：連載目次を配置枠に1つ差し込む', preview.tocs === 1 && preview.slotLeft === 0, `toc=${preview.tocs}`);
     record('プレビュー：未公開連載のリンクを表示中の画面へ付け替える', preview.seriesLink?.startsWith('/preview/?p=900000') === true, preview.seriesLink);
     record('プレビュー：noindex・canonicalなし・no-referrer', preview.robots?.includes('noindex') && !preview.canonical && preview.referrer === 'no-referrer');
     record('プレビュー：タイトルの実体参照を復号', preview.title.includes('& 表示確認'), preview.title);
     await page.locator('.copy-hashtag-btn').click();
-    const copyClicks = await page.evaluate(() => window.__fixtureCopyClicks);
-    record('プレビュー：コピーボタンの処理が重複しない', copyClicks === 1, `clicks=${copyClicks}`);
+    await page.locator('[data-fixture-jsurl]').click();
+    await page.locator('[data-fixture-onclick]').click();
+    await page.waitForTimeout(300);
+    const afterClicks = await page.evaluate(() => ({ copy: window.__fixtureCopyClicks, xss: window.__fixtureXss ?? [], url: location.href }));
+    record(
+      'プレビュー：クリックしても本文のJavaScriptを実行しない（コピーボタン・javascript: ・onclick）',
+      afterClicks.copy === undefined && afterClicks.xss.length === 0 && afterClicks.url.includes('/preview/?fixture=post'),
+      JSON.stringify(afterClicks),
+    );
     const previewChrome = await chromeStyle(page);
     record(
       'プレビュー：customCss（header・footer・bodyを指定）が本文外に漏れない',
@@ -959,6 +988,19 @@ const main = async () => {
     record('プレビュー：customCssは本文内に適用される', boxBorder === 'dashed', boxBorder);
     await page.screenshot({ path: path.join(OUT, 'pc-preview-post.png'), fullPage: true });
     record('プレビュー：JSエラーなし', previewErrors.length === 0, previewErrors.join(' / '));
+
+    await page.goto(`${DEV}/preview/?fixture=page`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('.article');
+    const pagePreview = await page.evaluate(() => ({
+      banner: document.getElementById('preview-banner')?.textContent,
+      script: document.querySelector('[data-fixture-page-script]')?.textContent,
+      robots: document.querySelector('meta[name="robots"]')?.getAttribute('content'),
+    }));
+    record(
+      'プレビュー：固定ページを表示し、本文のJavaScriptは実行しない',
+      pagePreview.banner?.includes('固定ページ') && pagePreview.script?.includes('未実行') && pagePreview.robots?.includes('noindex'),
+      JSON.stringify(pagePreview),
+    );
 
     await page.goto(`${DEV}/preview/?fixture=series`, { waitUntil: 'networkidle' });
     await page.waitForSelector('.series');

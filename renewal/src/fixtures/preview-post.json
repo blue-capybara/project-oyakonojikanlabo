@@ -9,10 +9,14 @@
   "date": "2026-11-24T10:00:00+09:00",
   "excerpt": "",
   "featured_image_url": null,
-  "tags": [{ "name": "検証用", "slug": "fixture" }],
+  "tags": [
+    {
+      "name": "検証用",
+      "slug": "fixture"
+    }
+  ],
   "customCss": "header { background: red !important; } footer { display: none !important; } body { background: #000 !important; } .fixture-box { border: 3px dashed #57a15e; padding: 12px; }",
-  "customJs": "document.querySelector('[data-fixture-customjs]').textContent = 'customJs: 実行済み';",
-  "content": "<p class=\"wp-block-paragraph\">これはローカル確認用の架空データです。実在する未公開記事の内容は含みません。</p><h2 class=\"wp-block-heading\">見出し2</h2><p class=\"wp-block-paragraph\">本文の段落です。</p><div class=\"fixture-box\"><p data-fixture-inline>inline script: 未実行</p><p data-fixture-dcl>DOMContentLoaded: 未実行</p><p data-fixture-customjs>customJs: 未実行</p><button type=\"button\" class=\"copy-hashtag-btn\" data-copy=\"#検証\">ハッシュタグをコピーする</button><p class=\"copy-message\" style=\"display:none;\">コピーしました！</p></div><script>document.querySelector('[data-fixture-inline]').textContent = 'inline script: 実行済み'; window.__fixtureInlineRuns = (window.__fixtureInlineRuns || 0) + 1;</script><script>document.addEventListener('DOMContentLoaded', function () { document.querySelector('[data-fixture-dcl]').textContent = 'DOMContentLoaded: 実行済み'; window.__fixtureDclRuns = (window.__fixtureDclRuns || 0) + 1; var btn = document.querySelector('.copy-hashtag-btn'); btn.addEventListener('click', function () { window.__fixtureCopyClicks = (window.__fixtureCopyClicks || 0) + 1; document.querySelector('.copy-message').style.display = 'inline'; }); });</script><script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"FAQPage\",\"mainEntity\":[]}</script><div class=\"ark-block-accordion\"><details class=\"ark-block-accordion__item\"><summary class=\"ark-block-accordion__title\"><span class=\"ark-block-accordion__label\">アコーディオン</span></summary><div class=\"ark-block-accordion__body\"><p>開いた中身</p></div></details></div><div data-ojl-series-navigation></div><p class=\"wp-block-paragraph\">目次の後の段落です。</p>",
+  "content": "<p class=\"wp-block-paragraph\">これはローカル確認用の架空データです。実在する未公開記事の内容は含みません。</p><h2 class=\"wp-block-heading\">見出し2</h2><p class=\"wp-block-paragraph\">本文の段落です。</p><div class=\"fixture-box\"><p data-fixture-inline>inline script: 未実行</p><p data-fixture-dcl>DOMContentLoaded: 未実行</p><button type=\"button\" class=\"copy-hashtag-btn\" data-copy=\"#検証\">ハッシュタグをコピーする</button><p class=\"copy-message\" style=\"display:none;\">コピーしました！</p></div><script>document.querySelector('[data-fixture-inline]').textContent = 'inline script: 実行済み'; window.__fixtureInlineRuns = (window.__fixtureInlineRuns || 0) + 1;</script><script>document.addEventListener('DOMContentLoaded', function () { document.querySelector('[data-fixture-dcl]').textContent = 'DOMContentLoaded: 実行済み'; window.__fixtureDclRuns = (window.__fixtureDclRuns || 0) + 1; var btn = document.querySelector('.copy-hashtag-btn'); btn.addEventListener('click', function () { window.__fixtureCopyClicks = (window.__fixtureCopyClicks || 0) + 1; document.querySelector('.copy-message').style.display = 'inline'; }); });</script><script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"FAQPage\",\"mainEntity\":[]}</script><div class=\"ark-block-accordion\"><details class=\"ark-block-accordion__item\"><summary class=\"ark-block-accordion__title\"><span class=\"ark-block-accordion__label\">アコーディオン</span></summary><div class=\"ark-block-accordion__body\"><p>開いた中身</p></div></details></div><div class=\"fixture-vectors\"><img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\" onerror=\"window.__fixtureXss=(window.__fixtureXss||[]).concat('onerror')\" onload=\"window.__fixtureXss=(window.__fixtureXss||[]).concat('onload')\" alt=\"\"><a data-fixture-jsurl href=\" java\tscript:window.__fixtureXss=(window.__fixtureXss||[]).concat('href')\">javascript: のリンク</a><iframe data-fixture-srcdoc srcdoc=\"<script>parent.__fixtureXss=(parent.__fixtureXss||[]).concat('srcdoc')</script>\"></iframe><iframe data-fixture-same-origin src=\"/\"></iframe><iframe data-fixture-external src=\"https://www.youtube.com/embed/fixture\" title=\"外部の埋め込み\"></iframe><iframe data-fixture-maps src=\"https://www.google.com/maps/embed?pb=fixture\" loading=\"lazy\" referrerpolicy=\"no-referrer-when-downgrade\" allowfullscreen></iframe><iframe data-fixture-blocked src=\"https://example.com/embed/fixture\"></iframe><iframe data-fixture-blocked src=\"https://www.youtube.com/watch?v=fixture\"></iframe><iframe data-fixture-blocked src=\"https://www.youtube.com.evil.example/embed/fixture\"></iframe><iframe data-fixture-blocked src=\"http://www.youtube.com/embed/fixture\"></iframe><a data-fixture-target class=\"fixture-link\" data-utm-propagation=\"off\" href=\"https://example.com/\" target=\"_blank\" rel=\"noopener\">外部リンク</a><svg width=\"10\" height=\"10\"><script>window.__fixtureXss=(window.__fixtureXss||[]).concat('svg-script')</script><a xlink:href=\"javascript:window.__fixtureXss=(window.__fixtureXss||[]).concat('xlink')\"><rect width=\"10\" height=\"10\"></rect><animate attributeName=\"href\" to=\"javascript:alert(1)\"></animate></a></svg><noscript><p title=\"</noscript><img src=x onerror=window.__fixtureXss=(window.__fixtureXss||[]).concat('noscript')>\"></p></noscript><form data-fixture-form action=\"javascript:void 0\"><button formaction=\"javascript:void 0\">送信</button></form><div data-fixture-onclick onclick=\"window.__fixtureXss=(window.__fixtureXss||[]).concat('onclick')\">クリック</div></div><div data-ojl-series-navigation></div><p class=\"wp-block-paragraph\">目次の後の段落です。</p>",
   "seriesNavigation": {
     "episodeNumber": 3,
     "series": {
@@ -39,7 +43,12 @@
           "preview": false
         }
       ],
-      "upcomingEpisodes": [{ "episodeNumber": 4, "scheduledAt": "2026-12-08T01:00:00Z" }],
+      "upcomingEpisodes": [
+        {
+          "episodeNumber": 4,
+          "scheduledAt": "2026-12-08T01:00:00Z"
+        }
+      ],
       "previewPath": "https://stg.oyakonojikanlabo.jp/preview?p=900000&series_preview=1#token=fixture-token"
     },
     "previous": {

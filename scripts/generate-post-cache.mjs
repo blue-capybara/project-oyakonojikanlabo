@@ -60,7 +60,6 @@ const POSTS_QUERY = `
         content
         excerpt
         customCss
-        customJs
         seriesNavigation { episodeNumber series { databaseId slug title } }
         featuredImage {
           node {

@@ -30,7 +30,7 @@ const POSTS_QUERY = `
     posts(first: $first, after: $after, where: { status: PUBLISH }) {
       pageInfo { hasNextPage endCursor }
       nodes {
-        databaseId slug title date modified content excerpt customCss customJs heroTitle heroSubtitle
+        databaseId slug title date modified content excerpt customCss heroTitle heroSubtitle
         seriesNavigation { episodeNumber series { databaseId slug title } }
         featuredImage { ${IMAGE_FIELDS} }
         tags { nodes { name slug } }
@@ -249,7 +249,6 @@ const toArticle = (post: any): ArticleModel => ({
   excerpt: post.excerpt ?? '',
   contentHtml: post.content ?? '',
   customCss: post.customCss ?? null,
-  customJs: post.customJs ?? null,
   image: toImage(post.featuredImage, post.title ?? ''),
   tags: (post.tags?.nodes ?? []).filter((tag: any) => tag?.slug),
   categories: (post.categories?.nodes ?? []).filter(
