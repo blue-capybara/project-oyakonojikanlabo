@@ -65,3 +65,17 @@ export const serializeJsonLd = (value: unknown) =>
     .replace(/&/g, '\\u0026')
     .replace(/\u2028/g, '\\u2028')
     .replace(/\u2029/g, '\\u2029');
+
+/**
+ * 768px未満で使うヒーロー画像の候補（1024w以下）。スマートフォンの高DPRで1536w以上を取りにいかないようにします。
+ * 幅指定（w）でない候補がある、768〜1024wの候補がない、1024wを超える候補がない場合は null（全候補の img のまま）。
+ */
+export const narrowSrcSet = (srcSet: string): string | null => {
+  const candidates = srcSet
+    .split(/,\s+/)
+    .map((c) => ({ c, w: Number(/\s(\d+)w$/.exec(c.trim())?.[1]) }));
+  if (candidates.some(({ w }) => !w)) return null;
+  const narrow = candidates.filter(({ w }) => w <= 1024);
+  if (!narrow.some(({ w }) => w >= 768) || narrow.length === candidates.length) return null;
+  return narrow.map(({ c }) => c.trim()).join(', ');
+};

@@ -8,6 +8,16 @@ interface Props {
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
+/**
+ * 連載画像の sizes。900px以上は2列で、4:5の枠に object-fit: cover で表示するため（article.css .series__visual）、
+ * 横長の画像は枠の幅より大きく描画されます。その拡大率を掛けた幅を指定します。
+ * 列幅は1216px以上で524px（(1120 - 72) / 2）、それ未満は (100vw - 余白・列間 約140px) / 2 です。
+ */
+const seriesVisualSizes = ({ width, height }: NonNullable<SeriesModel['image']>) => {
+  const scale = Math.max(1, 1.25 * (width && height ? width / height : 16 / 9));
+  return `(min-width: 1216px) ${Math.ceil(524 * scale)}px, (min-width: 900px) calc((100vw - 140px) * ${(scale / 2).toFixed(3)}), 100vw`;
+};
+
 /** 連載紹介ページの本体。公開版とプレビュー版で共通です。 */
 export default function SeriesView({ series }: Props) {
   // デザインの既定表示「新しい順」。並べ替えの切替は後続で検討します。
@@ -29,7 +39,7 @@ export default function SeriesView({ series }: Props) {
         <span aria-hidden="true">›</span>
         <span aria-current="page">連載</span>
       </nav>
-      {/* 画像はタイトルの直後に置き、SPではその順に、768px以上ではCSSグリッドで右列に表示します（二重出力しない） */}
+      {/* 画像はタイトルの直後に置き、SPではその順に、900px以上ではCSSグリッドで右列に表示します（二重出力しない） */}
       <header className="series__header">
         <div className="eyebrow eyebrow--gold">SERIES</div>
         <h1 className="series__title">{series.title}</h1>
@@ -38,7 +48,7 @@ export default function SeriesView({ series }: Props) {
             <img
               src={series.image.src}
               srcSet={series.image.srcSet ?? undefined}
-              sizes={series.image.srcSet ? '(min-width: 768px) 50vw, 100vw' : undefined}
+              sizes={series.image.srcSet ? seriesVisualSizes(series.image) : undefined}
               width={series.image.width ?? undefined}
               height={series.image.height ?? undefined}
               alt={series.image.alt}

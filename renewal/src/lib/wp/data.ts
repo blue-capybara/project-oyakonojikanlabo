@@ -23,7 +23,7 @@ import { EVENT_OCCURRENCE_GRAPHQL_FIELDS } from '../../../../src/lib/eventSchedu
 const PAGE_SIZE = 50;
 const endpoint = () => process.env.WP_GRAPHQL_ENDPOINT?.trim() || GRAPHQL_ENDPOINT;
 
-const IMAGE_FIELDS = `node { sourceUrl srcSet sizes altText mediaDetails { width height } }`;
+const IMAGE_FIELDS = `node { sourceUrl srcSet altText mediaDetails { width height } }`;
 
 const POSTS_QUERY = `
   query RenewalPosts($after: String, $first: Int!) {
@@ -94,7 +94,7 @@ const EVENTS_QUERY = `
           contact { phone email formUrl reservationOverrideUrl }
           benefits { text } belongings { text }
           timeSchedule { startTime endTime label note }
-          gallery { nodes { sourceUrl srcSet sizes altText mediaDetails { width height } } }
+          gallery { nodes { sourceUrl srcSet altText mediaDetails { width height } } }
         }
         eventCategories { nodes { name slug } }
         eventRegions { nodes { name slug parent { node { name slug } } } }
@@ -112,7 +112,7 @@ const ARTISTS_QUERY = `
         artistInformation {
           name title profileText website instagram
           profileImage { ${IMAGE_FIELDS} }
-          thumbnails { nodes { sourceUrl srcSet sizes altText mediaDetails { width height } } }
+          thumbnails { nodes { sourceUrl srcSet altText mediaDetails { width height } } }
           relatedBooks { title publisher }
         }
       }
@@ -172,7 +172,6 @@ interface RawImage {
   node?: {
     sourceUrl?: string | null;
     srcSet?: string | null;
-    sizes?: string | null;
     altText?: string | null;
     mediaDetails?: { width?: number | null; height?: number | null } | null;
   } | null;
@@ -187,7 +186,6 @@ export const toImage = (
   return {
     src: node.sourceUrl,
     srcSet: node.srcSet ?? null,
-    sizes: node.sizes ?? null,
     width: node.mediaDetails?.width ?? null,
     height: node.mediaDetails?.height ?? null,
     alt: node.altText?.trim() || fallbackAlt,
