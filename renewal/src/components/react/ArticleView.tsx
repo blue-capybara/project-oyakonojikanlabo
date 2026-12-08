@@ -1,5 +1,5 @@
 import type { ArticleModel } from '../../lib/content/models';
-import { formatDotDate } from '../../lib/content/text';
+import { formatDotDate, narrowSrcSet } from '../../lib/content/text';
 
 interface Props {
   article: ArticleModel;
@@ -13,22 +13,39 @@ interface Props {
  */
 export default function ArticleView({ article, bodyHtml }: Props) {
   const label = article.tags[0]?.name;
+  const narrow = article.image?.srcSet ? narrowSrcSet(article.image.srcSet) : null;
   const dateText = formatDotDate(article.date);
   const navigation = article.seriesNavigation;
   return (
     <article className="article" data-article-id={article.databaseId}>
       {article.image && (
         <figure className="article__hero">
-          <img
-            src={article.image.src}
-            srcSet={article.image.srcSet ?? undefined}
-            sizes={article.image.srcSet ? (article.image.sizes ?? '100vw') : undefined}
-            width={article.image.width ?? undefined}
-            height={article.image.height ?? undefined}
-            alt={article.image.alt}
-            fetchPriority="high"
-            decoding="async"
-          />
+          {narrow ? (
+            <picture>
+              <source media="(min-width: 768px)" srcSet={article.image.srcSet!} sizes="100vw" />
+              <img
+                src={article.image.src}
+                srcSet={narrow}
+                sizes="100vw"
+                width={article.image.width ?? undefined}
+                height={article.image.height ?? undefined}
+                alt={article.image.alt}
+                fetchPriority="high"
+                decoding="async"
+              />
+            </picture>
+          ) : (
+            <img
+              src={article.image.src}
+              srcSet={article.image.srcSet ?? undefined}
+              sizes={article.image.srcSet ? '100vw' : undefined}
+              width={article.image.width ?? undefined}
+              height={article.image.height ?? undefined}
+              alt={article.image.alt}
+              fetchPriority="high"
+              decoding="async"
+            />
+          )}
         </figure>
       )}
       <div className="article__column">

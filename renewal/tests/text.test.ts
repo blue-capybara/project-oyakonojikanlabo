@@ -5,6 +5,7 @@ import {
   describe,
   formatDotDate,
   serializeJsonLd,
+  narrowSrcSet,
   stripHtml,
 } from '../src/lib/content/text.ts';
 
@@ -33,4 +34,22 @@ test('JSON-LDは </script> で閉じられない形にする', () => {
   const out = serializeJsonLd({ name: '</script><script>alert(1)</script>' });
   assert.ok(!out.includes('</script>'));
   assert.deepEqual(JSON.parse(out), { name: '</script><script>alert(1)</script>' });
+});
+
+test('768px未満のヒーロー候補は1024w以下だけにし、絞れないときは null を返す', () => {
+  const u = (w: number) => `https://cms.example/a-${w}.jpg ${w}w`;
+  assert.equal(
+    narrowSrcSet([300, 768, 1024, 1536, 1600].map(u).join(', ')),
+    [300, 768, 1024].map(u).join(', '),
+  );
+  assert.equal(narrowSrcSet([300, 768, 1200].map(u).join(', ')), [300, 768].map(u).join(', '));
+  // 全候補が1024w以下（元画像が小さい）なら絞る意味がない
+  assert.equal(narrowSrcSet([300, 768, 1024].map(u).join(', ')), null);
+  // 768〜1024wがないと、スマートフォンが300wで粗くなる
+  assert.equal(narrowSrcSet([300, 1536, 2048].map(u).join(', ')), null);
+  // 幅指定でない候補・壊れた候補があれば絞らない
+  assert.equal(narrowSrcSet(`${u(768)}, https://cms.example/a.jpg 2x`), null);
+  assert.equal(narrowSrcSet(`${u(768)}, https://cms.example/a.jpg`), null);
+  assert.equal(narrowSrcSet(`${u(768)}, ${u(1536)}, `), null);
+  assert.equal(narrowSrcSet(''), null);
 });

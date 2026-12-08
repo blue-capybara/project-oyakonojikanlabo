@@ -5,7 +5,6 @@
 export interface ImageModel {
   src: string;
   srcSet?: string | null;
-  sizes?: string | null;
   width?: number | null;
   height?: number | null;
   alt: string;

@@ -228,6 +228,60 @@ test('連載ページにCreativeWorkSeriesと各回のリンクが含まれる',
   assert.ok(html.includes('href="/series-toyota-kazuhiko-1"'));
 });
 
+// WPGraphQLの sizes（medium基準の「300px」）を出すと、全幅のヒーローに300w画像が選ばれて粗くなりました。
+// 768px未満は1024w以下の候補だけを使い、スマートフォンの高DPRで1536w以上を取りにいかないようにしています。
+test('記事のヒーロー画像は sizes="100vw" で、768px未満の候補は1024w以下に絞る', { skip }, () => {
+  const files = readdirSync(path.join(DIST, 'post-pages')).filter((file) => !FIXED_PAGES.includes(file));
+  const widths = (srcset) => srcset.split(/,\s+/).map((c) => Number(/\s(\d+)w$/.exec(c)?.[1]));
+  const attr = (tag, name) => tag.match(new RegExp(` ${name}="([^"]*)"`))?.[1];
+  let checked = 0;
+  let narrowed = 0;
+  for (const file of files) {
+    const hero = read(`post-pages/${file}`).match(/<figure class="article__hero">(.*?)<\/figure>/s)?.[1];
+    if (!hero) continue;
+    const img = hero.match(/<img [^>]*>/)[0];
+    for (const name of ['alt', 'fetchPriority="high"', 'decoding="async"']) assert.ok(img.includes(` ${name}`), `${file}: ${name}`);
+    if (!img.includes('srcSet=')) {
+      assert.ok(!hero.includes('<picture>'), file);
+      continue;
+    }
+    checked += 1;
+    assert.equal(attr(img, 'sizes'), '100vw', file);
+    if (!hero.includes('<picture>')) {
+      // 絞らないのは、全候補が1024w以下か、768〜1024wの候補がないときだけ
+      const all = widths(attr(img, 'srcSet'));
+      assert.ok(all.every((w) => w <= 1024) || !all.some((w) => w >= 768 && w <= 1024), file);
+      continue;
+    }
+    narrowed += 1;
+    assert.match(hero, /^<picture><source media="\(min-width: 768px\)" srcSet="[^"]+" sizes="100vw"\/><img /, file);
+    const full = attr(hero.match(/<source [^>]*>/)[0], 'srcSet');
+    const small = attr(img, 'srcSet');
+    assert.ok(widths(full).some((w) => w > 1024), `${file}: 768px以上は全候補`);
+    assert.ok(widths(small).every((w) => w <= 1024) && widths(small).some((w) => w >= 768), file);
+    assert.ok(small.split(', ').every((c) => full.split(', ').includes(c)), `${file}: 768px未満の候補は全候補の一部`);
+    assert.ok(attr(img, 'width') && attr(img, 'height'), file);
+  }
+  assert.ok(checked > 100, `srcset付きのヒーロー画像が少なすぎる: ${checked}`);
+  assert.ok(narrowed > 100, `768px未満の候補を絞ったヒーロー画像が少なすぎる: ${narrowed}`);
+});
+
+test('連載画像の sizes は900pxからの2列表示と、4:5枠への cover 表示の拡大を反映する', { skip }, () => {
+  const files = readdirSync(path.join(DIST, 'series-pages'));
+  assert.ok(files.length > 0);
+  for (const file of files) {
+    const img = read(`series-pages/${file}`).match(/<figure class="series__visual"><img [^>]*>/)?.[0];
+    if (!img?.includes('srcSet=')) continue;
+    assert.match(img, / sizes="\(min-width: 1216px\) \d+px, \(min-width: 900px\) calc\(\(100vw - 140px\) \* [\d.]+\), 100vw"/, file);
+  }
+  // 16:9（1200×675）の画像は、枠幅524px × 1.25 × 16/9 ≒ 1165px で描画されます
+  assert.ok(
+    read('series-pages/toyotakazuhiko.html').includes(
+      'sizes="(min-width: 1216px) 1165px, (min-width: 900px) calc((100vw - 140px) * 1.111), 100vw"',
+    ),
+  );
+});
+
 test('連載記事に連載目次が1つだけ差し込まれている', { skip }, () => {
   for (const slug of ['series-toyota-kazuhiko-1', 'series-toyota-kazuhiko-2']) {
     const html = read(`post-pages/${slug}.html`);
